@@ -437,7 +437,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'DET',
-        playersIn: ['sean-elliott'],
+        playersIn: ['sean-elliott', 'david-wood'],
         picksIn: ['David Wood (from SAS)'],
       },
     ],
@@ -462,7 +462,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'IND',
-        playersIn: ['derrick-mckey'],
+        playersIn: ['derrick-mckey', 'gerald-paddio'],
         picksIn: ['Gerald Paddio (from SEA)'],
       },
     ],
@@ -557,7 +557,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'UTA',
-        playersIn: ['jeff-hornacek'],
+        playersIn: ['jeff-hornacek', 'sean-green'],
         picksIn: ['Sean Green (from PHI)'],
       },
       {

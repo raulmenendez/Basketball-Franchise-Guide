@@ -70,7 +70,7 @@ export const HISTORICAL_RETIREMENTS: HistoricalRetirement[] = [
     date: '1993-05-15',
     displayDate: 'May 1993',
     season: '1992-93',
-    teamId: 'WAS',
+    teamId: 'NJN',
     tier: 'All-Star',
     summary:
       'Four-time All-Star scorer played his final NBA campaign in 1992–93 before stepping away after persistent knee injuries.',
