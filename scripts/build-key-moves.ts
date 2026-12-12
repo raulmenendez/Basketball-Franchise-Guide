@@ -9,7 +9,11 @@
  *
  * - Trade or signing: key if a player it moves is in the real rotation of the team that
  *   receives him in any season from the move until his next move (or retirement).
- * - Retirement: key if the player was in a real rotation that season or the one before.
+ * - Retirement: key if the player was in a real rotation that season or the one before
+ *   (for an era's first season, "the one before" comes from the previous era's real data).
+ * - Always key: any move of a Legend/HOF player (playerHonors), and any first-season move of
+ *   a player who starts in the 2K starting lineup (isStarter), since the real data of the
+ *   season before the era may not show him (e.g. Magic Johnson retiring in Nov 1991).
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -17,9 +21,14 @@ import { fileURLToPath } from 'node:url';
 import { ERA_DATASETS, type EraId } from '../src/data/eras';
 import { ALIASES, buildNameIndex, normalizeName, type NameIndex } from '../src/utils/realRosters';
 import type { Player } from '../src/types/nba';
+import { getPlayerHonor } from '../src/data/playerHonors';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ERAS: EraId[] = ['magic', 'jordan', 'kobe'];
+type RealSeasons = Record<string, Record<string, { players: [string, ...unknown[]][] }>>;
+const REAL: Record<string, RealSeasons> = Object.fromEntries(
+  ERAS.map((e) => [e, JSON.parse(readFileSync(join(root, `src/data/real/${e}.json`), 'utf8')).seasons])
+);
 
 /** Every app player with that real name (namesakes included). */
 function playersNamed(index: NameIndex, name: string): Player[] {
@@ -33,10 +42,7 @@ function playersNamed(index: NameIndex, name: string): Player[] {
 const result: Record<string, string[]> = {};
 for (const era of ERAS) {
   const d = ERA_DATASETS[era];
-  const real = JSON.parse(readFileSync(join(root, `src/data/real/${era}.json`), 'utf8')).seasons as Record<
-    string,
-    Record<string, { players: [string, ...unknown[]][] }>
-  >;
+  const real = REAL[era];
   const seasons = d.seasons.map((s) => s.id as string);
   const index = buildNameIndex(d.players);
 
@@ -57,6 +63,21 @@ for (const era of ERAS) {
     rotTeam.set(s, byTeam);
     rotAny.set(s, any);
   }
+  // Rotation of the season just before the era, from whichever era's real data has it.
+  const prevSeason = (() => {
+    const [a] = seasons[0].split('-').map(Number);
+    return `${a - 1}-${String(a % 100).padStart(2, '0')}`;
+  })();
+  const prevAny = new Set<string>();
+  for (const other of ERAS) {
+    for (const ts of Object.values(REAL[other][prevSeason] ?? {})) {
+      for (const row of ts.players) for (const p of playersNamed(index, row[0])) prevAny.add(p.id);
+    }
+  }
+  const rotIn = (k: number, pid: string) => (k < 0 ? prevAny.has(pid) : !!rotAny.get(seasons[k])?.has(pid));
+  const starters = new Set(d.players.filter((p) => p.isStarter && p.entrySeason === seasons[0]).map((p) => p.id));
+  const always = (pid: string, season: string) =>
+    !!getPlayerHonor(pid) || (season === seasons[0] && starters.has(pid));
 
   // Every dated move of each player, to know how long a move "lasts".
   const moves = new Map<string, { date: string; season: string }[]>();
@@ -81,14 +102,15 @@ for (const era of ERAS) {
 
   const ids: string[] = [];
   for (const t of d.trades) {
-    if (t.legs.some((l) => l.playersIn.some((p) => stays(p, l.receivingTeamId, t.date, t.season)))) ids.push(t.id);
+    if (t.legs.some((l) => l.playersIn.some((p) => always(p, t.season) || stays(p, l.receivingTeamId, t.date, t.season))))
+      ids.push(t.id);
   }
   for (const s of d.signings) {
-    if (stays(s.playerId, s.toTeamId, s.date, s.season)) ids.push(s.id);
+    if (always(s.playerId, s.season) || stays(s.playerId, s.toTeamId, s.date, s.season)) ids.push(s.id);
   }
   for (const r of d.retirements) {
     const i = seasons.indexOf(r.season);
-    if ([i - 1, i].some((k) => k >= 0 && rotAny.get(seasons[k])?.has(r.playerId))) ids.push(r.id);
+    if (always(r.playerId, r.season) || [i - 1, i].some((k) => rotIn(k, r.playerId))) ids.push(r.id);
   }
   result[era] = ids.sort();
   const total = d.trades.length + d.signings.length + d.retirements.length;
