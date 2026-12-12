@@ -302,12 +302,31 @@ export function TopBar({
             type="button"
             onClick={onOpenAgenda}
             aria-pressed={agendaOpen}
-            aria-label={t('Season agenda')}
+            aria-label={
+              badges.history && 'count' in badges.history
+                ? `${t('Season agenda')}, ${badgeLabel(badges.history, t)}`
+                : badges.history
+                  ? `${t('Season agenda')}, ${t('Set the day your save is on')}`
+                  : t('Season agenda')
+            }
             className={`inline-flex items-center justify-center gap-2 w-11 h-11 sm:h-10 md:w-auto md:px-4 lg:w-10 lg:px-0 xl:w-auto xl:px-4 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-sm font-semibold transition whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cream cursor-pointer ${
               agendaOpen ? 'ring-2 ring-brand-cream ring-offset-2 ring-offset-brand-navy' : ''
             }`}
           >
-            <CalendarDays className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" strokeWidth={2.25} />
+            <span className="relative inline-flex">
+              <CalendarDays className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" strokeWidth={2.25} />
+              {badges.history && 'count' in badges.history && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-2.5 -right-3 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-[#fff] text-[10.5px] font-bold leading-[17px] text-center tabular-nums ring-2 ring-brand-orange"
+                >
+                  {badges.history.count > 99 ? '99+' : badges.history.count}
+                </span>
+              )}
+              {badges.history && 'dot' in badges.history && (
+                <span aria-hidden="true" className="absolute -top-1 -right-1.5 w-[9px] h-[9px] rounded-full bg-[#dc2626] ring-2 ring-brand-orange" />
+              )}
+            </span>
             <span className="hidden md:inline lg:hidden xl:inline">{t('Agenda')}</span>
           </button>
         </div>
