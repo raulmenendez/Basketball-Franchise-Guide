@@ -17,7 +17,8 @@ import { SigningQueueView } from './components/SigningQueueView';
 import { SeasonStrip } from './components/SeasonSwitcher';
 import { Sidebar } from './components/Sidebar';
 import { TimelineView } from './components/TimelineView';
-import { HistoryTimeline } from './components/HistoryTimeline';
+import { AgendaPage } from './components/AgendaPage';
+import type { AgendaItem } from './utils/agenda';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { DraftStars } from './components/DraftStars';
 import { TradeQueueView } from './components/TradeQueueView';
@@ -152,6 +153,7 @@ function normalizeFields(input: Partial<LeagueLedgerState>): LeagueLedgerState {
     signingTimestamps: parsed.signingTimestamps ?? {},
     rosterMoves: Array.isArray(parsed.rosterMoves) ? parsed.rosterMoves : [],
     ...(parsed.kobeBaseVersion ? { kobeBaseVersion: parsed.kobeBaseVersion } : {}),
+    ...(parsed.agendaDates && typeof parsed.agendaDates === 'object' ? { agendaDates: parsed.agendaDates } : {}),
   };
 }
 
@@ -521,6 +523,35 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
   const handleSelectSeason = (season: SeasonId) =>
     setState((prev) => ({ ...prev, activeSeason: season }));
 
+  /** Agenda: the day the save is on, per season (null clears it). */
+  const handleSetAgendaDay = (day: string | null) =>
+    setState((prev) => {
+      const next = { ...(prev.agendaDates ?? {}) };
+      if (day) next[prev.activeSeason] = day;
+      else delete next[prev.activeSeason];
+      return { ...prev, agendaDates: next };
+    });
+
+  const handleAgendaDecision = (item: AgendaItem, status: TradeDecisionStatus) => {
+    if (item.kind === 'trade') handleSetDecision(item.id, status);
+    else if (item.kind === 'signing') handleSetSigningDecision(item.id, status);
+    else handleSetRetirementDecision(item.id, status);
+  };
+
+  /** Open the move's own section, filtered to its team. */
+  const handleOpenAgendaItem = (item: AgendaItem) => {
+    if (item.kind === 'trade') {
+      setSelectedTeamFilter(item.move.teamsInvolved[0] ?? 'ALL');
+      setActiveTab('queue');
+    } else if (item.kind === 'signing') {
+      setSelectedTeamFilter(item.move.toTeamId);
+      setActiveTab('signings');
+    } else {
+      setSelectedTeamFilter(item.move.teamId);
+      setActiveTab('retirements');
+    }
+  };
+
   const handleConfirmReset = () => {
     setState(defaultState());
     setSelectedTeamFilter('ALL');
@@ -663,8 +694,11 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
           )}
 
           {activeTab === 'history' && (
-            <HistoryTimeline
+            <AgendaPage
               state={state}
+              onSetDay={handleSetAgendaDay}
+              onDecide={handleAgendaDecision}
+              onOpenItem={handleOpenAgendaItem}
               onOpenSeason={(season) => {
                 handleSelectSeason(season);
                 setActiveTab('queue');
@@ -674,7 +708,14 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
           {activeTab === 'timeline' && (
             <TimelineView
               state={state}
-              onOpenHistory={() => setActiveTab('history')}
+              onOpenHistory={() => {
+                try {
+                  localStorage.setItem('ui-agenda-mode', 'seasons');
+                } catch {
+                  /* ignore */
+                }
+                setActiveTab('history');
+              }}
             />
           )}
         </main>
