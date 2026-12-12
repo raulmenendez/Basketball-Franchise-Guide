@@ -765,12 +765,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'TOR',
-        playersIn: ['bj-armstrong', 'doug-smith', 'jerome-kersey', 'willie-anderson', 'ed-pinckney', 'john-salley', 'oliver-miller'],
+        playersIn: ['bj-armstrong', 'doug-smith', 'jerome-kersey', 'willie-anderson', 'ed-pinckney', 'john-salley', 'oliver-miller', 'tony-massenburg', 'andres-guibert', 'keith-jennings', 'dontonio-wingfield', 'zan-tabak', 'acie-earl', 'b-j-tyler'],
         picksIn: [],
       },
       {
         receivingTeamId: 'VAN',
-        playersIn: ['greg-anthony', 'larry-stewart', 'kenny-gattison', 'byron-scott', 'gerald-wilkins', 'benoit-benjamin', 'blue-edwards'],
+        playersIn: ['greg-anthony', 'larry-stewart', 'kenny-gattison', 'byron-scott', 'gerald-wilkins', 'benoit-benjamin', 'blue-edwards', 'antonio-harvey', 'reggie-slater', 'trevor-ruffin', 'derrick-phelps', 'doug-edwards'],
         picksIn: [],
       },
     ],
@@ -890,7 +890,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'CLE',
-        playersIn: ['dan-majerle', 'andrew-lang'],
+        playersIn: ['dan-majerle', 'antonio-lang'],
         picksIn: ['1996 1st Rd Pick (PHX)'],
       },
       {
@@ -915,7 +915,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'MIA',
-        playersIn: ['alonzo-mourning'],
+        playersIn: ['alonzo-mourning', 'leron-ellis', 'pete-myers'],
         picksIn: ['Pete Myers, LeRon Ellis'],
       },
       {
@@ -940,12 +940,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'PHI',
-        playersIn: ['derrick-coleman', 'rex-walters'],
+        playersIn: ['derrick-coleman', 'rex-walters', 'sean-higgins'],
         picksIn: ['Sean Higgins'],
       },
       {
         receivingTeamId: 'NJN',
-        playersIn: ['shawn-bradley', 'tim-perry'],
+        playersIn: ['shawn-bradley', 'tim-perry', 'greg-graham'],
         picksIn: ['Greg Graham'],
       },
     ],
