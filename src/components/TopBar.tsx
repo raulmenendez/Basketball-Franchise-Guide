@@ -231,7 +231,7 @@ export function TopBar({
             href="#top"
             onClick={(e) => {
               e.preventDefault();
-              onSelectTab('queue');
+              onSelectTab('history');
             }}
             className="hidden sm:flex items-center min-w-0"
           >

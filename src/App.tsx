@@ -178,7 +178,7 @@ function loadInitialState(): LeagueLedgerState {
   }
 }
 
-export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab } = {}) {
+export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab } = {}) {
   const [state, setState] = useState<LeagueLedgerState>(loadInitialState);
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
   // Agenda page (header button): by date, or the Historical Timeline by season.

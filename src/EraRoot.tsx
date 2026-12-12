@@ -38,7 +38,7 @@ export function EraRoot() {
   // until it is asked for again (reloads in the same session skip it).
   const [showHome, setShowHome] = useState(() => !readHomeSeen());
   // Tab the app opens on after leaving the start screen ('timeline' = Era Setup).
-  const [startTab, setStartTab] = useState<ActiveTab>('queue');
+  const [startTab, setStartTab] = useState<ActiveTab>('history');
 
   // Must run before <App> renders so every component reads this era's data.
   setActiveEra(eraId);
@@ -61,7 +61,7 @@ export function EraRoot() {
     window.scrollTo({ top: 0 });
   }, []);
 
-  const enterEra = useCallback((id: EraId, tab: ActiveTab = 'queue') => {
+  const enterEra = useCallback((id: EraId, tab: ActiveTab = 'history') => {
     try {
       sessionStorage.setItem(HOME_SEEN_KEY, '1');
     } catch {
