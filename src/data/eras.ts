@@ -157,36 +157,36 @@ const KOBE: EraDataset = {
   meta: {
     id: 'kobe',
     name: 'Kobe Era',
-    range: '2003–2010',
-    startSeason: '2003-04',
-    startLabel: '2003–04',
+    range: '2002–2010',
+    startSeason: '2002-03',
+    startLabel: '2002–03',
     endLabel: '2009–10',
     storageKey: 'kobe-era-trade-ledger-v1',
     legacyStorageKeys: [],
-    readySeasons: ['2003-04', '2004-05', '2005-06', '2006-07'],
-    signingsReadySeasons: ['2003-04', '2004-05', '2005-06', '2006-07'],
+    readySeasons: ['2002-03', '2003-04', '2004-05', '2005-06', '2006-07'],
+    signingsReadySeasons: ['2002-03', '2003-04', '2004-05', '2005-06', '2006-07'],
     rosters: {
-      kicker: 'NBA 2K Kobe Era Start · Official 2003–04 Rosters (29 Teams)',
+      kicker: 'NBA 2K Kobe Era Start · Official 2002–03 Rosters (29 Teams)',
       title: '2K Kobe Era Starting Rosters',
       blurb:
-        'All 29 teams on Opening Night 2003: Kobe, Shaq, Malone and Payton in Los Angeles, rookie LeBron in Cleveland and Marbury in Phoenix. Locked as your starting baseline.',
-      defaultRole: '2003–04 Opening Night Roster',
+        'All 29 teams on Opening Night 2002 (Oct 29): the three-peat Lakers, Michael Jordan in Washington, rookie Yao Ming in Houston and Gary Payton in Seattle. Locked as your starting baseline.',
+      defaultRole: '2002–03 Opening Night Roster',
     },
     guide: {
-      step1Label: 'Step 1 · Load the 2003–04 Kobe Era',
+      step1Label: 'Step 1 · Load the 2002–03 Kobe Era',
       step1Title: 'Start From the Official Era Rosters',
       step1Body:
-        'Start a MyNBA Eras save in the Kobe Era (2003–04 Opening Night) with the official 2K rosters and leave them unedited. Select all 29 teams so you act as league commissioner.',
+        'Start a MyNBA Eras save in the Kobe Era (Opening Night Oct 29, 2002) with the official 2K rosters and leave them unedited. Select all 29 teams so you act as league commissioner.',
       teamControlValue: 'All 29–30 Teams',
       rulesWhy:
         'Control the 2004 Charlotte Bobcats expansion and rule changes (2004–05 hand-check crackdown) manually instead of random CPU votes.',
       partBTitle: 'B. Draft Classes & Expansion Workflow',
-      partBRange: '2003–04 Base · 2004–2009 Drafts',
+      partBRange: '2002–03 Base · 2003–2009 Drafts',
       partBSteps: [
         {
           label: 'Step 1 · Draft Classes',
           title: 'Keep the Real Rookies Coming',
-          body: 'If your Era save uses fictional draft classes, load real 2004–2009 classes from **2K Share** via **Scouting > Load Draft Class** so Howard, Okafor, Paul, Durant and Rose arrive on schedule.',
+          body: 'If your Era save uses fictional draft classes, load real 2003–2009 classes from **2K Share** via **Scouting > Load Draft Class** so LeBron, Carmelo, Howard, Paul, Durant and Rose arrive on schedule.',
         },
         {
           label: 'Step 2 · 2004 Expansion Draft',
@@ -210,9 +210,9 @@ const KOBE: EraDataset = {
         },
       ],
       turningPoints:
-        'Keep speed and scoring low in `2003–04`, cut hand-check contact in `2004–05`, and raise pace and 3PT volume step by step toward `2009–10`.',
+        'Keep speed and scoring low in `2002–04`, cut hand-check contact in `2004–05`, and raise pace and 3PT volume step by step toward `2009–10`.',
       retireStep1:
-        'Open the **Retirements** tab each season to see who retired in real life (Pippen, Malone, Reggie Miller). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
+        'Open the **Retirements** tab each season to see who retired in real life (Jordan, Stockton, Robinson, Pippen, Malone, Reggie Miller). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
       retireStep2:
         'If a star refuses to retire in MyNBA, edit their **Roster > Edit Player > Vitals** age before the offseason so CPU retires them, or release them to Free Agency with a 0-minute rotation.',
       extraNote: {

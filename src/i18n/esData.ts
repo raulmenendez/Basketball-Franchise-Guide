@@ -19,8 +19,10 @@ export const ERA_NOTES_ES: Record<SeasonId, string> = {
     'Grant Hill y McGrady a Orlando, Ben Wallace a Detroit, el traspaso a cuatro bandas de Ewing y Mutombo a los Sixers.',
   '2001-02':
     'Intercambio Kidd/Marbury, Bibby a los Kings, traspasos en el draft de Gasol y Brand, y el cambio Artest/Jalen Rose al cierre de mercado.',
+  '2002-03':
+    'Noche inaugural de la Era Kobe en NBA 2K (29 oct. 2002): los Lakers del triplete, la última temporada de Michael Jordan en Washington, el novato Yao Ming en Houston y el primer año de los Hornets en Nueva Orleans. Payton por Ray Allen en el cierre de mercado; Duncan y Robinson ganan el anillo.',
   '2003-04':
-    'Noche inaugural de la Era Kobe en NBA 2K (oct. 2003): Shaq, Kobe, Malone y Payton forman el superequipo de los Lakers mientras debutan LeBron, Carmelo, Bosh y Wade. Marbury vuelve a casa con los Knicks y Rasheed Wallace llega a Detroit para ganar el anillo.',
+    'Malone y Payton se unen a Shaq y Kobe mientras debutan LeBron, Carmelo, Bosh y Wade. Se retiran Jordan, Stockton y Robinson; Marbury vuelve a casa con los Knicks y Rasheed Wallace llega a Detroit para ganar el anillo.',
   '2004-05':
     'Shaq a Miami, T-Mac por Francis, la expansión de los Charlotte Bobcats, Vince Carter a New Jersey y Webber a Filadelfia; Nash gana el MVP en Phoenix.',
   '2005-06':

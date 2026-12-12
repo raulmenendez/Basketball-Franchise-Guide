@@ -14,7 +14,8 @@ export type SeasonId =
   | '1999-00'
   | '2000-01'
   | '2001-02'
-  // Kobe Era (NBA 2K MyNBA Eras: 2003–2010)
+  // Kobe Era (NBA 2K MyNBA Eras: 2002–2010)
+  | '2002-03'
   | '2003-04'
   | '2004-05'
   | '2005-06'
@@ -150,6 +151,8 @@ export interface LeagueLedgerState {
   rosterMoves?: RosterMove[];
   usingCustomBaseRoster?: boolean;
   includePreTipoffTrades: boolean; // If user starts in June 1992 offseason instead of Oct 1992
+  /** Kobe Era: 2 once the save uses the Oct 2002 start (older saves started in 2003–04). */
+  kobeBaseVersion?: number;
 }
 
 export interface RosterPlayerEntry {

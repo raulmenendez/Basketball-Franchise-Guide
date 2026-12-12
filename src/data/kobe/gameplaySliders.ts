@@ -6,6 +6,78 @@ import { SeasonSliderProfile } from '../gameplaySliders';
  */
 export const KOBE_SLIDER_PROFILES: SeasonSliderProfile[] = [
   {
+    seasonId: '2002-03',
+    label: '2002–03 Season (Start)',
+    shortLabel: '02–03',
+    nbaBenchmarks: {
+      ppg: '95.1',
+      pace: '91.0',
+      gameSpeed: '45 / 100',
+      threePa: '14.7',
+      threePct: '34.9%',
+      fta: '24.4',
+    },
+    eraRuleNote:
+      'Second season of legal zone defenses: half-court, physical basketball with hand-checking still allowed. Jordan’s last season, Yao’s rookie year and a Spurs title built on Duncan’s post play.',
+    sliders: [
+      {
+        category: 'Shooting',
+        sliderName: '3PT Attempt Tendency (CPU / Sim)',
+        value: '41 / 100',
+        effect: 'Keeps league volume near 14.7 3PA per game.',
+      },
+      {
+        category: 'Shooting',
+        sliderName: '3PT Success (User / CPU)',
+        value: '49 / 100',
+        effect: 'Matches 34.9% league three-point accuracy.',
+      },
+      {
+        category: 'Shooting',
+        sliderName: 'Mid-Range Attempt & Success',
+        value: '63 / 48',
+        effect: 'Rewards Kobe, T-Mac, Pierce and Jordan pull-up jumpers.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Game Speed / Player Speed',
+        value: '45 / 50',
+        effect: 'Slow half-court tempo, a touch quicker than 2003–04.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Post Play / Close Shot Tendency',
+        value: '63 / 100',
+        effect: 'Feeds Shaq, Duncan, Garnett, Webber and rookie Yao on the block.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Sim Pace / Fast Break Frequency',
+        value: '43 / 46',
+        effect: 'Matches ~91 possessions and 95.1 points per game.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'Shooting Foul / Contact Frequency',
+        value: '51 / 52',
+        effect: 'Produces ~24 FTA per game.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'On-Ball Contact / Hand-Check',
+        value: '62 / 100',
+        deltaNote: 'Hand-check legal',
+        effect: 'Lets defenders ride ball handlers on the perimeter.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'Help Defense & Zone Rotations',
+        value: '68 / 100',
+        effect: 'Zone defenses (legal since 2001–02) clog the lane for slashers.',
+      },
+    ],
+  },
+  {
     seasonId: '2003-04',
     label: '2003–04 Season',
     shortLabel: '03–04',
@@ -24,7 +96,7 @@ export const KOBE_SLIDER_PROFILES: SeasonSliderProfile[] = [
         category: 'Shooting',
         sliderName: '3PT Attempt Tendency (CPU / Sim)',
         value: '42 / 100',
-        deltaNote: '+1 vs 01–02',
+        deltaNote: '+1 vs 02–03',
         effect: 'Keeps league volume near 14.9 3PA per game.',
       },
       {

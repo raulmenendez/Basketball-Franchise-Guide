@@ -23,7 +23,7 @@ const ROTATION_SIZE = 9;
 const ERAS = {
   // Dataset season = the year the season ends (1992 = 1991-92).
   jordan: { from: 1992, to: 2002, teams: { CHH: 'CHA', PHO: 'PHX', WSB: 'WAS', MEM: 'VAN' } },
-  kobe: { from: 2004, to: 2010, teams: { PHO: 'PHX', NOK: 'NOH', OKC: 'SEA' } },
+  kobe: { from: 2003, to: 2010, teams: { PHO: 'PHX', NOK: 'NOH', OKC: 'SEA' } },
 };
 
 async function load(arg, file) {

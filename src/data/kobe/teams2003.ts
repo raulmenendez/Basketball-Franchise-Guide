@@ -2,11 +2,18 @@ import { SeasonId, Team } from '../../types/nba';
 
 export const KOBE_SEASONS: { id: SeasonId; label: string; shortLabel: string; eraNote: string }[] = [
   {
+    id: '2002-03',
+    label: '2002–03 Season (Start)',
+    shortLabel: '2002–03',
+    eraNote:
+      'NBA 2K Kobe Era Opening Night (Oct 29, 2002): the three-peat Lakers, Michael Jordan’s final season in Washington, rookie Yao Ming in Houston and the Hornets’ first year in New Orleans. Payton for Ray Allen at the deadline; Duncan and Robinson win the title.',
+  },
+  {
     id: '2003-04',
-    label: '2003–04 Season (Start)',
+    label: '2003–04 Season',
     shortLabel: '2003–04',
     eraNote:
-      'NBA 2K Kobe Era Opening Night (Oct 2003): Shaq, Kobe, Malone and Payton form the Lakers super-team while LeBron, Carmelo, Bosh and Wade debut. Marbury heads home to New York and Rasheed Wallace lands in Detroit for a title run.',
+      'Malone and Payton join Shaq and Kobe while LeBron, Carmelo, Bosh and Wade debut. Jordan, Stockton and Robinson retire; Marbury heads home to New York and Rasheed Wallace lands in Detroit for a title run.',
   },
   {
     id: '2004-05',

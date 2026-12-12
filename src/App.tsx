@@ -21,7 +21,7 @@ import { HistoryTimeline } from './components/HistoryTimeline';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
-import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, SEASONS } from './data/era';
+import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from './data/era';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { usePrefs } from './i18n/PreferencesContext';
 import {
@@ -53,6 +53,7 @@ function defaultState(): LeagueLedgerState {
     signingDecisions: {},
     signingTimestamps: {},
     rosterMoves: [],
+    ...(ERA.id === 'kobe' ? { kobeBaseVersion: KOBE_BASE_VERSION } : {}),
   };
 }
 
@@ -71,7 +72,69 @@ function migrateLegacySeasons(parsed: Partial<LeagueLedgerState>): Partial<Leagu
     : parsed;
 }
 
+const KOBE_BASE_VERSION = 2;
+/** Day before Opening Night 2003: the old Kobe Era starting point. */
+const KOBE_OLD_START_CUTOFF = '2003-10-29';
+
+/**
+ * The Kobe Era used to start on Opening Night 2003. Saves made then are moved to the new
+ * Oct 2002 start: every 2002–03 and summer 2003 card is marked executed, so their 2003–04
+ * rosters stay exactly as they were. A save with no decisions yet simply starts in 2002–03.
+ */
+function migrateKobeStart(state: LeagueLedgerState, input: Partial<LeagueLedgerState>): LeagueLedgerState {
+  if (ERA.id !== 'kobe' || (input.kobeBaseVersion ?? 1) >= KOBE_BASE_VERSION) return state;
+  const touched =
+    Object.keys(state.decisions).length +
+    Object.keys(state.signingDecisions ?? {}).length +
+    Object.keys(state.retirementDecisions ?? {}).length +
+    state.customTrades.length +
+    (state.rosterMoves?.length ?? 0) +
+    Object.keys(state.manualRetirements ?? {}).length;
+  if (touched === 0 && state.activeSeason === '2003-04') {
+    return { ...state, activeSeason: ERA.startSeason, kobeBaseVersion: KOBE_BASE_VERSION };
+  }
+  const now = new Date().toISOString();
+  const decisions = { ...state.decisions };
+  const decisionTimestamps = { ...state.decisionTimestamps };
+  for (const t of HISTORICAL_TRADES) {
+    if (t.date < KOBE_OLD_START_CUTOFF && !decisions[t.id]) {
+      decisions[t.id] = 'executed';
+      decisionTimestamps[t.id] = now;
+    }
+  }
+  const signingDecisions = { ...(state.signingDecisions ?? {}) };
+  const signingTimestamps = { ...(state.signingTimestamps ?? {}) };
+  for (const s of HISTORICAL_SIGNINGS) {
+    if (s.date < KOBE_OLD_START_CUTOFF && !signingDecisions[s.id]) {
+      signingDecisions[s.id] = 'executed';
+      signingTimestamps[s.id] = now;
+    }
+  }
+  const retirementDecisions = { ...(state.retirementDecisions ?? {}) };
+  const retirementTimestamps = { ...(state.retirementTimestamps ?? {}) };
+  for (const r of HISTORICAL_RETIREMENTS) {
+    if (r.date < KOBE_OLD_START_CUTOFF && !retirementDecisions[r.id]) {
+      retirementDecisions[r.id] = 'executed';
+      retirementTimestamps[r.id] = now;
+    }
+  }
+  return {
+    ...state,
+    decisions,
+    decisionTimestamps,
+    signingDecisions,
+    signingTimestamps,
+    retirementDecisions,
+    retirementTimestamps,
+    kobeBaseVersion: KOBE_BASE_VERSION,
+  };
+}
+
 function normalizeState(input: Partial<LeagueLedgerState>): LeagueLedgerState {
+  return migrateKobeStart(normalizeFields(input), input);
+}
+
+function normalizeFields(input: Partial<LeagueLedgerState>): LeagueLedgerState {
   const parsed = migrateLegacySeasons(input);
   return {
     activeSeason: isEraSeason(parsed.activeSeason) ? parsed.activeSeason : ERA.startSeason,
@@ -87,6 +150,7 @@ function normalizeState(input: Partial<LeagueLedgerState>): LeagueLedgerState {
     signingDecisions: parsed.signingDecisions ?? {},
     signingTimestamps: parsed.signingTimestamps ?? {},
     rosterMoves: Array.isArray(parsed.rosterMoves) ? parsed.rosterMoves : [],
+    ...(parsed.kobeBaseVersion ? { kobeBaseVersion: parsed.kobeBaseVersion } : {}),
   };
 }
 

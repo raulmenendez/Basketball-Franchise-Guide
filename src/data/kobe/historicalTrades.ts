@@ -2,7 +2,7 @@ import { HistoricalTrade, TradeLeg } from '../../types/nba';
 import { slugify } from './rosters2003';
 
 /**
- * NBA 2K Kobe Era historical trades — 2003–04 to 2006–07.
+ * NBA 2K Kobe Era historical trades — 2002–03 to 2006–07.
  * Source: Basketball-Reference NBA_2004 and NBA_2005 transaction logs.
  * Summer moves (draft night, July–September) belong to the season that follows.
  */
@@ -15,8 +15,288 @@ const leg = (receivingTeamId: string, players: string[], picksIn: string[] = [])
 
 export const KOBE_TRADES: HistoricalTrade[] = [
   // =========================================================================
-  // 2003–04 SEASON (NBA 2K Kobe Era start)
+  // 2002–03 SEASON (NBA 2K Kobe Era start: Opening Night Oct 29, 2002)
   // =========================================================================
+  {
+    id: 'k-2002-posey-houston',
+    date: '2002-12-18',
+    displayDate: 'Dec 18, 2002',
+    season: '2002-03',
+    title: "James Posey to Houston, Kenny Thomas to Philadelphia 3-Team Deal",
+    significance: 'Notable',
+    teamsInvolved: ["HOU", "PHI", "DEN"],
+    legs: [
+      leg('HOU', ["James Posey"]),
+      leg('PHI', ["Kenny Thomas"]),
+      leg('DEN', [], ["Mark Bryant", "Art Long", "2005 1st Rd Pick (PHI)", "2004 2nd Rd Pick (HOU)"]),
+    ],
+    historicalImpact:
+      "Houston added a defensive wing for Steve Francis and rookie Yao Ming, while Philadelphia found a rebounding power forward to start next to Allen Iverson.",
+    nba2kExecutionNote: "Execute on Dec 18, 2002. Mark Bryant and Art Long are not tracked; add them in MyNBA if they are on your rosters.",
+  },
+  {
+    id: 'k-2003-gooden-orlando',
+    date: '2003-02-19',
+    displayDate: 'Feb 19, 2003',
+    season: '2002-03',
+    title: "Drew Gooden & Gordan Giriček to Orlando for Mike Miller",
+    significance: 'Major',
+    teamsInvolved: ["ORL", "MEM"],
+    legs: [
+      leg('ORL', ["Drew Gooden", "Gordan Giriček"]),
+      leg('MEM', ["Mike Miller"], ["Ryan Humphrey", "2003 1st Rd Pick (ORL)", "2004 2nd Rd Pick (ORL)"]),
+    ],
+    historicalImpact:
+      "Orlando turned the 2001 Rookie of the Year into the 2002 #4 pick and a starting shooting guard for Tracy McGrady; Memphis got the scoring wing Jerry West wanted.",
+    nba2kExecutionNote: "Execute on Feb 19, 2003. Ryan Humphrey is not tracked.",
+  },
+  {
+    id: 'k-2003-payton-allen',
+    date: '2003-02-20',
+    displayDate: 'Feb 20, 2003',
+    season: '2002-03',
+    title: "Gary Payton to Milwaukee for Ray Allen",
+    significance: 'Blockbuster',
+    teamsInvolved: ["SEA", "MIL"],
+    legs: [
+      leg('SEA', ["Ray Allen", "Kevin Ollie", "Ronald Murray"], ["2003 1st Rd Pick (MIL)"]),
+      leg('MIL', ["Gary Payton", "Desmond Mason"]),
+    ],
+    historicalImpact:
+      "Seattle ended the Glove era and handed the franchise to Ray Allen; Payton played 28 games in Milwaukee before joining the Lakers super-team that summer.",
+    nba2kExecutionNote: "Execute on Feb 20, 2003 (trade deadline). Salaries match without Trade Override.",
+  },
+  {
+    id: 'k-2003-campbell-seattle',
+    date: '2003-02-20',
+    displayDate: 'Feb 20, 2003',
+    season: '2002-03',
+    title: "Elden Campbell to Seattle for Kenny Anderson",
+    significance: 'Notable',
+    teamsInvolved: ["SEA", "NOH"],
+    legs: [
+      leg('SEA', ["Elden Campbell"]),
+      leg('NOH', ["Kenny Anderson"]),
+    ],
+    historicalImpact:
+      "New Orleans added a veteran backup point guard for the playoff run; Campbell finished the season in Seattle before signing with Detroit.",
+    nba2kExecutionNote: "Execute on Feb 20, 2003.",
+  },
+  {
+    id: 'k-2003-blount-boston',
+    date: '2003-02-20',
+    displayDate: 'Feb 20, 2003',
+    season: '2002-03',
+    title: "Mark Blount to Boston for Shammond Williams",
+    significance: 'Notable',
+    teamsInvolved: ["BOS", "DEN"],
+    legs: [
+      leg('BOS', ["Mark Blount"], ["Mark Bryant"]),
+      leg('DEN', [], ["Shammond Williams", "2003 2nd Rd Pick (BOS)", "Cash"]),
+    ],
+    historicalImpact:
+      "Boston added size behind Antoine Walker; Blount became the Celtics’ starting center the following season.",
+    nba2kExecutionNote: "Execute on Feb 20, 2003. Shammond Williams and Mark Bryant are not tracked.",
+  },
+
+  // =========================================================================
+  // 2003–04 SEASON (includes the 2003 offseason)
+  // =========================================================================
+  {
+    id: 'k-2003-cassell-minnesota',
+    date: '2003-06-27',
+    displayDate: 'Jun 27, 2003',
+    season: '2003-04',
+    title: "Sam Cassell & Ervin Johnson to Minnesota for Joe Smith",
+    significance: 'Major',
+    teamsInvolved: ["MIN", "MIL"],
+    legs: [
+      leg('MIN', ["Sam Cassell", "Ervin Johnson"]),
+      leg('MIL', ["Joe Smith", "Anthony Peeler"]),
+    ],
+    historicalImpact:
+      "Kevin Garnett finally got an All-Star point guard: Cassell, Sprewell and Garnett carried Minnesota to the 2004 Western Conference Finals.",
+    nba2kExecutionNote: "Execute the day after the 2003 Draft. Milwaukee waived Peeler on Jul 7 (see Signings).",
+  },
+  {
+    id: 'k-2003-van-horn-four-team',
+    date: '2003-07-23',
+    displayDate: 'Jul 23, 2003',
+    season: '2003-04',
+    title: "Van Horn to New York, Sprewell to Minnesota, Glenn Robinson to Philadelphia 4-Team Deal",
+    significance: 'Blockbuster',
+    teamsInvolved: ["NYK", "MIN", "PHI", "ATL"],
+    legs: [
+      leg('NYK', ["Keith Van Horn"]),
+      leg('MIN', ["Latrell Sprewell"]),
+      leg('PHI', ["Glenn Robinson", "Marc Jackson"], ["2006 2nd Rd Pick (ATL)"]),
+      leg('ATL', [], ["Terrell Brandon", "Randy Holcomb", "2007 1st Rd Pick (PHI, became cash)"]),
+    ],
+    historicalImpact:
+      "Four teams reshuffled in one deal: Sprewell left the Knicks for Garnett’s Timberwolves and the Sixers added Big Dog as a second scorer next to Iverson.",
+    nba2kExecutionNote: "Use Trade Override ON for the four-team deal (or split it into three two-team trades). Terrell Brandon and Randy Holcomb are not tracked.",
+  },
+  {
+    id: 'k-2003-brad-miller-kings',
+    date: '2003-07-24',
+    displayDate: 'Jul 24, 2003',
+    season: '2003-04',
+    title: "Brad Miller to Sacramento, Hedo Türkoğlu to San Antonio 3-Team Deal",
+    significance: 'Major',
+    teamsInvolved: ["SAC", "IND", "SAS"],
+    legs: [
+      leg('SAC', ["Brad Miller"]),
+      leg('IND', ["Scot Pollard"], ["Danny Ferry"]),
+      leg('SAS', ["Hedo Türkoğlu", "Ron Mercer"]),
+    ],
+    historicalImpact:
+      "Sacramento landed the All-Star center it wanted for its passing offense; the champion Spurs added Türkoğlu to replace the departing Stephen Jackson.",
+    nba2kExecutionNote: "Sign-and-trade: execute with Trade Override ON. Danny Ferry is not tracked.",
+  },
+  {
+    id: 'k-2003-jumaine-jones-boston',
+    date: '2003-07-29',
+    displayDate: 'Jul 29, 2003',
+    season: '2003-04',
+    title: "Jumaine Jones to Boston for J.R. Bremer",
+    significance: 'Notable',
+    teamsInvolved: ["BOS", "CLE"],
+    legs: [
+      leg('BOS', ["Jumaine Jones"]),
+      leg('CLE', [], ["J.R. Bremer", "Bruno Šundov", "2005 2nd Rd Pick (BOS)"]),
+    ],
+    historicalImpact:
+      "Boston added a bench forward; Cleveland brought back Youngstown native J.R. Bremer.",
+    nba2kExecutionNote: "Execute on Jul 29, 2003. Bremer and Šundov are not tracked.",
+  },
+  {
+    id: 'k-2003-keon-clark-utah',
+    date: '2003-08-05',
+    displayDate: 'Aug 5, 2003',
+    season: '2003-04',
+    title: "Keon Clark to Utah",
+    significance: 'Notable',
+    teamsInvolved: ["UTA", "SAC"],
+    legs: [
+      leg('UTA', ["Keon Clark"], ["2004 2nd Rd Pick (SAC)", "2007 2nd Rd Pick (SAC)"]),
+      leg('SAC', [], ["2004 2nd Rd Pick (UTA)"]),
+    ],
+    historicalImpact:
+      "Sacramento cleared salary after the Brad Miller deal; Utah took on Clark in the first year after Stockton and Malone.",
+    nba2kExecutionNote: "Execute on Aug 5, 2003.",
+  },
+  {
+    id: 'k-2003-jamison-dallas',
+    date: '2003-08-18',
+    displayDate: 'Aug 18, 2003',
+    season: '2003-04',
+    title: "Antawn Jamison to Dallas for Nick Van Exel",
+    significance: 'Blockbuster',
+    teamsInvolved: ["DAL", "GSW"],
+    legs: [
+      leg('DAL', ["Antawn Jamison", "Danny Fortson", "Jiří Welsch"], ["Chris Mills"]),
+      leg('GSW', ["Nick Van Exel", "Avery Johnson"], ["Popeye Jones", "Evan Eschmeyer", "Antoine Rigaudeau"]),
+    ],
+    historicalImpact:
+      "Dallas added a 22-point scorer to its high-octane offense; Jamison went on to win Sixth Man of the Year off the Mavericks bench.",
+    nba2kExecutionNote: "Execute on Aug 18, 2003 with Trade Override ON. Popeye Jones, Eschmeyer, Rigaudeau and Chris Mills are not tracked.",
+  },
+  {
+    id: 'k-2003-sura-detroit',
+    date: '2003-08-21',
+    displayDate: 'Aug 21, 2003',
+    season: '2003-04',
+    title: "Bob Sura to Detroit for Clifford Robinson",
+    significance: 'Notable',
+    teamsInvolved: ["DET", "GSW"],
+    legs: [
+      leg('DET', ["Bob Sura"]),
+      leg('GSW', ["Clifford Robinson"], ["Pepe Sánchez"]),
+    ],
+    historicalImpact:
+      "Detroit added a backup guard for its title season; Golden State took on veteran forward Clifford Robinson.",
+    nba2kExecutionNote: "Sign-and-trade: execute on Aug 21, 2003 with Trade Override ON.",
+  },
+  {
+    id: 'k-2003-hunter-detroit',
+    date: '2003-08-28',
+    displayDate: 'Aug 28, 2003',
+    season: '2003-04',
+    title: "Lindsey Hunter to Detroit for Michael Curry",
+    significance: 'Notable',
+    teamsInvolved: ["DET", "TOR"],
+    legs: [
+      leg('DET', ["Lindsey Hunter"]),
+      leg('TOR', ["Michael Curry"]),
+    ],
+    historicalImpact:
+      "Hunter returned to Detroit and became the pesky backup guard of the 2004 champions.",
+    nba2kExecutionNote: "Execute on Aug 28, 2003.",
+  },
+  {
+    id: 'k-2003-drobnjak-clippers',
+    date: '2003-09-28',
+    displayDate: 'Sep 28, 2003',
+    season: '2003-04',
+    title: "Predrag Drobnjak to the Clippers",
+    significance: 'Notable',
+    teamsInvolved: ["LAC", "SEA"],
+    legs: [
+      leg('LAC', ["Predrag Drobnjak"]),
+      leg('SEA', [], ["2004 2nd Rd Pick (LAC)"]),
+    ],
+    historicalImpact:
+      "The Clippers added a backup center after losing Michael Olowokandi in free agency.",
+    nba2kExecutionNote: "Execute on Sep 28, 2003.",
+  },
+  {
+    id: 'k-2003-glen-rice-utah',
+    date: '2003-09-30',
+    displayDate: 'Sep 30, 2003',
+    season: '2003-04',
+    title: "Glen Rice to Utah for John Amaechi",
+    significance: 'Notable',
+    teamsInvolved: ["UTA", "HOU"],
+    legs: [
+      leg('UTA', ["Glen Rice"], ["2004 2nd Rd Pick (HOU)", "2005 2nd Rd Pick (HOU)", "2006 2nd Rd Pick (HOU)"]),
+      leg('HOU', [], ["John Amaechi", "2004 2nd Rd Pick (UTA)", "Trade exception"]),
+    ],
+    historicalImpact:
+      "A salary dump: Utah waived Rice right away and he signed with the Clippers on Oct 10.",
+    nba2kExecutionNote: "Execute on Sep 30, 2003, then sign Rice with the Clippers (see Signings).",
+  },
+  {
+    id: 'k-2003-outlaw-memphis',
+    date: '2003-09-30',
+    displayDate: 'Sep 30, 2003',
+    season: '2003-04',
+    title: "Bo Outlaw & Jake Tsakalidis to Memphis for Brevin Knight",
+    significance: 'Notable',
+    teamsInvolved: ["MEM", "PHX"],
+    legs: [
+      leg('MEM', ["Bo Outlaw", "Jake Tsakalidis"]),
+      leg('PHX', ["Cezary Trybański"], ["Brevin Knight", "Robert Archibald"]),
+    ],
+    historicalImpact:
+      "Memphis added frontcourt depth for Hubie Brown’s ten-man rotation, its first playoff team.",
+    nba2kExecutionNote: "Execute on Sep 30, 2003. Brevin Knight and Robert Archibald are not tracked.",
+  },
+  {
+    id: 'k-2003-walker-dallas',
+    date: '2003-10-20',
+    displayDate: 'Oct 20, 2003',
+    season: '2003-04',
+    title: "Antoine Walker to Dallas for Raef LaFrentz",
+    significance: 'Blockbuster',
+    teamsInvolved: ["DAL", "BOS"],
+    legs: [
+      leg('DAL', ["Antoine Walker", "Tony Delk"]),
+      leg('BOS', ["Raef LaFrentz", "Jiří Welsch"], ["Chris Mills", "2004 1st Rd Pick (DAL — Delonte West)"]),
+    ],
+    historicalImpact:
+      "Danny Ainge’s first big move broke up Pierce and Walker; Dallas now had Nowitzki, Nash, Finley, Jamison and Walker.",
+    nba2kExecutionNote: "Execute on Oct 20, 2003, before Opening Night. Run the Jamison trade first (Welsch passes through Dallas).",
+  },
   {
     id: 'k-2003-rose-toronto',
     date: '2003-12-01',

@@ -45,7 +45,7 @@ const IDENTITY_CHANGES: IdentityChange[] = [
   { teamId: 'SEA', from: '2001-02', primary: '#00653A', secondary: '#FFC200' }, // green & gold again
   { teamId: 'VAN', from: '2001-02', primary: '#5D76A9', secondary: '#12173F', city: 'Memphis', abbr: 'MEM' }, // Vancouver → Memphis
 
-  // ---- Kobe Era (2003–2010) ----
+  // ---- Kobe Era (2002–2010) ----
   // Hurricane Katrina: the Hornets played in Oklahoma City for two seasons
   { teamId: 'NOH', from: '2005-06', primary: '#00778B', secondary: '#C8A970', city: 'New Orleans/Oklahoma City' },
   { teamId: 'NOH', from: '2007-08', primary: '#00778B', secondary: '#C8A970', city: 'New Orleans' },

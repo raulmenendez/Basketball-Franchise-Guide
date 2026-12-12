@@ -1,14 +1,170 @@
 import { HistoricalRetirement } from '../../types/nba';
 
 /**
- * NBA 2K Kobe Era historical retirements — 2003–04 to 2006–07.
+ * NBA 2K Kobe Era historical retirements — 2002–03 to 2006–07.
  * Retirements announced after the 2004 Finals are filed under 2004–05, the
  * season they affect.
  */
 export const KOBE_RETIREMENTS: HistoricalRetirement[] = [
   // =========================================================================
-  // 2003–04 SEASON
+  // 2003–04 SEASON (includes the 2003 offseason)
   // =========================================================================
+  {
+    id: 'k-ret-2003-michael-jordan',
+    playerId: 'michael-jordan',
+    date: '2003-04-17',
+    displayDate: "Apr 17, 2003",
+    season: '2003-04',
+    teamId: 'WAS',
+    tier: 'Legend',
+    summary:
+      "His Airness played his final game on Apr 16, 2003 in Philadelphia and retired for the third and last time after two seasons with Washington.",
+    nba2kExecutionNote: "Mark Retired before the 2003 offseason; MyNBA usually retires him on its own.",
+  },
+  {
+    id: 'k-ret-2003-john-stockton',
+    playerId: 'john-stockton',
+    date: '2003-05-02',
+    displayDate: "May 2, 2003",
+    season: '2003-04',
+    teamId: 'UTA',
+    tier: 'Legend',
+    summary:
+      "The all-time leader in assists and steals retired after 19 seasons, all with Utah.",
+    nba2kExecutionNote: "Mark Retired after the 2003 playoffs.",
+  },
+  {
+    id: 'k-ret-2003-david-robinson',
+    playerId: 'david-robinson',
+    date: '2003-06-15',
+    displayDate: "Jun 15, 2003",
+    season: '2003-04',
+    teamId: 'SAS',
+    tier: 'Legend',
+    summary:
+      "The Admiral retired as a champion after the Spurs closed out the 2003 Finals.",
+    nba2kExecutionNote: "Mark Retired after the 2003 Finals.",
+  },
+  {
+    id: 'k-ret-2003-jay-williams',
+    playerId: 'jay-williams',
+    date: '2003-06-19',
+    displayDate: "Jun 19, 2003",
+    season: '2003-04',
+    teamId: 'CHI',
+    tier: 'Veteran',
+    summary:
+      "The 2002 #2 pick suffered career-ending injuries in a motorcycle accident after his rookie season.",
+    nba2kExecutionNote: "Mark Retired (or release him) in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-shawn-kemp',
+    playerId: 'shawn-kemp',
+    date: '2003-07-01',
+    displayDate: "Summer 2003",
+    season: '2003-04',
+    teamId: 'ORL',
+    tier: 'All-Star',
+    summary:
+      "The six-time All-Star played his last NBA season with Orlando.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-brian-shaw',
+    playerId: 'brian-shaw',
+    date: '2003-07-01',
+    displayDate: "Summer 2003",
+    season: '2003-04',
+    teamId: 'LAL',
+    tier: 'Veteran',
+    summary:
+      "The three-time Lakers champion retired and joined the coaching ranks.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-walt-williams',
+    playerId: 'walt-williams',
+    date: '2003-07-01',
+    displayDate: "Summer 2003",
+    season: '2003-04',
+    teamId: 'DAL',
+    tier: 'Veteran',
+    summary:
+      "The veteran forward closed his career with Dallas.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-todd-macculloch',
+    playerId: 'todd-macculloch',
+    date: '2003-07-01',
+    displayDate: "Summer 2003",
+    season: '2003-04',
+    teamId: 'PHI',
+    tier: 'Veteran',
+    summary:
+      "A nerve disorder forced the Sixers center out of the game after 2002–03.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-laphonso-ellis',
+    playerId: 'laphonso-ellis',
+    date: '2003-07-01',
+    displayDate: "Summer 2003",
+    season: '2003-04',
+    teamId: 'MIA',
+    tier: 'Veteran',
+    summary:
+      "The veteran forward played his last NBA season in Miami.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-grant-long',
+    playerId: 'grant-long',
+    date: '2003-07-01',
+    displayDate: "Summer 2003",
+    season: '2003-04',
+    teamId: 'BOS',
+    tier: 'Veteran',
+    summary:
+      "The veteran forward closed a 15-season career in Boston.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-steve-kerr',
+    playerId: 'steve-kerr',
+    date: '2003-08-07',
+    displayDate: "Aug 7, 2003",
+    season: '2003-04',
+    teamId: 'SAS',
+    tier: 'Veteran',
+    summary:
+      "The five-time champion retired after winning the 2003 title with San Antonio and joined TNT.",
+    nba2kExecutionNote: "Mark Retired in the 2003 offseason.",
+  },
+  {
+    id: 'k-ret-2003-arvydas-sabonis',
+    playerId: 'arvydas-sabonis',
+    date: '2003-08-14',
+    displayDate: "Aug 14, 2003",
+    season: '2003-04',
+    teamId: 'POR',
+    tier: 'Veteran',
+    summary:
+      "Waived by Portland, the Lithuanian legend went home to finish his career in Europe.",
+    nba2kExecutionNote: "Release or Mark Retired in August 2003.",
+  },
+  {
+    id: 'k-ret-2003-anthony-mason',
+    playerId: 'anthony-mason',
+    date: '2003-10-10',
+    displayDate: "Oct 10, 2003",
+    season: '2003-04',
+    teamId: 'MIL',
+    tier: 'All-Star',
+    summary:
+      "Waived by Milwaukee before the season, the 1997 All-Star never played in the NBA again.",
+    nba2kExecutionNote: "Release Mason from Milwaukee or Mark Retired before Opening Night.",
+  },
   {
     id: 'k-ret-2004-glen-rice',
     playerId: 'glen-rice',
