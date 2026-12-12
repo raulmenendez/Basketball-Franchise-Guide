@@ -21,7 +21,12 @@ export interface RealEraData {
 const cache: Partial<Record<EraId, RealEraData>> = {};
 
 function loadEra(era: EraId): Promise<RealEraData> {
-  const p = era === 'kobe' ? import('../data/real/kobe.json') : import('../data/real/jordan.json');
+  const p =
+    era === 'kobe'
+      ? import('../data/real/kobe.json')
+      : era === 'magic'
+        ? import('../data/real/magic.json')
+        : import('../data/real/jordan.json');
   return p.then((m) => (cache[era] = m.default as unknown as RealEraData));
 }
 
@@ -68,13 +73,20 @@ export function buildNameIndex(players: Player[]): NameIndex {
   for (const p of players) {
     const key = normalizeName(p.name);
     if (!index.has(key)) index.set(key, p);
+    // Namesakes (two Eddie Johnsons in 1983–84) are kept as key#2, key#3…
+    else for (let n = 2; ; n++) if (!index.has(`${key}#${n}`)) { index.set(`${key}#${n}`, p); break; }
   }
   return index;
 }
 
-export function findPlayer(index: NameIndex, realName: string): Player | undefined {
-  const key = normalizeName(realName);
-  return index.get(key) ?? index.get(ALIASES[key] ?? '');
+/** Player with that real name; among namesakes, the one in `prefer` (e.g. the team's live roster). */
+export function findPlayer(index: NameIndex, realName: string, prefer?: Set<string>): Player | undefined {
+  const key = index.has(normalizeName(realName)) ? normalizeName(realName) : ALIASES[normalizeName(realName)] ?? '';
+  const first = index.get(key);
+  if (first && prefer && !prefer.has(first.id)) {
+    for (let n = 2, p = index.get(`${key}#2`); p; p = index.get(`${key}#${++n}`)) if (prefer.has(p.id)) return p;
+  }
+  return first;
 }
 
 /** Location value for players retired in your league. */
@@ -112,7 +124,7 @@ export function compareTeam(
 ): TeamComparison {
   const liveMatches = new Map<string, RealMatch>();
   const rows = real.players.map((row, i) => {
-    const player = findPlayer(index, row[0]);
+    const player = findPlayer(index, row[0], liveRosterIds);
     const isStarter = i < 5;
     const onRoster = !!player && liveRosterIds.has(player.id);
     if (player && onRoster) liveMatches.set(player.id, isStarter ? 'starter' : 'rotation');

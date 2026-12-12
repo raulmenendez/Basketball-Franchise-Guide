@@ -1,0 +1,73 @@
+import { SeasonSliderProfile } from '../gameplaySliders';
+
+/**
+ * Magic vs. Bird Era slider presets. League benchmarks from Basketball-Reference league averages.
+ * Same 0–100 scale as the Jordan and Kobe Era presets so values stay comparable across eras.
+ */
+export const MAGIC_SLIDER_PROFILES: SeasonSliderProfile[] = [
+  {
+    seasonId: '1983-84',
+    label: '1983–84 Season (Start)',
+    shortLabel: '83–84',
+    nbaBenchmarks: {
+      ppg: '110.1',
+      pace: '101.4',
+      gameSpeed: '56 / 100',
+      threePa: '2.4',
+      threePct: '25.0%',
+      fta: '29.7',
+    },
+    eraRuleNote:
+      'Showtime-era basketball: over 100 possessions a game, fast breaks, post-ups and mid-range jumpers. The three-point line is barely used (2.4 attempts a game) and illegal-defense rules ban zones.',
+    sliders: [
+      {
+        category: 'Shooting',
+        sliderName: '3PT Attempt Tendency (CPU / Sim)',
+        value: '6 / 100',
+        effect: 'Keeps league volume near 2–3 3PA per game: the three is a late-clock or end-of-quarter shot.',
+      },
+      {
+        category: 'Shooting',
+        sliderName: '3PT Success (User / CPU)',
+        value: '40 / 100',
+        effect: 'Matches 25% league three-point accuracy (only Bird and a few specialists shoot it well).',
+      },
+      {
+        category: 'Shooting',
+        sliderName: 'Mid-Range Attempt & Success',
+        value: '72 / 54',
+        effect: 'Powers Bird, Dantley, English, Gervin and Aguirre pull-up and turnaround jumpers.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Game Speed / Player Speed',
+        value: '56 / 52',
+        effect: 'Fastest pace of any era in the app (101 possessions per game).',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Sim Pace / Fast Break Frequency',
+        value: '64 / 66',
+        effect: 'Showtime Lakers, Denver’s run-and-gun and the Celtics’ outlet passes.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Post Play / Close Shot Tendency',
+        value: '72 / 100',
+        effect: 'Feeds Kareem, Moses Malone, Parish, Sampson and Gilmore on the block.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'Shooting Foul / Contact Frequency',
+        value: '60 / 64',
+        effect: 'Produces ~30 FTA per game with physical paint play.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'On-Ball Contest / Help Rotation',
+        value: '52 / 40',
+        effect: 'Illegal-defense rules: no zones, little help, lots of one-on-one isolation.',
+      },
+    ],
+  },
+];

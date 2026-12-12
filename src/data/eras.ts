@@ -9,10 +9,13 @@ import { KOBE_SIGNINGS } from './kobe/historicalSignings';
 import { KOBE_TRADES } from './kobe/historicalTrades';
 import { KOBE_PLAYER_MAP, KOBE_PLAYERS_DATABASE } from './kobe/rosters2003';
 import { KOBE_SEASONS, KOBE_TEAM_MAP, KOBE_TEAMS } from './kobe/teams2003';
+import { MAGIC_SLIDER_PROFILES } from './magic/gameplaySliders';
+import { MAGIC_PLAYER_MAP, MAGIC_PLAYERS_DATABASE } from './magic/rosters1983';
+import { MAGIC_SEASONS, MAGIC_TEAM_MAP, MAGIC_TEAMS } from './magic/teams1983';
 import { PLAYER_MAP as JORDAN_PLAYER_MAP, PLAYERS_DATABASE as JORDAN_PLAYERS } from './rosters1992';
 import { SEASONS as JORDAN_SEASONS, TEAM_MAP as JORDAN_TEAM_MAP, TEAMS_1992 } from './teams1992';
 
-export type EraId = 'jordan' | 'kobe';
+export type EraId = 'magic' | 'jordan' | 'kobe';
 
 export type SeasonMeta = { id: SeasonId; label: string; shortLabel: string; eraNote: string };
 
@@ -71,6 +74,89 @@ export interface EraDataset {
   signings: HistoricalSigning[];
   sliders: SeasonSliderProfile[];
 }
+
+const MAGIC: EraDataset = {
+  meta: {
+    id: 'magic',
+    name: 'Magic vs. Bird Era',
+    range: '1983–1991',
+    startSeason: '1983-84',
+    startLabel: '1983–84',
+    endLabel: '1990–91',
+    storageKey: 'magic-era-trade-ledger-v1',
+    legacyStorageKeys: [],
+    // Trades, retirements and signings are still being researched season by season
+    readySeasons: [],
+    signingsReadySeasons: [],
+    rosters: {
+      kicker: 'NBA 2K Magic vs. Bird Era Start · Official 1983–84 Rosters (23 Teams)',
+      title: '2K Magic vs. Bird Era Starting Rosters',
+      blurb:
+        'All 23 teams on Opening Night 1983 (Oct 28): Moses Malone’s champion 76ers, Magic and Kareem in Los Angeles, Bird’s Celtics, rookie Ralph Sampson in Houston and the San Diego Clippers and Kansas City Kings. Locked as your starting baseline.',
+      defaultRole: '1983–84 Opening Night Roster',
+    },
+    guide: {
+      step1Label: 'Step 1 · Load the 1983–84 Magic vs. Bird Era',
+      step1Title: 'Start From the Official Era Rosters',
+      step1Body:
+        'Start a MyNBA Eras save in the Magic vs. Bird Era (Opening Night Oct 28, 1983) with the official 2K rosters and leave them unedited. Select all 23 teams so you act as league commissioner.',
+      teamControlValue: 'All 23–27 Teams',
+      rulesWhy:
+        'Control the Clippers (1984) and Kings (1985) moves and the 1988–89 expansion (Charlotte, Miami, Orlando, Minnesota) manually instead of random CPU votes.',
+      partBTitle: 'B. Draft Classes & Expansion Workflow',
+      partBRange: '1983–84 Base · 1984–1990 Drafts',
+      partBSteps: [
+        {
+          label: 'Step 1 · Draft Classes',
+          title: 'Keep the Real Rookies Coming',
+          body: 'If your Era save uses fictional draft classes, load real 1984–1990 classes from **2K Share** via **Scouting > Load Draft Class** so Olajuwon, Jordan, Barkley, Stockton, Ewing, Malone and Robinson arrive on schedule.',
+        },
+        {
+          label: 'Step 2 · 1988 & 1989 Expansion Drafts',
+          title: 'Build Charlotte, Miami, Orlando and Minnesota',
+          body: 'Run the **Expansion Draft** for Charlotte and Miami (1988) and for Orlando and Minnesota (1989), picking the real veterans when you can.',
+        },
+        {
+          label: 'Step 3 · Draft-Night Swaps',
+          title: 'Handle Lottery Shifts With Edit & Apply',
+          body: 'The first lottery is in 1985 (Ewing to New York). If MyNBA lottery odds send a prospect to a different franchise, use **Edit & Apply** on the trade card to match your save.',
+        },
+      ],
+      resources: [
+        {
+          label: 'Starting Rosters:',
+          body: 'Official NBA 2K Magic vs. Bird Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+        },
+        {
+          label: 'Work in progress:',
+          body: 'Opening Night 1983 rosters and real-NBA comparison are ready. Trades, signings and retirements are being added season by season.',
+        },
+      ],
+      turningPoints:
+        'Keep the three-pointer almost unused in `1983–86` (2–3 attempts a game) and raise it slowly toward `1990–91` (about 7); pace stays above 100 possessions through the mid-80s.',
+      retireStep1:
+        'Open the **Retirements** tab each season to see who retired in real life (Julius Erving, Kareem, Gervin). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
+      retireStep2:
+        'If a star refuses to retire in MyNBA, edit their **Roster > Edit Player > Vitals** age before the offseason so CPU retires them, or release them to Free Agency with a 0-minute rotation.',
+      extraNote: {
+        label: 'Two-Letter Franchises:',
+        body: 'The Clippers start in San Diego and the Kings in Kansas City: in the app they keep the LAC and SAC ids, and the crest shows SDC and KC until they move.',
+      },
+      coaches: 'Pat Riley, K.C. Jones, Chuck Daly',
+      relocationWhy:
+        'Lets you decide when (or whether) the Clippers move to Los Angeles in 1984 and the Kings to Sacramento in 1985, and keeps classic franchises from moving.',
+    },
+  },
+  seasons: MAGIC_SEASONS,
+  teams: MAGIC_TEAMS,
+  teamMap: MAGIC_TEAM_MAP,
+  players: MAGIC_PLAYERS_DATABASE,
+  playerMap: MAGIC_PLAYER_MAP,
+  trades: [],
+  retirements: [],
+  signings: [],
+  sliders: MAGIC_SLIDER_PROFILES,
+};
 
 const JORDAN: EraDataset = {
   meta: {
@@ -235,8 +321,8 @@ const KOBE: EraDataset = {
   sliders: KOBE_SLIDER_PROFILES,
 };
 
-export const ERA_DATASETS: Record<EraId, EraDataset> = { jordan: JORDAN, kobe: KOBE };
-export const ERA_ORDER: EraId[] = ['jordan', 'kobe'];
+export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE };
+export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe'];
 
 export function isSeasonReady(meta: EraMeta, season: SeasonId) {
   return meta.readySeasons === 'all' || meta.readySeasons.includes(season);

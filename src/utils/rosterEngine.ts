@@ -41,7 +41,8 @@ export function isTeamActiveInSeason(teamId: string, activeSeason: SeasonId): bo
 /** Conference and division a team played in that season (after a realignment, if any). */
 export function teamAlignment(team: Team, season: SeasonId): { conference: Team['conference']; division: Team['division'] } {
   if (team.realignment && isSeasonIncluded(team.realignment.from, season)) return team.realignment;
-  return { conference: team.conference, division: team.division };
+  const moved = team.realignments?.filter((r) => isSeasonIncluded(r.from, season)).pop();
+  return moved ?? { conference: team.conference, division: team.division };
 }
 
 export function resolvePlayer(playerId: string, customPlayers?: Player[]): Player | undefined {
