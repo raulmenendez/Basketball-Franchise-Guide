@@ -1,0 +1,419 @@
+import { Player, SeasonId } from '../../types/nba';
+
+/**
+ * Generated to complete the Jordan Era with the moves the original cards left out (Basketball-Reference
+ * transaction logs and season totals). Summer moves (draft night, July–September) belong to the season that follows.
+ * Players the original Jordan Era rosters did not track: returning veterans, undrafted players and draft picks,
+ * listed with the team they first played for that season (FA = signed during the season).
+ */
+type Row = [id: string, name: string, pos: Player['pos'], role?: string];
+
+const team = (originTeamId: string, entrySeason: SeasonId, rows: Row[]): Player[] =>
+  rows.map(([id, name, pos, role]) => ({ id, name, pos, jersey: '', originTeamId, entrySeason, ...(role ? { roleNote: role } : {}) }));
+
+export const JORDAN_EXTRA_PLAYERS: Player[] = [
+  // ===== Arrive in 1991–92 =====
+  ...team('ATL', '1991-92', [
+    ["gary-leonard", "Gary Leonard", 'C'],
+    ["rodney-monroe", "Rodney Monroe", 'SG', "1991 #30 Pick"],
+    ["alexander-volkov", "Alexander Volkov", 'C'],
+  ]),
+  ...team('BOS', '1991-92', [
+    ["kevin-pritchard", "Kevin Pritchard", 'PG'],
+    ["larry-robinson", "Larry Robinson", 'SG'],
+    ["stojko-vrankovic", "Stojko Vranković", 'C'],
+  ]),
+  ...team('CHA', '1991-92', [
+    ["anthony-frederick", "Anthony Frederick", 'SF'],
+    ["eric-leckner", "Eric Leckner", 'C'],
+    ["kevin-lynch", "Kevin Lynch", 'SG', "1991 #28 Pick"],
+  ]),
+  ...team('CHI', '1991-92', [
+    ["chuck-nevitt", "Chuck Nevitt", 'C'],
+    ["mark-randall", "Mark Randall", 'PF', "1991 #26 Pick"],
+  ]),
+  ...team('CLE', '1991-92', [
+    ["john-battle", "John Battle", 'SG'],
+    ["chucky-brown", "Chucky Brown", 'SF'],
+    ["henry-james", "Henry James", 'SF'],
+    ["john-morton", "John Morton", 'SG'],
+    ["jimmy-oliver", "Jimmy Oliver", 'SG', "1991 #39 Pick"],
+  ]),
+  ...team('DAL', '1991-92', [
+    ["brad-davis", "Brad Davis", 'PG'],
+    ["joao-vianna", "João Vianna", 'SF'],
+  ]),
+  ...team('DEN', '1991-92', [
+    ["kevin-brooks", "Kevin Brooks", 'SF', "1991 #18 Pick (MIL, traded to DEN)"],
+    ["anthony-cook", "Anthony Cook", 'PF'],
+    ["jerome-lane", "Jerome Lane", 'PF'],
+    ["joe-wolf", "Joe Wolf", 'C'],
+  ]),
+  ...team('DET', '1991-92', [
+    ["lance-blanks", "Lance Blanks", 'SG'],
+    ["charles-thomas", "Charles Thomas", 'SG'],
+  ]),
+  ...team('FA', '1991-92', [
+    ["michael-ansley", "Michael Ansley", 'SF'],
+    ["steve-bardo", "Steve Bardo", 'SG'],
+    ["kenny-battle", "Kenny Battle", 'SG'],
+    ["steve-burtt", "Steve Burtt", 'SG'],
+    ["dan-godfread", "Dan Godfread", 'C'],
+    ["ron-grandison", "Ron Grandison", 'PF'],
+    ["rickey-green", "Rickey Green", 'PG'],
+    ["brian-howard", "Brian Howard", 'SF'],
+    ["cedric-hunter", "Cedric Hunter", 'PG'],
+    ["jaren-jackson", "Jaren Jackson", 'SG'],
+    ["bob-mccann", "Bob McCann", 'SF'],
+    ["tracy-moore", "Tracy Moore", 'SF'],
+    ["dave-popson", "Dave Popson", 'PF'],
+    ["david-rivers", "David Rivers", 'PG'],
+    ["cliff-robinson-01", "Cliff Robinson", 'PF'],
+    ["donald-royal", "Donald Royal", 'SF'],
+    ["ralph-sampson", "Ralph Sampson", 'C'],
+    ["jeff-sanders", "Jeff Sanders", 'SF'],
+    ["steve-scheffler", "Steve Scheffler", 'C'],
+    ["mike-smrek", "Mike Smrek", 'C'],
+    ["rory-sparrow", "Rory Sparrow", 'PG'],
+    ["derek-strong", "Derek Strong", 'PF'],
+    ["billy-thompson", "Billy Thompson", 'SF'],
+    ["stephen-thompson", "Stephen Thompson", 'SG'],
+    ["bob-thornton", "Bob Thornton", 'PF'],
+    ["trent-tucker", "Trent Tucker", 'SG'],
+  ]),
+  ...team('GSW', '1991-92', [
+    ["rod-higgins", "Rod Higgins", 'SF'],
+    ["jim-petersen", "Jim Petersen", 'PF'],
+    ["tom-tolbert", "Tom Tolbert", 'PF'],
+  ]),
+  ...team('HOU', '1991-92', [
+    ["gerald-henderson", "Gerald Henderson", 'PG'],
+    ["dave-jamerson", "Dave Jamerson", 'SG'],
+    ["john-turner", "John Turner", 'SF', "1991 #20 Pick"],
+    ["kennard-winchester", "Kennard Winchester", 'SG'],
+  ]),
+  ...team('IND', '1991-92', [
+    ["greg-dreiling", "Greg Dreiling", 'C'],
+    ["sean-green", "Sean Green", 'SG', "1991 #41 Pick"],
+    ["randy-wittman", "Randy Wittman", 'SG'],
+  ]),
+  ...team('LAC', '1991-92', [
+    ["tony-brown", "Tony Brown", 'SF'],
+    ["lanard-copeland", "Lanard Copeland", 'SG'],
+    ["leron-ellis", "LeRon Ellis", 'C', "1991 #22 Pick"],
+  ]),
+  ...team('LAL', '1991-92', [
+    ["demetrius-calip", "Demetrius Calip", 'PG'],
+    ["jack-haley", "Jack Haley", 'C'],
+    ["keith-owens", "Keith Owens", 'SF'],
+  ]),
+  ...team('MIA', '1991-92', [
+    ["milos-babic", "Miloš Babić", 'C'],
+    ["alan-ogg", "Alan Ogg", 'C'],
+    ["jon-sundvold", "Jon Sundvold", 'PG'],
+  ]),
+  ...team('MIL', '1991-92', [
+    ["lester-conner", "Lester Conner", 'PG'],
+    ["steve-henson", "Steve Henson", 'PG'],
+  ]),
+  ...team('MIN', '1991-92', [
+    ["myron-brown", "Myron Brown", 'PG', "1991 #34 Pick"],
+    ["tellis-frank", "Tellis Frank", 'PF'],
+    ["tod-murphy", "Tod Murphy", 'PF'],
+  ]),
+  ...team('NJN', '1991-92', [
+    ["jud-buechler", "Jud Buechler", 'SF'],
+    ["dave-feitl", "Dave Feitl", 'C'],
+    ["doug-lee", "Doug Lee", 'SG'],
+  ]),
+  ...team('NYK', '1991-92', [
+    ["patrick-eddie", "Patrick Eddie", 'C'],
+    ["carlton-mckinney", "Carlton McKinney", 'SG'],
+  ]),
+  ...team('ORL', '1991-92', [
+    ["mark-acres", "Mark Acres", 'C'],
+    ["chris-corchiani", "Chris Corchiani", 'PG', "1991 #36 Pick"],
+    ["bison-dele", "Bison Dele", 'PF', "1991 #10 Pick"],
+    ["otis-smith", "Otis Smith", 'SG'],
+  ]),
+  ...team('PHI', '1991-92', [
+    ["dave-hoppen", "Dave Hoppen", 'C'],
+    ["tharon-mayes", "Tharon Mayes", 'SG'],
+    ["brian-oliver", "Brian Oliver", 'SG'],
+    ["jeff-ruland", "Jeff Ruland", 'C'],
+    ["mitchell-wiggins", "Mitchell Wiggins", 'SG'],
+  ]),
+  ...team('PHX', '1991-92', [
+    ["ed-nealy", "Ed Nealy", 'PF'],
+    ["kurt-rambis", "Kurt Rambis", 'PF'],
+  ]),
+  ...team('POR', '1991-92', [
+    ["wayne-cooper", "Wayne Cooper", 'C'],
+    ["robert-pack", "Robert Pack", 'PG'],
+    ["lamont-strothers", "Lamont Strothers", 'SG', "1991 #43 Pick (GSW, traded to POR)"],
+    ["danny-young", "Danny Young", 'PG'],
+  ]),
+  ...team('SAC', '1991-92', [
+    ["les-jepsen", "Les Jepsen", 'C'],
+    ["dwayne-schintzius", "Dwayne Schintzius", 'C'],
+    ["carl-thomas", "Carl Thomas", 'SG'],
+  ]),
+  ...team('SAS', '1991-92', [
+    ["tom-copa", "Tom Copa", 'C'],
+    ["tom-garrick", "Tom Garrick", 'SG'],
+    ["sean-higgins", "Sean Higgins", 'SF'],
+    ["tony-massenburg", "Tony Massenburg", 'PF'],
+    ["greg-sutton", "Greg Sutton", 'PG', "1991 #49 Pick"],
+  ]),
+  ...team('SEA', '1991-92', [
+    ["marty-conlon", "Marty Conlon", 'C'],
+    ["quintin-dailey", "Quintin Dailey", 'SG'],
+    ["bart-kofoed", "Bart Kofoed", 'SG'],
+  ]),
+  ...team('UTA', '1991-92', [
+    ["corey-crowder", "Corey Crowder", 'SF'],
+    ["delaney-rudd", "Delaney Rudd", 'SG'],
+  ]),
+  ...team('WAS', '1991-92', [
+    ["greg-foster", "Greg Foster", 'PF'],
+    ["albert-king", "Albert King", 'SF'],
+    ["labradford-smith", "LaBradford Smith", 'SG', "1991 #19 Pick"],
+    ["andre-turner", "Andre Turner", 'PG'],
+  ]),
+  // ===== Arrive in 1992–93 =====
+  ...team('BOS', '1992-93', [
+    ["marcus-webb", "Marcus Webb", 'PF'],
+  ]),
+  ...team('CHA', '1992-93', [
+    ["tony-bennett", "Tony Bennett", 'PG', "1992 #35 Pick"],
+    ["lorenzo-williams", "Lorenzo Williams", 'C'],
+  ]),
+  ...team('CHI', '1992-93', [
+    ["ricky-blanton", "Ricky Blanton", 'SF'],
+    ["joe-courtney", "Joe Courtney", 'PF'],
+    ["jo-jo-english", "Jo Jo English", 'SG'],
+    ["corey-williams", "Corey Williams", 'PG', "1992 #33 Pick"],
+  ]),
+  ...team('CLE', '1992-93', [
+    ["jay-guidinger", "Jay Guidinger", 'C'],
+  ]),
+  ...team('DAL', '1992-93', [
+    ["walter-bond", "Walter Bond", 'SG'],
+    ["dexter-cambridge", "Dexter Cambridge", 'SF'],
+    ["radisav-curcic", "Radisav Ćurčić", 'C'],
+    ["walter-palmer", "Walter Palmer", 'C'],
+    ["sean-rooks", "Sean Rooks", 'C', "1992 #30 Pick"],
+  ]),
+  ...team('DEN', '1992-93', [
+    ["laphonso-ellis", "LaPhonso Ellis", 'PF', "1992 #5 Pick"],
+    ["gary-plummer", "Gary Plummer", 'PF'],
+    ["bryant-stith", "Bryant Stith", 'SG', "1992 #13 Pick"],
+    ["robert-werdann", "Robert Werdann", 'C', "1992 #46 Pick"],
+  ]),
+  ...team('FA', '1992-93', [
+    ["pat-durham", "Pat Durham", 'SF'],
+    ["thomas-jordan", "Thomas Jordan", 'PF'],
+    ["rick-mahorn", "Rick Mahorn", 'PF'],
+    ["melvin-newbern", "Melvin Newbern", 'SG'],
+    ["andre-spencer", "Andre Spencer", 'SF'],
+    ["barry-stevens", "Barry Stevens", 'SF'],
+    ["duane-washington", "Duane Washington", 'SG'],
+  ]),
+  ...team('GSW', '1992-93', [
+    ["byron-houston", "Byron Houston", 'PF', "1992 #27 Pick (CHI, traded to GSW)"],
+    ["keith-jennings", "Keith Jennings", 'PG'],
+  ]),
+  ...team('LAC', '1992-93', [
+    ["elmore-spencer", "Elmore Spencer", 'C', "1992 #25 Pick"],
+    ["john-williams", "John Williams", 'SF'],
+  ]),
+  ...team('LAL', '1992-93', [
+    ["alex-blackwell", "Alex Blackwell", 'SF'],
+    ["duane-cooper", "Duane Cooper", 'PG', "1992 #36 Pick"],
+  ]),
+  ...team('MIL', '1992-93', [
+    ["anthony-avent", "Anthony Avent", 'PF'],
+    ["jon-barry", "Jon Barry", 'SG', "1992 #21 Pick (BOS, traded to MIL)"],
+    ["lee-mayberry", "Lee Mayberry", 'PG', "1992 #23 Pick"],
+    ["anthony-pullard", "Anthony Pullard", 'PF'],
+  ]),
+  ...team('MIN', '1992-93', [
+    ["marlon-maxey", "Marlon Maxey", 'PF', "1992 #28 Pick"],
+    ["chris-smith", "Chris Smith", 'SG', "1992 #34 Pick"],
+    ["gundars-vetra", "Gundars Vētra", 'SF'],
+  ]),
+  ...team('NJN', '1992-93', [
+    ["dan-o-sullivan", "Dan O'Sullivan", 'C'],
+  ]),
+  ...team('NYK', '1992-93', [
+    ["eric-anderson", "Eric Anderson", 'PF'],
+  ]),
+  ...team('ORL', '1992-93', [
+    ["litterial-green", "Litterial Green", 'PG', "1992 #39 Pick (CHI, traded to ORL)"],
+    ["howard-wright", "Howard Wright", 'PF'],
+  ]),
+  ...team('PHI', '1992-93', [
+    ["eddie-lee-wilkins", "Eddie Lee Wilkins", 'PF'],
+  ]),
+  ...team('PHX', '1992-93', [
+    ["richard-dumas", "Richard Dumas", 'SF'],
+    ["frank-johnson", "Frank Johnson", 'PG'],
+    ["tim-kempton", "Tim Kempton", 'PF'],
+    ["alex-stivrins", "Alex Stivrins", 'PF'],
+  ]),
+  ...team('POR', '1992-93', [
+    ["dave-johnson", "Dave Johnson", 'SG', "1992 #26 Pick"],
+    ["reggie-smith", "Reggie Smith", 'C', "1992 #31 Pick"],
+  ]),
+  ...team('SAC', '1992-93', [
+    ["stan-kimbrough", "Stan Kimbrough", 'PG'],
+  ]),
+  ...team('SAS', '1992-93', [
+    ["lloyd-daniels", "Lloyd Daniels", 'SG'],
+    ["vinny-del-negro", "Vinny Del Negro", 'PG'],
+    ["sam-mack", "Sam Mack", 'SF'],
+    ["matt-othick", "Matt Othick", 'PG'],
+    ["david-wood", "David Wood", 'PF'],
+  ]),
+  ...team('SEA', '1992-93', [
+    ["gerald-paddio", "Gerald Paddio", 'SF'],
+  ]),
+  ...team('UTA', '1992-93', [
+    ["john-crotty", "John Crotty", 'PG'],
+    ["stephen-howard", "Stephen Howard", 'SF'],
+    ["tim-legler", "Tim Legler", 'SG'],
+  ]),
+  ...team('WAS', '1992-93', [
+    ["byron-irvin", "Byron Irvin", 'SG'],
+    ["doug-overton", "Doug Overton", 'PG'],
+  ]),
+  // ===== Arrive in 1993–94 =====
+  ...team('ATL', '1993-94', [
+    ["doug-edwards", "Doug Edwards", 'PF', "1993 #15 Pick"],
+  ]),
+  ...team('BOS', '1993-94', [
+    ["acie-earl", "Acie Earl", 'C', "1993 #19 Pick"],
+    ["dino-radja", "Dino Radja", 'PF'],
+    ["matt-wenstrom", "Matt Wenstrom", 'C'],
+  ]),
+  ...team('CHA', '1993-94', [
+    ["scott-burrell", "Scott Burrell", 'SF', "1993 #20 Pick"],
+  ]),
+  ...team('CHI', '1993-94', [
+    ["corie-blount", "Corie Blount", 'PF', "1993 #25 Pick"],
+    ["pete-myers", "Pete Myers", 'SG'],
+    ["bill-wennington", "Bill Wennington", 'C'],
+  ]),
+  ...team('CLE', '1993-94', [
+    ["gerald-madkins", "Gerald Madkins", 'SG'],
+  ]),
+  ...team('DAL', '1993-94', [
+    ["lucious-harris", "Lucious Harris", 'SG', "1993 #28 Pick"],
+    ["popeye-jones", "Popeye Jones", 'PF'],
+    ["darren-morningstar", "Darren Morningstar", 'C'],
+  ]),
+  ...team('DEN', '1993-94', [
+    ["darnell-mee", "Darnell Mee", 'SG', "1993 #34 Pick (GSW, traded to DEN)"],
+  ]),
+  ...team('DET', '1993-94', [
+    ["lindsey-hunter", "Lindsey Hunter", 'PG', "1993 #10 Pick"],
+  ]),
+  ...team('FA', '1993-94', [
+    ["ben-coleman", "Ben Coleman", 'PF'],
+    ["earl-cureton", "Earl Cureton", 'PF'],
+    ["dell-demps", "Dell Demps", 'PG'],
+    ["bill-edwards", "Bill Edwards", 'PF'],
+    ["harold-ellis", "Harold Ellis", 'SF'],
+    ["jim-farmer", "Jim Farmer", 'SG'],
+    ["alphonso-ford", "Alphonso Ford", 'PG'],
+    ["corey-gaines", "Corey Gaines", 'SG'],
+    ["chad-gallagher", "Chad Gallagher", 'C'],
+    ["andrew-gaze", "Andrew Gaze", 'SG'],
+    ["ricky-grace", "Ricky Grace", 'PG'],
+    ["andres-guibert", "Andrés Guibert", 'C'],
+    ["tony-harris", "Tony Harris", 'SG'],
+    ["skeeter-henry", "Skeeter Henry", 'SG'],
+    ["chris-jent", "Chris Jent", 'SF'],
+    ["adonis-jordan", "Adonis Jordan", 'PG'],
+    ["reggie-jordan", "Reggie Jordan", 'SG'],
+    ["roy-marble", "Roy Marble", 'SF'],
+    ["bo-outlaw", "Bo Outlaw", 'SF'],
+    ["sedric-toney", "Sedric Toney", 'PG'],
+    ["aaron-williams", "Aaron Williams", 'PF'],
+  ]),
+  ...team('GSW', '1993-94', [
+    ["josh-grant", "Josh Grant", 'PF', "1993 #43 Pick (DEN, traded to GSW)"],
+  ]),
+  ...team('HOU', '1993-94', [
+    ["richard-petruska", "Richard Petruška", 'C', "1993 #46 Pick"],
+    ["eric-riley", "Eric Riley", 'C', "1993 #33 Pick (DAL, traded to HOU)"],
+  ]),
+  ...team('IND', '1993-94', [
+    ["antonio-davis", "Antonio Davis", 'PF'],
+    ["scott-haskin", "Scott Haskin", 'C', "1993 #14 Pick"],
+    ["haywoode-workman", "Haywoode Workman", 'PG'],
+  ]),
+  ...team('LAC', '1993-94', [
+    ["terry-dehere", "Terry Dehere", 'PG', "1993 #13 Pick"],
+    ["bob-martin", "Bob Martin", 'C'],
+  ]),
+  ...team('LAL', '1993-94', [
+    ["antonio-harvey", "Antonio Harvey", 'PF'],
+    ["george-lynch", "George Lynch", 'SF', "1993 #12 Pick"],
+    ["trevor-wilson", "Trevor Wilson", 'PF'],
+  ]),
+  ...team('MIA', '1993-94', [
+    ["gary-alexander", "Gary Alexander", 'PF'],
+  ]),
+  ...team('MIN', '1993-94', [
+    ["brian-davis", "Brian Davis", 'SF'],
+    ["stanley-jackson", "Stanley Jackson", 'SG'],
+  ]),
+  ...team('ORL', '1993-94', [
+    ["geert-hammink", "Geert Hammink", 'C', "1993 #26 Pick"],
+    ["keith-tower", "Keith Tower", 'C'],
+  ]),
+  ...team('PHI', '1993-94', [
+    ["michael-curry", "Michael Curry", 'SG'],
+    ["greg-graham", "Greg Graham", 'SG', "1993 #17 Pick (CHA, traded to PHI)"],
+    ["warren-kidd", "Warren Kidd", 'PF'],
+  ]),
+  ...team('PHX', '1993-94', [
+    ["malcolm-mackey", "Malcolm Mackey", 'C', "1993 #27 Pick"],
+  ]),
+  ...team('POR', '1993-94', [
+    ["james-robinson", "James Robinson", 'PG', "1993 #21 Pick"],
+    ["kevin-thompson", "Kevin Thompson", 'C', "1993 #48 Pick"],
+  ]),
+  ...team('SAC', '1993-94', [
+    ["evers-burns", "Evers Burns", 'PF', "1993 #31 Pick"],
+    ["bobby-hurley", "Bobby Hurley", 'PG', "1993 #7 Pick"],
+    ["mike-peplowski", "Mike Peplowski", 'C', "1993 #52 Pick"],
+  ]),
+  ...team('SAS', '1993-94', [
+    ["chris-whitney", "Chris Whitney", 'PG', "1993 #47 Pick"],
+  ]),
+  ...team('SEA', '1993-94', [
+    ["ervin-johnson", "Ervin Johnson", 'C', "1993 #23 Pick"],
+    ["chris-king", "Chris King", 'SF'],
+  ]),
+  ...team('UTA', '1993-94', [
+    ["bryon-russell", "Bryon Russell", 'SF', "1993 #45 Pick"],
+    ["luther-wright", "Luther Wright", 'C', "1993 #18 Pick"],
+  ]),
+  ...team('WAS', '1993-94', [
+    ["mitchell-butler", "Mitchell Butler", 'SG'],
+    ["calbert-cheaney", "Calbert Cheaney", 'SG', "1993 #6 Pick"],
+    ["tito-horford", "Tito Horford", 'C'],
+    ["gheorghe-muresan", "Gheorghe Mureșan", 'C', "1993 #30 Pick"],
+    ["kenny-walker", "Kenny Walker", 'SF'],
+  ]),
+];
+
+/** Corrections to the original rosters: team and season a player first appears with. */
+export const JORDAN_PLAYER_FIXES: Record<string, { originTeamId: string; entrySeason: SeasonId }> = {
+  "steve-kerr": { originTeamId: 'CLE', entrySeason: '1992-93' },
+  "matt-geiger": { originTeamId: 'MIA', entrySeason: '1992-93' },
+  "rex-walters": { originTeamId: 'NJN', entrySeason: '1993-94' },
+  "pj-brown": { originTeamId: 'NJN', entrySeason: '1993-94' },
+};

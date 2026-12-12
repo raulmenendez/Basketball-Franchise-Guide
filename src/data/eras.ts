@@ -15,7 +15,11 @@ import { MAGIC_SIGNINGS } from './magic/historicalSignings';
 import { MAGIC_TRADES } from './magic/historicalTrades';
 import { MAGIC_PLAYER_MAP, MAGIC_PLAYERS_DATABASE } from './magic/rosters1983';
 import { MAGIC_SEASONS, MAGIC_TEAM_MAP, MAGIC_TEAMS } from './magic/teams1983';
-import { PLAYER_MAP as JORDAN_PLAYER_MAP, PLAYERS_DATABASE as JORDAN_PLAYERS } from './rosters1992';
+import { PLAYERS_DATABASE as JORDAN_BASE_PLAYERS } from './rosters1992';
+import { JORDAN_EXTRA_PLAYERS, JORDAN_PLAYER_FIXES } from './jordan/extraPlayers';
+import { JORDAN_EXTRA_TRADES } from './jordan/extraTrades';
+import { JORDAN_EXTRA_SIGNINGS } from './jordan/extraSignings';
+import { JORDAN_EXTRA_RETIREMENTS } from './jordan/extraRetirements';
 import { SEASONS as JORDAN_SEASONS, TEAM_MAP as JORDAN_TEAM_MAP, TEAMS_1992 } from './teams1992';
 
 export type EraId = 'magic' | 'jordan' | 'kobe';
@@ -161,6 +165,13 @@ const MAGIC: EraDataset = {
   sliders: MAGIC_SLIDER_PROFILES,
 };
 
+const byDate = <T extends { date: string }>(a: T, b: T) => a.date.localeCompare(b.date);
+const JORDAN_PLAYERS: Player[] = [
+  ...JORDAN_BASE_PLAYERS.map((p) => (JORDAN_PLAYER_FIXES[p.id] ? { ...p, ...JORDAN_PLAYER_FIXES[p.id] } : p)),
+  ...JORDAN_EXTRA_PLAYERS,
+];
+const JORDAN_PLAYER_MAP: Record<string, Player> = Object.fromEntries(JORDAN_PLAYERS.map((p) => [p.id, p]));
+
 const JORDAN: EraDataset = {
   meta: {
     id: 'jordan',
@@ -236,9 +247,9 @@ const JORDAN: EraDataset = {
   teamMap: JORDAN_TEAM_MAP,
   players: JORDAN_PLAYERS,
   playerMap: JORDAN_PLAYER_MAP,
-  trades: JORDAN_TRADES,
-  retirements: JORDAN_RETIREMENTS,
-  signings: JORDAN_SIGNINGS,
+  trades: [...JORDAN_TRADES, ...JORDAN_EXTRA_TRADES].sort(byDate),
+  retirements: [...JORDAN_RETIREMENTS, ...JORDAN_EXTRA_RETIREMENTS].sort(byDate),
+  signings: [...JORDAN_SIGNINGS, ...JORDAN_EXTRA_SIGNINGS].sort(byDate),
   sliders: JORDAN_SLIDERS,
 };
 
