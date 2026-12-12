@@ -1119,8 +1119,8 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'POR',
-        playersIn: ['rasheed-wallace'],
-        picksIn: ['Mitchell Butler (from WAS)'],
+        playersIn: ['rasheed-wallace', 'mitchell-butler'],
+        picksIn: [],
       },
       {
         receivingTeamId: 'WAS',
@@ -1298,7 +1298,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'CLE',
-        playersIn: ['shawn-kemp'],
+        playersIn: ['shawn-kemp', 'sherman-douglas'],
         picksIn: [],
       },
       {
@@ -1324,21 +1324,26 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     season: '1997-98',
     title: 'Antonio McDyess to Phoenix Suns',
     significance: 'Major',
-    teamsInvolved: ['PHX', 'DEN'],
+    teamsInvolved: ['PHX', 'DEN', 'CLE'],
     legs: [
       {
         receivingTeamId: 'PHX',
         playersIn: ['antonio-mcdyess'],
-        picksIn: [],
+        picksIn: ['2005 1st Rd Pick (CLE)'],
       },
       {
         receivingTeamId: 'DEN',
+        playersIn: [],
+        picksIn: ['1998, 1999 and 2001 1st Rd Picks (PHX)', '2000 and 2002 2nd Rd Picks (PHX)'],
+      },
+      {
+        receivingTeamId: 'CLE',
         playersIn: ['wesley-person', 'tony-dumas'],
-        picksIn: ['Two 1st Rd Picks (PHX/CLE)'],
+        picksIn: [],
       },
     ],
     historicalImpact:
-      'Paired high-flying forward Antonio McDyess with Jason Kidd in Phoenix.',
+      'Three-team deal: Antonio McDyess joined Jason Kidd in Phoenix, Wesley Person and Tony Dumas went to Cleveland, and Denver took a haul of picks.',
     nba2kExecutionNote:
       'Execute on Oct 1, 1997 prior to the 1997-98 season.',
   },
