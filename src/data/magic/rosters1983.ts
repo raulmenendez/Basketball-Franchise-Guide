@@ -387,7 +387,10 @@ export const MAGIC_PLAYERS: Player[] = [
   ]),
 ];
 
-// ── PLAYERS WHO ARRIVE IN 1984–85 (returning, undrafted or older draft picks) ───
+
+
+
+// ── PLAYERS WHO ARRIVE IN 1984–85 (returning, undrafted, older picks; FA = signed in-season) ───
 export const MAGIC_ARRIVALS_1984: Player[] = [
   ...team('CLE', '1984-85', [
     ["Campy Russell", 'SF', ''],
@@ -396,6 +399,14 @@ export const MAGIC_ARRIVALS_1984: Player[] = [
   ...team('DET', '1984-85', [
     ["Antoine Carr", 'PF', ''],
     ["Dale Wilkinson", 'PF', ''],
+  ]),
+  ...team('FA', '1984-85', [
+    ["Joe Cooper", 'C', ''],
+    ["Kenton Edelin", 'SF', ''],
+    ["Butch Graves", 'SG', ''],
+    ["Tom LaGarde", 'C', ''],
+    ["David Pope", 'SF', ''],
+    ["Michael Young", 'SF', ''],
   ]),
   ...team('GSW', '1984-85', [
     ["Chuck Aleksinas", 'C', ''],
@@ -430,14 +441,6 @@ export const MAGIC_ARRIVALS_1984: Player[] = [
   ...team('WAS', '1984-85', [
     ["Dudley Bradley", 'SG', ''],
     ["Guy Williams", 'SF', ''],
-  ]),
-  ...team('FA', '1984-85', [
-    ["Joe Cooper", 'C', ''],
-    ["Kenton Edelin", 'SF', ''],
-    ["Butch Graves", 'SG', ''],
-    ["Tom LaGarde", 'C', ''],
-    ["David Pope", 'SF', ''],
-    ["Michael Young", 'SF', ''],
   ]),
 ];
 
@@ -507,7 +510,7 @@ export const MAGIC_DRAFTEES_1984: Player[] = [
   ]),
   ...team('PHX', '1984-85', [
     ["Jay Humphries", 'SG', '', 0, "1984 #13 Pick"],
-    ["Charles Jones", 'PF', '', 0, "1984 #36 Pick (not the Bullets center)", 'charles-jones-forward'],
+    ["Charles Jones", 'C', '', 0, "1984 #36 Pick (not the Bullets center)", 'charles-jones-forward'],
   ]),
   ...team('POR', '1984-85', [
     ["Sam Bowie", 'C', '', 0, "1984 #2 Pick"],
@@ -535,7 +538,277 @@ export const MAGIC_DRAFTEES_1984: Player[] = [
   ]),
 ];
 
-export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984];
+// ── PLAYERS WHO ARRIVE IN 1985–86 (returning, undrafted, older picks; FA = signed in-season) ───
+export const MAGIC_ARRIVALS_1985: Player[] = [
+  ...team('CLE', '1985-86', [
+    ["Dirk Minniefield", 'PG', ''],
+  ]),
+  ...team('FA', '1985-86', [
+    ["Jeff Cross", 'PF', ''],
+    ["Ken Green", 'PF', ''],
+    ["Claude Gregory", 'PF', ''],
+    ["Pétur Guðmundsson", 'C', '', 0, "", 'petur-gu-mundsson'],
+    ["Jerome Henderson", 'C', ''],
+    ["Harold Keeling", 'SG', ''],
+    ["Ben McDonald", 'SF', ''],
+    ["Chris McNealy", 'PF', ''],
+    ["Derrick Rowland", 'SG', ''],
+    ["Alex Stivrins", 'SF', ''],
+    ["Freeman Williams", 'SG', ''],
+  ]),
+  ...team('GSW', '1985-86', [
+    ["Ron Crevier", 'C', ''],
+  ]),
+  ...team('NJN', '1985-86', [
+    ["Bobby Cattage", 'PF', ''],
+  ]),
+  ...team('NYK', '1985-86', [
+    ["Bob Thornton", 'PF', ''],
+  ]),
+  ...team('SAC', '1985-86', [
+    ["David Cooke", 'PF', ''],
+    ["Carl Henry", 'SG', ''],
+  ]),
+  ...team('SEA', '1985-86', [
+    ["Brian Martin", 'PF', ''],
+  ]),
+  ...team('WAS', '1985-86', [
+    ["Manute Bol", 'C', ''],
+    ["Perry Moss", 'PG', ''],
+  ]),
+];
+
+// ── 1985 DRAFT CLASS (listed with the team they played for in 1985–86) ───
+export const MAGIC_DRAFTEES_1985: Player[] = [
+  ...team('ATL', '1985-86', [
+    ["Jon Koncak", 'C', '', 0, "1985 #5 Pick"],
+    ["Lorenzo Charles", 'SF', '', 0, "1985 #41 Pick"],
+    ["Sedric Toney", 'PG', '', 0, "1985 #59 Pick"],
+    ["John Battle", 'SG', '', 0, "1985 #84 Pick"],
+    ["Spud Webb", 'PG', '', 0, "1985 #87 Pick (DET, traded to ATL)"],
+  ]),
+  ...team('BOS', '1985-86', [
+    ["Sam Vincent", 'SG', '', 0, "1985 #20 Pick"],
+  ]),
+  ...team('CHI', '1985-86', [
+    ["Charles Oakley", 'PF', '', 0, "1985 #9 Pick (CLE, traded to CHI)"],
+    ["Mike Smrek", 'C', '', 0, "1985 #25 Pick (POR, traded to CHI)"],
+  ]),
+  ...team('CLE', '1985-86', [
+    ["Keith Lee", 'PF', '', 0, "1985 #11 Pick (CHI, traded to CLE)"],
+  ]),
+  ...team('DAL', '1985-86', [
+    ["Detlef Schrempf", 'SF', '', 0, "1985 #8 Pick"],
+    ["Bill Wennington", 'C', '', 0, "1985 #16 Pick"],
+    ["Uwe Blab", 'C', '', 0, "1985 #17 Pick"],
+  ]),
+  ...team('DEN', '1985-86', [
+    ["Blair Rasmussen", 'C', '', 0, "1985 #15 Pick"],
+    ["Pete Williams", 'PF', '', 0, "1985 #89 Pick"],
+  ]),
+  ...team('DET', '1985-86', [
+    ["Joe Dumars", 'SG', '', 0, "1985 #18 Pick"],
+  ]),
+  ...team('GSW', '1985-86', [
+    ["Chris Mullin", 'SG', '', 0, "1985 #7 Pick"],
+  ]),
+  ...team('HOU', '1985-86', [
+    ["Steve Harris", 'SG', '', 0, "1985 #19 Pick"],
+  ]),
+  ...team('IND', '1985-86', [
+    ["Wayman Tisdale", 'PF', '', 0, "1985 #2 Pick"],
+    ["Bill Martin", 'SF', '', 0, "1985 #26 Pick"],
+    ["Dwayne McClain", 'SF', '', 0, "1985 #27 Pick"],
+  ]),
+  ...team('LAC', '1985-86', [
+    ["Benoit Benjamin", 'C', '', 0, "1985 #3 Pick"],
+  ]),
+  ...team('LAL', '1985-86', [
+    ["A.C. Green", 'PF', '', 0, "1985 #23 Pick"],
+  ]),
+  ...team('MIL', '1985-86', [
+    ["Jerry Reynolds", 'SF', '', 0, "1985 #22 Pick"],
+  ]),
+  ...team('NJN', '1985-86', [
+    ["Yvon Joseph", 'C', '', 0, "1985 #36 Pick"],
+  ]),
+  ...team('NYK', '1985-86', [
+    ["Patrick Ewing", 'C', '', 0, "1985 #1 Pick"],
+    ["Gerald Wilkins", 'SG', '', 0, "1985 #47 Pick"],
+    ["Fred Cofield", 'PG', '', 0, "1985 #73 Pick"],
+  ]),
+  ...team('PHI', '1985-86', [
+    ["Terry Catledge", 'PF', '', 0, "1985 #21 Pick"],
+    ["Greg Stokes", 'PF', '', 0, "1985 #33 Pick"],
+    ["Voise Winters", 'SF', '', 0, "1985 #44 Pick"],
+  ]),
+  ...team('PHX', '1985-86', [
+    ["Ed Pinckney", 'SF', '', 0, "1985 #10 Pick"],
+    ["Nick Vanos", 'C', '', 0, "1985 #32 Pick"],
+    ["Georgi Glouchkov", 'PF', '', 0, "1985 #148 Pick"],
+  ]),
+  ...team('POR', '1985-86', [
+    ["Terry Porter", 'PG', '', 0, "1985 #24 Pick"],
+    ["Ken Johnson", 'PF', '', 0, "1985 #28 Pick (CHI, traded to POR)"],
+  ]),
+  ...team('SAC', '1985-86', [
+    ["Joe Kleine", 'C', '', 0, "1985 #6 Pick"],
+    ["Michael Adams", 'PG', '', 0, "1985 #66 Pick"],
+  ]),
+  ...team('SAS', '1985-86', [
+    ["Alfredrick Hughes", 'SG', '', 0, "1985 #14 Pick"],
+    ["Mike Brittain", 'C', '', 0, "1985 #29 Pick"],
+    ["Tyrone Corbin", 'SF', '', 0, "1985 #35 Pick"],
+  ]),
+  ...team('SEA', '1985-86', [
+    ["Xavier McDaniel", 'SF', '', 0, "1985 #4 Pick"],
+    ["Michael Phelps", 'SG', '', 0, "1985 #144 Pick"],
+  ]),
+  ...team('UTA', '1985-86', [
+    ["Karl Malone", 'PF', '', 0, "1985 #13 Pick"],
+    ["Carey Scurry", 'SF', '', 0, "1985 #37 Pick"],
+  ]),
+  ...team('WAS', '1985-86', [
+    ["Kenny Green", 'SF', '', 0, "1985 #12 Pick"],
+  ]),
+];
+
+// ── PLAYERS WHO ARRIVE IN 1986–87 (returning, undrafted, older picks; FA = signed in-season) ───
+export const MAGIC_ARRIVALS_1986: Player[] = [
+  ...team('CHI', '1986-87', [
+    ["Mike Brown", 'C', ''],
+  ]),
+  ...team('CLE', '1986-87', [
+    ["Hot Rod Williams", 'PF', ''],
+  ]),
+  ...team('DAL', '1986-87', [
+    ["Dennis Nutt", 'PG', ''],
+  ]),
+  ...team('FA', '1986-87', [
+    ["Joe Binion", 'PF', ''],
+    ["Kevin Henderson", 'PG', ''],
+    ["Steffond Johnson", 'PF', ''],
+    ["Curtis Kitchen", 'PF', ''],
+    ["Jim Lampley", 'C', ''],
+    ["Cozell McQueen", 'PF', ''],
+    ["Ron Rowan", 'SG', ''],
+    ["Jeff Taylor", 'SG', ''],
+    ["Andre Turner", 'PG', ''],
+    ["Brad Wright", 'PF', ''],
+    ["Perry Young", 'SG', ''],
+  ]),
+  ...team('LAL', '1986-87', [
+    ["Adrian Branch", 'SF', ''],
+  ]),
+  ...team('NJN', '1986-87', [
+    ["Ben Coleman", 'C', ''],
+  ]),
+  ...team('NYK', '1986-87', [
+    ["McKinley Singleton", 'PG', ''],
+  ]),
+  ...team('POR', '1986-87', [
+    ["Fernando Martín", 'C', ''],
+  ]),
+  ...team('SEA', '1986-87', [
+    ["Russ Schoene", 'PF', ''],
+  ]),
+];
+
+// ── 1986 DRAFT CLASS (listed with the team they played for in 1986–87) ───
+export const MAGIC_DRAFTEES_1986: Player[] = [
+  ...team('ATL', '1986-87', [
+    ["Cedric Henderson", 'PF', '', 0, "1986 #32 Pick"],
+  ]),
+  ...team('CHI', '1986-87', [
+    ["Brad Sellers", 'PF', '', 0, "1986 #9 Pick"],
+    ["Pete Myers", 'SG', '', 0, "1986 #120 Pick"],
+  ]),
+  ...team('CLE', '1986-87', [
+    ["Brad Daugherty", 'C', '', 0, "1986 #1 Pick"],
+    ["Ron Harper", 'SG', '', 0, "1986 #8 Pick"],
+    ["Mark Price", 'PG', '', 0, "1986 #25 Pick (DAL, traded to CLE)"],
+    ["Johnny Newman", 'SF', '', 0, "1986 #29 Pick"],
+  ]),
+  ...team('DAL', '1986-87', [
+    ["Roy Tarpley", 'PF', '', 0, "1986 #7 Pick"],
+    ["Myron Jackson", 'PG', '', 0, "1986 #85 Pick"],
+  ]),
+  ...team('DEN', '1986-87', [
+    ["Maurice Martin", 'SF', '', 0, "1986 #16 Pick"],
+    ["Mark Alarie", 'PF', '', 0, "1986 #18 Pick"],
+    ["Otis Smith", 'SG', '', 0, "1986 #41 Pick"],
+  ]),
+  ...team('DET', '1986-87', [
+    ["John Salley", 'C', '', 0, "1986 #11 Pick"],
+    ["Dennis Rodman", 'SF', '', 0, "1986 #27 Pick"],
+  ]),
+  ...team('GSW', '1986-87', [
+    ["Chris Washburn", 'C', '', 0, "1986 #3 Pick"],
+    ["Clinton Smith", 'SG', '', 0, "1986 #97 Pick"],
+  ]),
+  ...team('HOU', '1986-87', [
+    ["Buck Johnson", 'SF', '', 0, "1986 #20 Pick"],
+    ["Dave Feitl", 'C', '', 0, "1986 #43 Pick"],
+    ["Conner Henry", 'SG', '', 0, "1986 #89 Pick"],
+  ]),
+  ...team('IND', '1986-87', [
+    ["Chuck Person", 'SF', '', 0, "1986 #4 Pick"],
+    ["Greg Dreiling", 'C', '', 0, "1986 #26 Pick"],
+  ]),
+  ...team('LAC', '1986-87', [
+    ["Dwayne Polee", 'SG', '', 0, "1986 #54 Pick"],
+    ["Tim Kempton", 'PF', '', 0, "1986 #124 Pick"],
+  ]),
+  ...team('LAL', '1986-87', [
+    ["Billy Thompson", 'SF', '', 0, "1986 #19 Pick (ATL, traded to LAL)"],
+  ]),
+  ...team('MIL', '1986-87', [
+    ["Scott Skiles", 'PG', '', 0, "1986 #22 Pick"],
+    ["Keith Smith", 'SG', '', 0, "1986 #45 Pick"],
+  ]),
+  ...team('NJN', '1986-87', [
+    ["Pearl Washington", 'PG', '', 0, "1986 #13 Pick"],
+  ]),
+  ...team('NYK', '1986-87', [
+    ["Kenny Walker", 'SF', '', 0, "1986 #5 Pick"],
+  ]),
+  ...team('PHI', '1986-87', [
+    ["David Wingate", 'SG', '', 0, "1986 #44 Pick"],
+  ]),
+  ...team('PHX', '1986-87', [
+    ["William Bedford", 'C', '', 0, "1986 #6 Pick"],
+    ["Rafael Addison", 'SF', '', 0, "1986 #39 Pick"],
+    ["Jeff Hornacek", 'SG', '', 0, "1986 #46 Pick"],
+    ["Kenny Gattison", 'PF', '', 0, "1986 #55 Pick"],
+    ["Grant Gondrezick", 'SG', '', 0, "1986 #77 Pick"],
+  ]),
+  ...team('POR', '1986-87', [
+    ["Walter Berry", 'PF', '', 0, "1986 #14 Pick"],
+  ]),
+  ...team('SAC', '1986-87', [
+    ["Harold Pressley", 'SF', '', 0, "1986 #17 Pick"],
+    ["Johnny Rogers", 'PF', '', 0, "1986 #34 Pick"],
+    ["Bruce Douglas", 'SG', '', 0, "1986 #57 Pick"],
+  ]),
+  ...team('SAS', '1986-87', [
+    ["Johnny Dawkins", 'PG', '', 0, "1986 #10 Pick"],
+    ["Larry Krystkowiak", 'PF', '', 0, "1986 #28 Pick (CHI, traded to SAS)"],
+    ["Kevin Duckworth", 'C', '', 0, "1986 #33 Pick"],
+    ["Forrest McKenzie", 'SF', '', 0, "1986 #48 Pick"],
+  ]),
+  ...team('SEA', '1986-87', [
+    ["Nate McMillan", 'PG', '', 0, "1986 #30 Pick"],
+  ]),
+  ...team('UTA', '1986-87', [
+    ["Dell Curry", 'SG', '', 0, "1986 #15 Pick"],
+  ]),
+  ...team('WAS', '1986-87', [
+    ["John Williams", 'SF', '', 0, "1986 #12 Pick"],
+    ["Anthony Jones", 'SG', '', 0, "1986 #21 Pick"],
+  ]),
+];
+
+export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984, ...MAGIC_ARRIVALS_1985, ...MAGIC_DRAFTEES_1985, ...MAGIC_ARRIVALS_1986, ...MAGIC_DRAFTEES_1986];
 
 export const MAGIC_PLAYER_MAP: Record<string, Player> = Object.fromEntries(
   MAGIC_PLAYERS_DATABASE.map((p) => [p.id, p])
