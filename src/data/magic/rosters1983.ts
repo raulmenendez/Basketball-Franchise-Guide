@@ -390,6 +390,8 @@ export const MAGIC_PLAYERS: Player[] = [
 
 
 
+
+
 // ── PLAYERS WHO ARRIVE IN 1984–85 (returning, undrafted, older picks; FA = signed in-season) ───
 export const MAGIC_ARRIVALS_1984: Player[] = [
   ...team('CLE', '1984-85', [
@@ -808,7 +810,292 @@ export const MAGIC_DRAFTEES_1986: Player[] = [
   ]),
 ];
 
-export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984, ...MAGIC_ARRIVALS_1985, ...MAGIC_DRAFTEES_1985, ...MAGIC_ARRIVALS_1986, ...MAGIC_DRAFTEES_1986];
+// ── PLAYERS WHO ARRIVE IN 1987–88 (returning, undrafted, older picks; FA = signed in-season) ───
+export const MAGIC_ARRIVALS_1987: Player[] = [
+  ...team('BOS', '1987-88', [
+    ["Mark Acres", 'C', ''],
+  ]),
+  ...team('DET', '1987-88', [
+    ["Ralph Lewis", 'SG', ''],
+  ]),
+  ...team('FA', '1987-88', [
+    ["Billy Donovan", 'PG', ''],
+    ["Winston Garland", 'PG', ''],
+    ["Dave Henderson", 'SG', ''],
+    ["Dave Hoppen", 'C', ''],
+    ["Richard Rellford", 'SF', ''],
+    ["Mark Wade", 'PG', ''],
+    ["Duane Washington", 'SG', ''],
+    ["Eric White", 'SF', ''],
+    ["Ricky Wilson", 'PG', ''],
+    ["Rickie Winslow", 'SF', ''],
+  ]),
+  ...team('GSW', '1987-88', [
+    ["Kermit Washington", 'PF', ''],
+  ]),
+  ...team('IND', '1987-88', [
+    ["Clinton Wheeler", 'PG', ''],
+  ]),
+  ...team('LAC', '1987-88', [
+    ["Tod Murphy", 'PF', ''],
+  ]),
+  ...team('LAL', '1987-88', [
+    ["Milt Wagner", 'SG', ''],
+  ]),
+  ...team('MIL', '1987-88', [
+    ["John Stroeder", 'PF', ''],
+  ]),
+  ...team('SAC', '1987-88', [
+    ["Michael Jackson", 'PG', ''],
+  ]),
+  ...team('UTA', '1987-88', [
+    ["Eddie Hughes", 'PG', ''],
+    ["Scott Roth", 'SF', ''],
+  ]),
+];
+
+// ── 1987 DRAFT CLASS (listed with the team they played for in 1987–88) ───
+export const MAGIC_DRAFTEES_1987: Player[] = [
+  ...team('BOS', '1987-88', [
+    ["Reggie Lewis", 'SG', '', 0, "1987 #22 Pick"],
+    ["Brad Lohaus", 'PF', '', 0, "1987 #45 Pick"],
+  ]),
+  ...team('CHI', '1987-88', [
+    ["Scottie Pippen", 'SF', '', 0, "1987 #5 Pick (SEA, traded to CHI)"],
+    ["Horace Grant", 'PF', '', 0, "1987 #10 Pick"],
+    ["Tony White", 'PG', '', 0, "1987 #33 Pick"],
+  ]),
+  ...team('CLE', '1987-88', [
+    ["Kevin Johnson", 'PG', '', 0, "1987 #7 Pick"],
+    ["Kannard Johnson", 'SF', '', 0, "1987 #41 Pick"],
+    ["Chris Dudley", 'C', '', 0, "1987 #75 Pick"],
+  ]),
+  ...team('DAL', '1987-88', [
+    ["Jim Farmer", 'SG', '', 0, "1987 #20 Pick"],
+    ["Steve Alford", 'PG', '', 0, "1987 #26 Pick"],
+  ]),
+  ...team('DEN', '1987-88', [
+    ["Andre Moore", 'PF', '', 0, "1987 #31 Pick"],
+  ]),
+  ...team('DET', '1987-88', [
+    ["Ron Moore", 'C', '', 0, "1987 #25 Pick (NYK, traded to DET)"],
+  ]),
+  ...team('GSW', '1987-88', [
+    ["Tellis Frank", 'PF', '', 0, "1987 #14 Pick"],
+  ]),
+  ...team('IND', '1987-88', [
+    ["Reggie Miller", 'SG', '', 0, "1987 #11 Pick"],
+    ["Brian Rowsom", 'PF', '', 0, "1987 #34 Pick"],
+  ]),
+  ...team('LAC', '1987-88', [
+    ["Reggie Williams", 'SF', '', 0, "1987 #4 Pick"],
+    ["Joe Wolf", 'C', '', 0, "1987 #13 Pick"],
+    ["Ken Norman", 'SF', '', 0, "1987 #19 Pick"],
+    ["Norris Coleman", 'SF', '', 0, "1987 #38 Pick"],
+    ["Martin Nessley", 'C', '', 0, "1987 #116 Pick"],
+  ]),
+  ...team('NJN', '1987-88', [
+    ["Dennis Hopson", 'SG', '', 0, "1987 #3 Pick"],
+    ["Dallas Comegys", 'PF', '', 0, "1987 #21 Pick (ATL, traded to NJN)"],
+    ["Jamie Waller", 'SG', '', 0, "1987 #48 Pick"],
+  ]),
+  ...team('NYK', '1987-88', [
+    ["Mark Jackson", 'PG', '', 0, "1987 #18 Pick"],
+  ]),
+  ...team('PHI', '1987-88', [
+    ["Chris Welp", 'C', '', 0, "1987 #16 Pick"],
+    ["Vincent Askew", 'SG', '', 0, "1987 #39 Pick"],
+  ]),
+  ...team('PHX', '1987-88', [
+    ["Armen Gilliam", 'PF', '', 0, "1987 #2 Pick"],
+    ["Winston Crite", 'SF', '', 0, "1987 #53 Pick"],
+  ]),
+  ...team('POR', '1987-88', [
+    ["Ronnie Murphy", 'SF', '', 0, "1987 #17 Pick"],
+    ["Nikita Wilson", 'SF', '', 0, "1987 #30 Pick"],
+    ["Kevin Gamble", 'SF', '', 0, "1987 #63 Pick"],
+  ]),
+  ...team('SAC', '1987-88', [
+    ["Kenny Smith", 'PG', '', 0, "1987 #6 Pick"],
+    ["Joe Arlauckas", 'SF', '', 0, "1987 #74 Pick"],
+  ]),
+  ...team('SAS', '1987-88', [
+    ["Greg Anderson", 'PF', '', 0, "1987 #23 Pick"],
+    ["Nate Blackwell", 'PG', '', 0, "1987 #27 Pick"],
+    ["Phil Zevenbergen", 'C', '', 0, "1987 #50 Pick"],
+  ]),
+  ...team('SEA', '1987-88', [
+    ["Olden Polynice", 'C', '', 0, "1987 #8 Pick (CHI, traded to SEA)"],
+    ["Derrick McKey", 'SF', '', 0, "1987 #9 Pick"],
+  ]),
+  ...team('UTA', '1987-88', [
+    ["Bart Kofoed", 'SG', '', 0, "1987 #107 Pick"],
+  ]),
+  ...team('WAS', '1987-88', [
+    ["Muggsy Bogues", 'PG', '', 0, "1987 #12 Pick"],
+  ]),
+];
+
+// ── PLAYERS WHO ARRIVE IN 1988–89 (returning, undrafted, older picks; FA = signed in-season) ───
+export const MAGIC_ARRIVALS_1988: Player[] = [
+  ...team('ATL', '1988-89', [
+    ["Duane Ferrell", 'SF', ''],
+  ]),
+  ...team('BOS', '1988-89', [
+    ["Ron Grandison", 'PF', ''],
+    ["Ramón Rivas", 'C', ''],
+  ]),
+  ...team('CHI', '1988-89', [
+    ["Jack Haley", 'PF', ''],
+    ["David Wood", 'PF', ''],
+  ]),
+  ...team('DEN', '1988-89', [
+    ["Wayne Engelstad", 'PF', ''],
+  ]),
+  ...team('FA', '1988-89', [
+    ["Michael Anderson", 'PG', ''],
+    ["Anthony Bowie", 'SG', ''],
+    ["Mark Davis", 'SF', ''],
+    ["Corey Gaines", 'SG', ''],
+    ["Tom Garrick", 'SG', ''],
+    ["Orlando Graham", 'PF', ''],
+    ["Bill Jones", 'PF', ''],
+    ["Todd Mitchell", 'SF', ''],
+    ["Rob Rose", 'SG', ''],
+    ["Jim Rowinski", 'PF', ''],
+    ["Barry Sumpter", 'PF', ''],
+    ["Anthony Taylor", 'PG', ''],
+    ["Kelvin Upshaw", 'SG', ''],
+  ]),
+  ...team('GSW', '1988-89', [
+    ["John Starks", 'SG', ''],
+  ]),
+  ...team('IND', '1988-89', [
+    ["Anthony Frederick", 'SF', ''],
+    ["Richard Morton", 'PG', ''],
+  ]),
+  ...team('LAC', '1988-89', [
+    ["Dave Popson", 'PF', ''],
+  ]),
+  ...team('MIA', '1988-89', [
+    ["John Shasky", 'C', ''],
+  ]),
+  ...team('PHI', '1988-89', [
+    ["Scott Brooks", 'PG', ''],
+  ]),
+  ...team('SAC', '1988-89', [
+    ["Randy Allen", 'SG', ''],
+    ["Ben Gillery", 'C', ''],
+  ]),
+  ...team('SEA', '1988-89', [
+    ["Mike Champion", 'SF', ''],
+    ["Avery Johnson", 'PG', ''],
+  ]),
+  ...team('UTA', '1988-89', [
+    ["Jim Les", 'PG', ''],
+    ["José Ortiz", 'PF', ''],
+  ]),
+  ...team('WAS', '1988-89', [
+    ["Dominic Pressley", 'PG', ''],
+  ]),
+];
+
+// ── 1988 DRAFT CLASS (listed with the team they played for in 1988–89) ───
+export const MAGIC_DRAFTEES_1988: Player[] = [
+  ...team('BOS', '1988-89', [
+    ["Brian Shaw", 'SG', '', 0, "1988 #24 Pick"],
+  ]),
+  ...team('CHA', '1988-89', [
+    ["Rex Chapman", 'SG', '', 0, "1988 #8 Pick"],
+    ["Tom Tolbert", 'SF', '', 0, "1988 #34 Pick"],
+  ]),
+  ...team('CHI', '1988-89', [
+    ["Will Perdue", 'C', '', 0, "1988 #11 Pick"],
+  ]),
+  ...team('CLE', '1988-89', [
+    ["Randolph Keys", 'SF', '', 0, "1988 #22 Pick"],
+  ]),
+  ...team('DAL', '1988-89', [
+    ["Morlon Wiley", 'PG', '', 0, "1988 #46 Pick"],
+  ]),
+  ...team('DEN', '1988-89', [
+    ["Jerome Lane", 'PF', '', 0, "1988 #23 Pick"],
+  ]),
+  ...team('DET', '1988-89', [
+    ["Fennis Dembo", 'SF', '', 0, "1988 #30 Pick"],
+    ["Micheal Williams", 'PG', '', 0, "1988 #48 Pick"],
+  ]),
+  ...team('GSW', '1988-89', [
+    ["Mitch Richmond", 'SG', '', 0, "1988 #5 Pick"],
+  ]),
+  ...team('HOU', '1988-89', [
+    ["Derrick Chievous", 'SF', '', 0, "1988 #16 Pick"],
+  ]),
+  ...team('IND', '1988-89', [
+    ["Rik Smits", 'C', '', 0, "1988 #2 Pick"],
+    ["Everette Stephens", 'PG', '', 0, "1988 #31 Pick (PHI, traded to IND)"],
+  ]),
+  ...team('LAC', '1988-89', [
+    ["Danny Manning", 'PF', '', 0, "1988 #1 Pick"],
+    ["Charles Smith", 'PF', '', 0, "1988 #3 Pick (PHI, traded to LAC)"],
+    ["Gary Grant", 'PG', '', 0, "1988 #15 Pick (SEA, traded to LAC)"],
+    ["Rob Lock", 'PF', '', 0, "1988 #51 Pick"],
+  ]),
+  ...team('LAL', '1988-89', [
+    ["David Rivers", 'PG', '', 0, "1988 #25 Pick"],
+  ]),
+  ...team('MIA', '1988-89', [
+    ["Rony Seikaly", 'C', '', 0, "1988 #9 Pick"],
+    ["Kevin Edwards", 'SG', '', 0, "1988 #20 Pick"],
+    ["Grant Long", 'PF', '', 0, "1988 #33 Pick"],
+    ["Sylvester Gray", 'SF', '', 0, "1988 #35 Pick"],
+  ]),
+  ...team('MIL', '1988-89', [
+    ["Jeff Grayer", 'SG', '', 0, "1988 #13 Pick"],
+    ["Tito Horford", 'C', '', 0, "1988 #39 Pick"],
+  ]),
+  ...team('NJN', '1988-89', [
+    ["Chris Morris", 'SF', '', 0, "1988 #4 Pick"],
+    ["Charles Shackleford", 'C', '', 0, "1988 #32 Pick"],
+  ]),
+  ...team('NYK', '1988-89', [
+    ["Rod Strickland", 'PG', '', 0, "1988 #19 Pick"],
+    ["Greg Butler", 'C', '', 0, "1988 #37 Pick"],
+  ]),
+  ...team('PHI', '1988-89', [
+    ["Hersey Hawkins", 'SG', '', 0, "1988 #6 Pick (LAC, traded to PHI)"],
+  ]),
+  ...team('PHX', '1988-89', [
+    ["Tim Perry", 'C', '', 0, "1988 #7 Pick"],
+    ["Dan Majerle", 'SG', '', 0, "1988 #14 Pick"],
+    ["Andrew Lang", 'C', '', 0, "1988 #28 Pick"],
+    ["Steve Kerr", 'PG', '', 0, "1988 #50 Pick"],
+  ]),
+  ...team('POR', '1988-89', [
+    ["Mark Bryant", 'PF', '', 0, "1988 #21 Pick"],
+    ["Rolando Ferreira", 'C', '', 0, "1988 #26 Pick"],
+    ["Craig Neal", 'PG', '', 0, "1988 #71 Pick"],
+  ]),
+  ...team('SAC', '1988-89', [
+    ["Ricky Berry", 'SG', '', 0, "1988 #18 Pick"],
+    ["Vinny Del Negro", 'SG', '', 0, "1988 #29 Pick"],
+  ]),
+  ...team('SAS', '1988-89', [
+    ["Willie Anderson", 'SF', '', 0, "1988 #10 Pick"],
+    ["Shelton Jones", 'SF', '', 0, "1988 #27 Pick"],
+    ["Keith Smart", 'PG', '', 0, "1988 #41 Pick (GSW, traded to SAS)"],
+    ["Vernon Maxwell", 'SG', '', 0, "1988 #47 Pick (DEN, traded to SAS)"],
+  ]),
+  ...team('UTA', '1988-89', [
+    ["Eric Leckner", 'C', '', 0, "1988 #17 Pick"],
+  ]),
+  ...team('WAS', '1988-89', [
+    ["Harvey Grant", 'PF', '', 0, "1988 #12 Pick"],
+    ["Ledell Eackles", 'SG', '', 0, "1988 #36 Pick"],
+  ]),
+];
+
+export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984, ...MAGIC_ARRIVALS_1985, ...MAGIC_DRAFTEES_1985, ...MAGIC_ARRIVALS_1986, ...MAGIC_DRAFTEES_1986, ...MAGIC_ARRIVALS_1987, ...MAGIC_DRAFTEES_1987, ...MAGIC_ARRIVALS_1988, ...MAGIC_DRAFTEES_1988];
 
 export const MAGIC_PLAYER_MAP: Record<string, Player> = Object.fromEntries(
   MAGIC_PLAYERS_DATABASE.map((p) => [p.id, p])
