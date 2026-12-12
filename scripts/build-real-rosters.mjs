@@ -8,7 +8,7 @@
  *   node scripts/build-real-rosters.mjs                # downloads the CSVs
  *   node scripts/build-real-rosters.mjs totals.csv teams.csv   # uses local copies
  *
- * Output: src/data/real/jordan.json and src/data/real/kobe.json
+ * Output: src/data/real/magic.json, jordan.json and kobe.json
  *   seasons[seasonId][teamId] = { w, l, playoffs, players: [name, pos, games, gamesStarted, minutesPerGame][] }
  *   The first 5 players are the most frequent starters (by games started, ordered PG→C);
  *   the rest are the next players by total minutes played for that team.
@@ -21,6 +21,7 @@ const BASE = 'https://raw.githubusercontent.com/sumitrodatta/bball-reference-dat
 const ROTATION_SIZE = 9;
 
 const ERAS = {
+  magic: { from: 1984, to: 1991, teams: { PHO: 'PHX', WSB: 'WAS', SDC: 'LAC', KCK: 'SAC', CHH: 'CHA' } },
   // Dataset season = the year the season ends (1992 = 1991-92).
   jordan: { from: 1992, to: 2002, teams: { CHH: 'CHA', PHO: 'PHX', WSB: 'WAS', MEM: 'VAN' } },
   kobe: { from: 2003, to: 2010, teams: { PHO: 'PHX', NOK: 'NOH', OKC: 'SEA' } },

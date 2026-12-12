@@ -21,6 +21,12 @@ interface IdentityChange {
 }
 
 const IDENTITY_CHANGES: IdentityChange[] = [
+  // ---- Magic vs. Bird Era (1983–1991) ----
+  { teamId: 'LAC', from: '1983-84', primary: '#006BB6', secondary: '#ED174C', abbr: 'SDC' }, // San Diego Clippers
+  { teamId: 'LAC', from: '1984-85', primary: '#C8102E', secondary: '#1D428A', city: 'Los Angeles' }, // San Diego → Los Angeles
+  { teamId: 'SAC', from: '1983-84', primary: '#D21033', secondary: '#1D428A', abbr: 'KC' }, // Kansas City Kings
+  { teamId: 'SAC', from: '1985-86', primary: '#D21033', secondary: '#1D428A', city: 'Sacramento' }, // Kansas City → Sacramento
+
   // ---- Jordan Era (1991–2002) ----
   // Opening-night 1991–92 looks that differ from the modern defaults
   { teamId: 'SAC', from: '1991-92', primary: '#D21033', secondary: '#1D428A' }, // red & blue until 1994

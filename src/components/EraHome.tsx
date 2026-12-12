@@ -15,7 +15,7 @@ type HomeEra = {
 };
 
 const HOME_ERAS: HomeEra[] = [
-  { key: 'magic', year: '1983', start: '1983–84', name: 'Magic vs. Bird', from: '#5b3a8c', to: '#2e1d4d' },
+  { key: 'magic', id: 'magic', year: '1983', start: '1983–84', name: 'Magic vs. Bird', from: '#5b3a8c', to: '#2e1d4d' },
   { key: 'jordan', id: 'jordan', year: '1991', start: '1991–92', name: 'Jordan Era', from: '#c8102e', to: '#3a0a12' },
   { key: 'kobe', id: 'kobe', year: '2002', start: '2002–03', name: 'Kobe Era', from: '#4b2a7b', to: '#1b1030' },
   { key: 'lebron', year: '2010', start: '2010–11', name: 'LeBron Era', from: '#8a1c3c', to: '#2a0a14' },

@@ -78,7 +78,8 @@ export function LeagueRostersView({
   // Divisions as they were that season (2K Start keeps the opening-season layout)
   const alignSeason = rosterViewMode === 'baseline-2k27' ? ERA.startSeason : state.activeSeason;
   const divisionOf = (tm: Team) => teamAlignment(tm, alignSeason).division;
-  const DIVISIONS = TEAMS.some((tm) => tm.realignment && teamAlignment(tm, alignSeason) === tm.realignment)
+  const SIX = new Set<Division>(['Southeast', 'Northwest', 'Southwest']);
+  const DIVISIONS = TEAMS.some((tm) => SIX.has(teamAlignment(tm, alignSeason).division))
     ? DIVISIONS_6
     : DIVISIONS_4;
   // Moving through the season switcher goes back to your live league

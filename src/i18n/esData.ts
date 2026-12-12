@@ -2,6 +2,18 @@ import { SeasonId } from '../types/nba';
 
 /** Spanish (Spain) era notes for each season header. */
 export const ERA_NOTES_ES: Record<SeasonId, string> = {
+  '1983-84':
+    'Noche inaugural de la Era Magic vs. Bird en NBA 2K (28 oct. 1983): los 76ers campeones de Moses Malone, los Lakers de Magic y Kareem, los Celtics de Bird y el novato Ralph Sampson en Houston. Bird gana el MVP y los Celtics ganan a los Lakers unas Finales a siete partidos.',
+  '1984-85':
+    'Los Clippers se mudan a Los Ángeles y el draft de 1984 trae a Olajuwon, Michael Jordan, Barkley y Stockton. Los Lakers por fin ganan a Boston en las Finales.',
+  '1985-86':
+    'Los Kings se mudan de Kansas City a Sacramento, Ewing debuta en Nueva York y Bill Walton se une a los Celtics de Bird en uno de los mejores equipos de la historia.',
+  '1986-87': 'Magic gana su primer MVP y los Lakers vuelven a ganar a Boston; la muerte de Len Bias golpea a los Celtics antes de la temporada.',
+  '1987-88': 'Jordan gana el MVP y el premio al mejor defensor; los Lakers repiten ante Detroit en siete partidos.',
+  '1988-89':
+    'Llegan los Charlotte Hornets y los Miami Heat, Kareem se retira tras 20 temporadas y los Bad Boys de Detroit ganan su primer anillo.',
+  '1989-90': 'Llegan los Orlando Magic y los Minnesota Timberwolves (27 equipos); Detroit repite como campeón.',
+  '1990-91': 'Los Bulls de Jordan barren a Detroit y ganan a los Lakers de Magic su primer anillo, cerrando la Era Magic vs. Bird.',
   '1991-92':
     'Noche inaugural de la Era Jordan en NBA 2K (nov. 1991): Bird en Boston, Magic en los Lakers y Barkley en Filadelfia. Los Bulls buscan repetir anillo con Hopson/Hansen, Bailey/Corbin y los movimientos del cierre de mercado.',
   '1992-93':

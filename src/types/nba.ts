@@ -3,6 +3,15 @@ export type Conference = 'East' | 'West';
 export type Division = 'Atlantic' | 'Central' | 'Midwest' | 'Pacific' | 'Southeast' | 'Northwest' | 'Southwest';
 
 export type SeasonId =
+  // Magic vs. Bird Era (NBA 2K MyNBA Eras: 1983–1991)
+  | '1983-84'
+  | '1984-85'
+  | '1985-86'
+  | '1986-87'
+  | '1987-88'
+  | '1988-89'
+  | '1989-90'
+  | '1990-91'
   | '1991-92'
   | '1992-93'
   | '1993-94'
@@ -41,6 +50,8 @@ export interface Team {
   expansionSeason?: SeasonId; // Present for 1995 expansion teams (TOR, VAN)
   /** Conference/division from a league realignment onward (2004-05: six divisions). */
   realignment?: { from: SeasonId; conference: Conference; division: Division };
+  /** Several moves in a row (1988–91 expansion teams), in season order. */
+  realignments?: { from: SeasonId; conference: Conference; division: Division }[];
 }
 
 export interface Player {
