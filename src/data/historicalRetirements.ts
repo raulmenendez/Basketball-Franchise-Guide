@@ -260,7 +260,7 @@ export const HISTORICAL_RETIREMENTS: HistoricalRetirement[] = [
     date: '1995-05-20',
     displayDate: 'May 1995',
     season: '1994-95',
-    teamId: 'PHI',
+    teamId: 'GSW',
     tier: 'Veteran',
     summary:
       'Two-time NBA blocks leader concluded his final NBA season in 1994–95.',
