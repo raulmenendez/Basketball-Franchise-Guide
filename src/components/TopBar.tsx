@@ -309,8 +309,8 @@ export function TopBar({
                   ? `${t('Season agenda')}, ${t('Set the day your save is on')}`
                   : t('Season agenda')
             }
-            className={`inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-sm font-semibold transition whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cream cursor-pointer ${
-              agendaOpen ? 'ring-2 ring-brand-cream ring-offset-2 ring-offset-brand-navy' : ''
+            className={`inline-flex items-center justify-center w-11 h-11 sm:w-10 sm:h-10 rounded-md hover:text-brand-cream hover:bg-brand-cream/10 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-orange ${
+              agendaOpen ? 'text-brand-orange bg-brand-cream/10' : 'text-brand-cream/80'
             }`}
           >
             <span className="relative inline-flex">
@@ -318,13 +318,13 @@ export function TopBar({
               {badges.history && 'count' in badges.history && (
                 <span
                   aria-hidden="true"
-                  className="absolute -top-2.5 -right-3 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-[#fff] text-[10.5px] font-bold leading-[17px] text-center tabular-nums ring-2 ring-brand-orange"
+                  className="absolute -top-2.5 -right-3 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-[#fff] text-[10.5px] font-bold leading-[17px] text-center tabular-nums ring-2 ring-brand-navy"
                 >
                   {badges.history.count > 99 ? '99+' : badges.history.count}
                 </span>
               )}
               {badges.history && 'dot' in badges.history && (
-                <span aria-hidden="true" className="absolute -top-1 -right-1.5 w-[9px] h-[9px] rounded-full bg-[#dc2626] ring-2 ring-brand-orange" />
+                <span aria-hidden="true" className="absolute -top-1 -right-1.5 w-[9px] h-[9px] rounded-full bg-[#dc2626] ring-2 ring-brand-navy" />
               )}
             </span>
           </button>
