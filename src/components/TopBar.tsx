@@ -213,7 +213,6 @@ export function TopBar({
   onResetLedger,
 }: TopBarProps) {
   const { t, lang } = usePrefs();
-  const iconUrl = `${import.meta.env.BASE_URL}icon.svg`;
 
   return (
     <header className="sticky top-0 z-30 bg-brand-navy text-brand-cream dark:bg-brand-navy-deep shadow-sm">
@@ -234,10 +233,10 @@ export function TopBar({
               e.preventDefault();
               onSelectTab('queue');
             }}
-            className="flex items-center gap-2.5 min-w-0"
+            className="hidden sm:flex items-center min-w-0"
           >
-            <img src={iconUrl} alt="" className="w-8 h-8 lg:w-9 lg:h-9 rounded-lg shrink-0" />
-            <span className="hidden sm:block min-w-0 leading-none">
+            {/* Emblem hidden inside an era for now (Raúl, 12-dic); the start screen keeps it. */}
+            <span className="block min-w-0 leading-none">
               <span className="block font-condensed text-[11px] font-semibold tracking-[0.18em] uppercase text-brand-orange">
                 NBA 2K Eras
               </span>
