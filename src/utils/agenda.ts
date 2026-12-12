@@ -1,0 +1,109 @@
+import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES } from '../data/era';
+import { areSigningsReady, isSeasonReady } from '../data/eras';
+import { DRAFT_DATES } from '../data/draft';
+import { isMoveShown } from '../data/keyMoves';
+import { HistoricalRetirement, HistoricalSigning, HistoricalTrade, LeagueLedgerState, SeasonId, TradeDecisionStatus } from '../types/nba';
+
+/**
+ * Agenda: the season's historical moves laid out by real date, so the user can say what day their
+ * MyNBA save is on and see what is overdue, due today and coming next.
+ */
+
+export type AgendaItem =
+  | { kind: 'trade'; id: string; date: string; displayDate: string; move: HistoricalTrade; status?: TradeDecisionStatus }
+  | { kind: 'signing'; id: string; date: string; displayDate: string; move: HistoricalSigning; status?: TradeDecisionStatus }
+  | { kind: 'retirement'; id: string; date: string; displayDate: string; move: HistoricalRetirement; status?: TradeDecisionStatus };
+
+export const isDecided = (status: TradeDecisionStatus | undefined) => status === 'executed' || status === 'skipped';
+
+/** Every listed historical move of a season, oldest first, with the save's decision on it. */
+export function agendaItems(state: LeagueLedgerState, season: SeasonId, showAllMoves: boolean): AgendaItem[] {
+  if (!isSeasonReady(ERA, season)) return [];
+  const items: AgendaItem[] = [
+    ...HISTORICAL_TRADES.filter((m) => m.season === season && isMoveShown(m.id, showAllMoves)).map(
+      (m): AgendaItem => ({ kind: 'trade', id: m.id, date: m.date, displayDate: m.displayDate, move: m, status: state.decisions[m.id] })
+    ),
+    ...(areSigningsReady(ERA, season)
+      ? HISTORICAL_SIGNINGS.filter((m) => m.season === season && isMoveShown(m.id, showAllMoves)).map(
+          (m): AgendaItem => ({ kind: 'signing', id: m.id, date: m.date, displayDate: m.displayDate, move: m, status: state.signingDecisions?.[m.id] })
+        )
+      : []),
+    ...HISTORICAL_RETIREMENTS.filter((m) => m.season === season && isMoveShown(m.id, showAllMoves)).map(
+      (m): AgendaItem => ({ kind: 'retirement', id: m.id, date: m.date, displayDate: m.displayDate, move: m, status: state.retirementDecisions?.[m.id] })
+    ),
+  ];
+  const order = { trade: 0, signing: 1, retirement: 2 } as const;
+  return items.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind]);
+}
+
+/** The day the save is on for a season, if the user has set it. */
+export const agendaDateOf = (state: LeagueLedgerState, season: SeasonId = state.activeSeason) =>
+  state.agendaDates?.[season];
+
+/** A move is due once its real date is on or before the save's day. */
+export const isDue = (item: { date: string }, day: string) => item.date.slice(0, 10) <= day;
+
+// ---------- Dates ----------
+
+const toDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`);
+export const isoOf = (d: Date) => d.toISOString().slice(0, 10);
+export const addDays = (iso: string, n: number) => {
+  const d = toDate(iso);
+  d.setUTCDate(d.getUTCDate() + n);
+  return isoOf(d);
+};
+export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86400000);
+
+const startYear = (season: SeasonId) => Number(season.slice(0, 4));
+
+/** First and last day of a season in the app: from the draft before it to the last move filed under it. */
+export function seasonWindow(season: SeasonId, items: AgendaItem[]): { start: string; end: string } {
+  const y = startYear(season);
+  const draft = DRAFT_DATES[y] ?? `${y}-06-25`;
+  const first = items[0]?.date.slice(0, 10);
+  const last = items[items.length - 1]?.date.slice(0, 10);
+  const start = first && first < draft ? first : draft;
+  const defaultEnd = `${y + 1}-06-30`;
+  const end = last && last > defaultEnd ? last : defaultEnd;
+  return { start, end };
+}
+
+export interface Milestone {
+  key: 'draft' | 'freeAgency' | 'season' | 'deadline' | 'playoffs' | 'finals';
+  label: string; // English source text, translated by the view
+  date: string;
+  /** Only the month is reliable: the view shows "nov" instead of "1 nov". */
+  approx: boolean;
+}
+
+/** Seasons whose calendar was not the usual one (1998-99 lockout). */
+const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
+  '1998-99': { season: '1999-02-05', playoffs: '1999-05-08', finals: '1999-06-25' },
+};
+
+/**
+ * Season phases for the date picker and the progress rail. Draft night is exact; the trade
+ * deadline is the day of the last mid-season trade on record (it is almost always deadline day);
+ * the rest are approximate starts of each phase.
+ */
+export function seasonMilestones(season: SeasonId): Milestone[] {
+  const y = startYear(season);
+  const sp = SPECIAL[season] ?? {};
+  const midTrades = HISTORICAL_TRADES.filter(
+    (m) => m.season === season && m.date >= `${y + 1}-01-15` && m.date <= `${y + 1}-03-31`
+  ).map((m) => m.date.slice(0, 10));
+  const deadline = midTrades.length ? midTrades.sort()[midTrades.length - 1] : null;
+  return [
+    { key: 'draft', label: 'Draft', date: DRAFT_DATES[y] ?? `${y}-06-25`, approx: !DRAFT_DATES[y] },
+    { key: 'freeAgency', label: 'Free agency', date: `${y}-07-01`, approx: false },
+    { key: 'season', label: 'Regular season', date: sp.season ?? `${y}-11-01`, approx: !sp.season },
+    { key: 'deadline', label: 'Trade deadline', date: deadline ?? `${y + 1}-02-20`, approx: !deadline },
+    { key: 'playoffs', label: 'Playoffs', date: sp.playoffs ?? `${y + 1}-04-20`, approx: !sp.playoffs },
+    { key: 'finals', label: 'Finals', date: sp.finals ?? `${y + 1}-06-05`, approx: true },
+  ];
+}
+
+/** Moves of the season that are due on `day` and not yet executed or skipped. */
+export function dueCount(items: AgendaItem[], day: string) {
+  return items.filter((i) => !isDecided(i.status) && isDue(i, day)).length;
+}

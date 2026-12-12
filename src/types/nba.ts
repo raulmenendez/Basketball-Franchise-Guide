@@ -164,6 +164,8 @@ export interface LeagueLedgerState {
   includePreTipoffTrades: boolean; // If user starts in June 1992 offseason instead of Oct 1992
   /** Kobe Era: 2 once the save uses the Oct 2002 start (older saves started in 2003–04). */
   kobeBaseVersion?: number;
+  /** Agenda: the day the user's MyNBA save is on, per season (YYYY-MM-DD). */
+  agendaDates?: Record<string, string>;
 }
 
 export interface RosterPlayerEntry {
