@@ -79,15 +79,35 @@ export function SigningCard({
     (tm) => tm.id !== signing.toTeamId && isTeamActiveInSeason(tm.id, signing.season)
   ).sort((a, b) => a.city.localeCompare(b.city));
 
+  // On phones only the nickname ("Lakers") is shown so origin → destination fits on one line.
+  const teamLabel = (teamId: string) => {
+    const look = resolveIdentity(teamId, signing.season);
+    return (
+      <>
+        <span className="sm:hidden">{look?.name ?? teamId}</span>
+        <span className="hidden sm:inline">{teamFullName(teamId, signing.season)}</span>
+      </>
+    );
+  };
+
   const fromBox = (
-    <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-center gap-2 min-w-0" title={fromTeam ? teamFullName(fromTeam.id, signing.season) : undefined}>
       {fromTeam ? (
         <>
           <TeamCrest teamId={fromTeam.id} size="sm" season={signing.season} />
-          <span className="text-sm text-slate-600 truncate">{teamFullName(fromTeam.id, signing.season)}</span>
+          <span className="text-sm text-slate-600 truncate">{teamLabel(fromTeam.id)}</span>
         </>
       ) : (
-        <span className="text-sm text-slate-500 italic">{t(signing.kind === 'international' ? 'Overseas' : 'Unsigned free agent')}</span>
+        <span className="text-sm text-slate-500 italic truncate pr-0.5">
+          {signing.kind === 'international' ? (
+            t('Overseas')
+          ) : (
+            <>
+              <span className="sm:hidden">{t('Free agent')}</span>
+              <span className="hidden sm:inline">{t('Unsigned free agent')}</span>
+            </>
+          )}
+        </span>
       )}
     </div>
   );
@@ -100,46 +120,57 @@ export function SigningCard({
       style={{ borderTop: `4px solid ${toTeam ? resolveIdentity(toTeam.id, signing.season)?.primary : 'transparent'}` }}
     >
       <div className="p-3.5 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5 sm:mb-2.5">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
             <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${SIGNIFICANCE_STYLE[signing.significance]}`}>
               {significance(signing.significance)}
             </span>
             <span className="font-mono tabular-nums font-medium text-slate-700">{formatEventDate(signing.date, signing.displayDate)}</span>
-            <span aria-hidden="true">·</span>
-            <span className="font-mono tabular-nums">{seasonShort(signing.season)}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t(KIND_LABEL[signing.kind])}</span>
+            <span aria-hidden="true" className="hidden sm:inline">·</span>
+            <span className="hidden sm:inline font-mono tabular-nums">{seasonShort(signing.season)}</span>
+            <span className="inline-flex gap-2 whitespace-nowrap">
+              <span aria-hidden="true">·</span>
+              <span>{t(KIND_LABEL[signing.kind])}</span>
+            </span>
           </div>
-          <div className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full ring-1 text-[11px] font-semibold ${statusStyle.chip}`}>
+          <div className={`hidden sm:inline-flex items-center gap-1.5 px-2 py-1 rounded-full ring-1 text-[11px] font-semibold ${statusStyle.chip}`}>
             <StatusIcon className="w-3.5 h-3.5 shrink-0" />
             <span>{t(statusStyle.label)}</span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <h3 className="font-display text-base sm:text-lg font-semibold text-slate-900 leading-snug">
-            {player ? player.name : signing.playerId}
-          </h3>
-          {player && (
-            <span className="font-mono text-xs text-slate-500 tabular-nums">
-              {player.pos}{player.jersey ? ` · #${player.jersey}` : ''}
-            </span>
-          )}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 min-w-0">
+            <h3 className="font-display text-base sm:text-lg font-semibold text-slate-900 leading-snug">
+              {player ? player.name : signing.playerId}
+            </h3>
+            {player && (
+              <span className="font-mono text-xs text-slate-500 tabular-nums">
+                {player.pos}{player.jersey ? ` · #${player.jersey}` : ''}
+              </span>
+            )}
+          </div>
+          {/* On phones the status chip sits beside the name to save a row. */}
+          <div className={`sm:hidden shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full ring-1 text-[11px] font-semibold ${statusStyle.chip}`}>
+            <StatusIcon className="w-3.5 h-3.5 shrink-0" />
+            <span>{t(statusStyle.label)}</span>
+          </div>
         </div>
 
         {/* From → To */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5">
-          {fromBox}
-          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-          <div className="flex items-center gap-2 min-w-0">
-            <TeamCrest teamId={signing.toTeamId} size="sm" season={signing.season} />
-            <span className="text-sm font-semibold text-slate-900 truncate">
-              {toTeam ? teamFullName(toTeam.id, signing.season) : signing.toTeamId}
-            </span>
+        <div className="mt-2.5 sm:mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 sm:flex sm:items-center sm:gap-3">
+          <div className="flex flex-nowrap items-center gap-2 sm:gap-3 min-w-0">
+            {fromBox}
+            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-2 min-w-0" title={toTeam ? teamFullName(toTeam.id, signing.season) : undefined}>
+              <TeamCrest teamId={signing.toTeamId} size="sm" season={signing.season} />
+              <span className="text-sm font-semibold text-slate-900 truncate">
+                {toTeam ? teamLabel(toTeam.id) : signing.toTeamId}
+              </span>
+            </div>
           </div>
           {signing.contract && (
-            <span className="basis-full sm:basis-auto sm:ml-auto font-mono text-[11px] text-slate-500">{t(signing.contract)}</span>
+            <div className="mt-1.5 sm:mt-0 sm:ml-auto font-mono text-[11px] text-slate-500">{t(signing.contract)}</div>
           )}
         </div>
 
@@ -192,7 +223,11 @@ export function SigningCard({
           </div>
         )}
 
-        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div
+          className={`mt-3 sm:mt-4 pt-3 border-t border-slate-100 ${
+            open ? 'flex flex-wrap gap-2' : 'grid grid-cols-[auto_auto_minmax(0,1fr)] gap-1.5 sm:flex sm:flex-wrap sm:gap-2'
+          } items-center justify-between`}
+        >
           {open ? (
             <div className="flex items-center gap-3">
               <button
@@ -214,22 +249,26 @@ export function SigningCard({
             <button
               type="button"
               onClick={() => setOpen(true)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 min-h-11 py-1.5 cursor-pointer"
+              aria-label={t('Show details')}
+              title={t('Show details')}
+              className="inline-flex items-center justify-center gap-1.5 w-11 sm:w-auto rounded-md border border-slate-200 sm:border-0 text-xs font-semibold text-slate-700 hover:text-slate-900 min-h-11 py-1.5 cursor-pointer"
             >
-              <ChevronDown className="w-3.5 h-3.5" />
-              <span>{t('Show details')}</span>
+              <ChevronDown className="w-4 h-4 sm:w-3.5 sm:h-3.5" />
+              <span className="hidden sm:inline">{t('Show details')}</span>
             </button>
           )}
 
-          <div className={`grid ${open ? 'grid-cols-3' : 'grid-cols-2'} sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto`}>
+          <div className={`${open ? 'grid grid-cols-[auto_auto_minmax(0,1fr)] gap-1.5 w-full' : 'contents'} sm:flex sm:flex-wrap items-center sm:gap-2 sm:w-auto`}>
             {open && (
             <button
               type="button"
               onClick={() => setEditing((v) => !v)}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
+              aria-label={t('Edit & Apply')}
+              title={t('Edit & Apply')}
+              className="inline-flex items-center justify-center gap-1.5 w-11 sm:w-auto px-0 sm:px-3 py-2 min-h-11 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
-              <span>{t('Edit & Apply')}</span>
+              <SlidersHorizontal className="w-4 h-4 sm:w-3.5 sm:h-3.5 shrink-0" />
+              <span className="hidden sm:inline">{t('Edit & Apply')}</span>
             </button>
             )}
 
@@ -237,7 +276,7 @@ export function SigningCard({
               <button
                 type="button"
                 onClick={() => onSetDecision(signing.id, 'skipped')}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-11 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 min-h-11 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer"
               >
                 <SkipForward className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('Skip')}</span>
@@ -257,7 +296,7 @@ export function SigningCard({
               <button
                 type="button"
                 onClick={() => onSetDecision(signing.id, 'executed')}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-11 sm:min-h-9 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 min-h-11 sm:min-h-9 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
               >
                 <PenLine className="w-3.5 h-3.5 shrink-0" />
                 <span>{t('Mark Signed')}</span>
