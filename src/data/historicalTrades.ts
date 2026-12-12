@@ -1334,7 +1334,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       {
         receivingTeamId: 'DEN',
         playersIn: [],
-        picksIn: ['1998, 1999 and 2001 1st Rd Picks (PHX)', '2000 and 2002 2nd Rd Picks (PHX)'],
+        picksIn: ['1998 1st Rd Pick (PHX)', '1999 1st Rd Pick (PHX)', '2001 1st Rd Pick (PHX)', '2000 2nd Rd Pick (PHX)', '2002 2nd Rd Pick (PHX)'],
       },
       {
         receivingTeamId: 'CLE',
@@ -1433,12 +1433,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'BOS',
-        playersIn: ['kenny-anderson'],
+        playersIn: ['kenny-anderson', 'popeye-jones', 'zan-tabak'],
         picksIn: ['Popeye Jones, Zan Tabak (from TOR)'],
       },
       {
         receivingTeamId: 'TOR',
-        playersIn: ['chauncey-billups', 'dee-brown'],
+        playersIn: ['chauncey-billups', 'dee-brown', 'roy-rogers', 'john-thomas'],
         picksIn: ['Roy Rogers, John Thomas (from BOS)'],
       },
     ],
@@ -1567,7 +1567,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'PHX',
-        playersIn: ['pat-garrity'],
+        playersIn: ['pat-garrity', 'martin-muursepp', 'bubba-wells'],
         picksIn: ['Martin Muursepp, Bubba Wells, 1999 1st Rd Pick (DAL)'],
       },
     ],
@@ -1642,7 +1642,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'CHI',
-        playersIn: [],
+        playersIn: ['roy-rogers'],
         picksIn: ['Roy Rogers, 2000 2nd Rd Pick (HOU)'],
       },
     ],
@@ -1712,17 +1712,17 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'NJN',
-        playersIn: ['stephon-marbury'],
+        playersIn: ['stephon-marbury', 'elliot-perry', 'chris-carr', 'bill-curley'],
         picksIn: ['Elliot Perry, Chris Carr, Bill Curley'],
       },
       {
         receivingTeamId: 'MIN',
-        playersIn: ['terrell-brandon'],
+        playersIn: ['terrell-brandon', 'brian-evans'],
         picksIn: ['Brian Evans, 1999 1st Rd Pick (NJN)'],
       },
       {
         receivingTeamId: 'MIL',
-        playersIn: ['sam-cassell', 'chris-gatling'],
+        playersIn: ['sam-cassell', 'chris-gatling', 'paul-grant'],
         picksIn: ['Paul Grant (from MIN)'],
       },
     ],
@@ -1746,7 +1746,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'POR',
-        playersIn: ['steve-smith'],
+        playersIn: ['steve-smith', 'ed-gray'],
         picksIn: ['Ed Gray (from ATL)'],
       },
       {
@@ -1796,7 +1796,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'HOU',
-        playersIn: ['steve-francis'],
+        playersIn: ['steve-francis', 'don-maclean', 'tony-massenburg'],
         picksIn: ['Tony Massenburg (VAN), Don MacLean (ORL)'],
       },
       {
@@ -1806,7 +1806,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'ORL',
-        playersIn: ['lee-mayberry'],
+        playersIn: ['lee-mayberry', 'makhtar-n-diaye', 'rodrick-rhodes', 'michael-smith-02'],
         picksIn: ['Makhtar Ndiaye, Rodrick Rhodes, Michael Smith'],
       },
     ],
@@ -1831,7 +1831,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'HOU',
-        playersIn: ['kelvin-cato', 'stacey-augmon', 'walt-williams', 'brian-shaw', 'carlos-rogers'],
+        playersIn: ['kelvin-cato', 'stacey-augmon', 'walt-williams', 'brian-shaw', 'carlos-rogers', 'ed-gray'],
         picksIn: ['Ed Gray (from POR)'],
       },
     ],
