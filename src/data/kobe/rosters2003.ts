@@ -777,6 +777,94 @@ export const KOBE_DRAFTEES_2008: Player[] = [
   ]),
 ];
 
+// ── 2009 NBA DRAFT CLASS (enters in 2009–10) ────────────────────────────────
+// Listed with the team they played for as rookies; draft-night deals are noted in the role.
+export const KOBE_DRAFTEES_2009: Player[] = [
+  ...team('LAC', '2009-10', [
+    ["Blake Griffin", 'PF', '32', 0, "2009 #1 Overall Pick (misses 2009–10 after knee surgery)"],
+  ]),
+  ...team('MEM', '2009-10', [
+    ["Hasheem Thabeet", 'C', '34', 0, "2009 #2 Pick"],
+    ["DeMarre Carroll", 'SF', '', 0, "2009 #27 Pick"],
+    ["Sam Young", 'SF', '', 0, "2009 #36 Pick"],
+  ]),
+  ...team('SEA', '2009-10', [
+    ["James Harden", 'SG', '13', 0, "2009 #3 Pick"],
+    ["Byron Mullens", 'C', '', 0, "2009 #24 Pick (DAL, traded to OKC)"],
+  ]),
+  ...team('SAC', '2009-10', [
+    ["Tyreke Evans", 'SG', '13', 0, "2009 #4 Pick"],
+    ["Omri Casspi", 'SF', '18', 0, "2009 #23 Pick"],
+  ]),
+  ...team('MIN', '2009-10', [
+    ["Jonny Flynn", 'PG', '10', 0, "2009 #6 Pick"],
+    ["Wayne Ellington", 'SG', '', 0, "2009 #28 Pick"],
+  ]),
+  ...team('GSW', '2009-10', [
+    ["Stephen Curry", 'PG', '30', 0, "2009 #7 Pick"],
+  ]),
+  ...team('NYK', '2009-10', [
+    ["Jordan Hill", 'PF', '', 0, "2009 #8 Pick"],
+    ["Toney Douglas", 'PG', '', 0, "2009 #29 Pick (LAL, traded to NYK)"],
+  ]),
+  ...team('TOR', '2009-10', [
+    ["DeMar DeRozan", 'SG', '10', 0, "2009 #9 Pick"],
+  ]),
+  ...team('MIL', '2009-10', [
+    ["Brandon Jennings", 'PG', '3', 0, "2009 #10 Pick"],
+    ["Jodie Meeks", 'SG', '', 0, "2009 #41 Pick"],
+  ]),
+  ...team('NJN', '2009-10', [
+    ["Terrence Williams", 'SF', '', 0, "2009 #11 Pick"],
+  ]),
+  ...team('CHA', '2009-10', [
+    ["Gerald Henderson", 'SG', '', 0, "2009 #12 Pick"],
+  ]),
+  ...team('IND', '2009-10', [
+    ["Tyler Hansbrough", 'PF', '50', 0, "2009 #13 Pick"],
+  ]),
+  ...team('PHX', '2009-10', [
+    ["Earl Clark", 'SF', '', 0, "2009 #14 Pick"],
+  ]),
+  ...team('DET', '2009-10', [
+    ["Austin Daye", 'SF', '', 0, "2009 #15 Pick"],
+    ["Jonas Jerebko", 'PF', '33', 0, "2009 #39 Pick"],
+  ]),
+  ...team('CHI', '2009-10', [
+    ["James Johnson", 'SF', '', 0, "2009 #16 Pick"],
+    ["Taj Gibson", 'PF', '22', 0, "2009 #26 Pick"],
+  ]),
+  ...team('PHI', '2009-10', [
+    ["Jrue Holiday", 'PG', '11', 0, "2009 #17 Pick"],
+  ]),
+  ...team('DEN', '2009-10', [
+    ["Ty Lawson", 'PG', '3', 0, "2009 #18 Pick (MIN, traded to DEN)"],
+  ]),
+  ...team('ATL', '2009-10', [
+    ["Jeff Teague", 'PG', '0', 0, "2009 #19 Pick"],
+  ]),
+  ...team('UTA', '2009-10', [
+    ["Eric Maynor", 'PG', '', 0, "2009 #20 Pick"],
+  ]),
+  ...team('NOH', '2009-10', [
+    ["Darren Collison", 'PG', '2', 0, "2009 #21 Pick"],
+    ["Marcus Thornton", 'SG', '', 0, "2009 #43 Pick (MIA, traded to NOH)"],
+  ]),
+  ...team('DAL', '2009-10', [
+    ["Rodrigue Beaubois", 'PG', '', 0, "2009 #25 Pick (OKC, traded to DAL)"],
+  ]),
+  ...team('SAS', '2009-10', [
+    ["DeJuan Blair", 'PF', '45', 0, "2009 #37 Pick"],
+  ]),
+  ...team('HOU', '2009-10', [
+    ["Chase Budinger", 'SF', '', 0, "2009 #44 Pick (DET, traded to HOU)"],
+    ["Jermaine Taylor", 'SG', '', 0, "2009 #32 Pick (WAS, rights sold to HOU)"],
+  ]),
+  ...team('POR', '2009-10', [
+    ["Dante Cunningham", 'PF', '', 0, "2009 #33 Pick"],
+  ]),
+];
+
 export const KOBE_PLAYERS_DATABASE: Player[] = [
   ...KOBE_PLAYERS,
   ...KOBE_ARRIVALS_2003,
@@ -786,6 +874,7 @@ export const KOBE_PLAYERS_DATABASE: Player[] = [
   ...KOBE_DRAFTEES_2006,
   ...KOBE_DRAFTEES_2007,
   ...KOBE_DRAFTEES_2008,
+  ...KOBE_DRAFTEES_2009,
 ];
 
 export const KOBE_PLAYER_MAP: Record<string, Player> = Object.fromEntries(
