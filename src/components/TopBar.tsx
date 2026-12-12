@@ -6,7 +6,7 @@ import { SeasonPill } from './SeasonSwitcher';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { badgeLabel, NavBadges } from '../utils/pendingBadges';
 
-export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'log' | 'timeline' | 'history';
+export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'log' | 'timeline' | 'history';
 
 interface TopBarProps extends Omit<BackupActionsProps, 'onDone'> {
   activeTab: ActiveTab;
@@ -26,6 +26,7 @@ export const NAV_ITEMS: { id: ActiveTab; label: string; short: string; shortEs: 
   { id: 'retirements', label: 'Retirements', short: 'Retire', shortEs: 'Retiradas' },
   { id: 'rosters', label: 'League Rosters', short: 'Rosters', shortEs: 'Plantillas' },
   { id: 'freeAgents', label: 'Free Agents', short: 'Free Agents', shortEs: 'Libres' },
+  { id: 'draft', label: 'Draft', short: 'Draft', shortEs: 'Draft' },
   { id: 'log', label: 'Transaction Log', short: 'Log', shortEs: 'Registro' },
   { id: 'timeline', label: 'Era Setup', short: 'Era Setup', shortEs: 'Era' },
 ];

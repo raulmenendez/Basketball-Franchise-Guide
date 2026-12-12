@@ -19,6 +19,7 @@ import { Sidebar } from './components/Sidebar';
 import { TimelineView } from './components/TimelineView';
 import { HistoryTimeline } from './components/HistoryTimeline';
 import { ActiveTab, TopBar } from './components/TopBar';
+import { DraftStars } from './components/DraftStars';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from './data/era';
@@ -645,6 +646,8 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
           {activeTab === 'freeAgents' && (
             <FreeAgentPool state={state} onSignFreeAgent={handleSignFreeAgent} />
           )}
+
+          {activeTab === 'draft' && <DraftStars state={state} />}
 
           {activeTab === 'log' && (
             <TransactionLogView
