@@ -675,6 +675,108 @@ export const KOBE_DRAFTEES_2006: Player[] = [
   ...team('DEN', '2006-07', [['Leon Powe', 'PF', '', 0, '2006 #49 Pick (DEN)']]),
 ];
 
+// ── 2007 NBA DRAFT CLASS (enters in 2007–08) ────────────────────────────────
+export const KOBE_DRAFTEES_2007: Player[] = [
+  ...team('POR', '2007-08', [
+    ['Greg Oden', 'C', '52', 0, '2007 #1 Overall Pick (misses 2007–08 after knee surgery)'],
+    ['Josh McRoberts', 'PF', '', 0, '2007 #37 Pick'],
+  ]),
+  ...team('SEA', '2007-08', [
+    ['Kevin Durant', 'SF', '35', 0, '2007 #2 Overall Pick'],
+    ['Carl Landry', 'PF', '', 0, '2007 #31 Pick (SEA)'],
+    ['Glen Davis', 'PF', '11', 0, '2007 #35 Pick (SEA)'],
+  ]),
+  ...team('ATL', '2007-08', [
+    ['Al Horford', 'C', '15', 0, '2007 #3 Pick'],
+    ['Acie Law', 'PG', '', 0, '2007 #11 Pick'],
+  ]),
+  ...team('MEM', '2007-08', [['Mike Conley', 'PG', '11', 0, '2007 #4 Pick']]),
+  ...team('BOS', '2007-08', [['Jeff Green', 'SF', '22', 0, '2007 #5 Pick (BOS)']]),
+  ...team('MIL', '2007-08', [
+    ['Yi Jianlian', 'PF', '9', 0, '2007 #6 Pick'],
+    ['Ramon Sessions', 'PG', '', 0, '2007 #56 Pick'],
+  ]),
+  ...team('MIN', '2007-08', [['Corey Brewer', 'SF', '22', 0, '2007 #7 Pick']]),
+  ...team('CHA', '2007-08', [
+    ['Brandan Wright', 'PF', '', 0, '2007 #8 Pick (CHA)'],
+    ['Jared Dudley', 'SF', '', 0, '2007 #22 Pick'],
+  ]),
+  ...team('CHI', '2007-08', [
+    ['Joakim Noah', 'C', '13', 0, '2007 #9 Pick'],
+    ['Aaron Gray', 'C', '', 0, '2007 #49 Pick'],
+  ]),
+  ...team('SAC', '2007-08', [['Spencer Hawes', 'C', '31', 0, '2007 #10 Pick']]),
+  ...team('PHI', '2007-08', [
+    ['Thaddeus Young', 'SF', '21', 0, '2007 #12 Pick'],
+    ['Daequan Cook', 'SG', '', 0, '2007 #21 Pick (PHI)'],
+  ]),
+  ...team('NOH', '2007-08', [['Julian Wright', 'SF', '', 0, '2007 #13 Pick']]),
+  ...team('LAC', '2007-08', [['Al Thornton', 'SF', '', 0, '2007 #14 Pick']]),
+  ...team('DET', '2007-08', [
+    ['Rodney Stuckey', 'SG', '3', 0, '2007 #15 Pick'],
+    ['Arron Afflalo', 'SG', '', 0, '2007 #27 Pick'],
+  ]),
+  ...team('WAS', '2007-08', [
+    ['Nick Young', 'SG', '', 0, '2007 #16 Pick'],
+    ['Dominic McGuire', 'SF', '', 0, '2007 #47 Pick'],
+  ]),
+  ...team('NJN', '2007-08', [['Sean Williams', 'PF', '', 0, '2007 #17 Pick']]),
+  ...team('GSW', '2007-08', [['Marco Belinelli', 'SG', '', 0, '2007 #18 Pick']]),
+  ...team('LAL', '2007-08', [['Javaris Crittenton', 'PG', '', 0, '2007 #19 Pick']]),
+  ...team('MIA', '2007-08', [['Jason Smith', 'PF', '', 0, '2007 #20 Pick (MIA)']]),
+  ...team('NYK', '2007-08', [['Wilson Chandler', 'SF', '21', 0, '2007 #23 Pick']]),
+  ...team('HOU', '2007-08', [['Aaron Brooks', 'PG', '0', 0, '2007 #26 Pick']]),
+  // Drafted in 2007 but arrive a year later from Europe.
+  ...team('POR', '2008-09', [['Rudy Fernández', 'SG', '5', 0, '2007 #24 Pick (rights traded PHX → POR, arrives from Spain)']]),
+  ...team('LAL', '2008-09', [['Marc Gasol', 'C', '33', 0, '2007 #48 Pick (LAL, arrives from Spain)']]),
+];
+
+// ── 2008 NBA DRAFT CLASS (enters in 2008–09) ────────────────────────────────
+export const KOBE_DRAFTEES_2008: Player[] = [
+  ...team('CHI', '2008-09', [['Derrick Rose', 'PG', '1', 0, '2008 #1 Overall Pick']]),
+  ...team('MIA', '2008-09', [['Michael Beasley', 'PF', '30', 0, '2008 #2 Pick']]),
+  ...team('MIN', '2008-09', [
+    ['O.J. Mayo', 'SG', '32', 0, '2008 #3 Pick (MIN)'],
+    ['Mario Chalmers', 'PG', '', 0, '2008 #34 Pick (MIN)'],
+  ]),
+  ...team('SEA', '2008-09', [['Russell Westbrook', 'PG', '0', 0, '2008 #4 Pick']]),
+  ...team('MEM', '2008-09', [
+    ['Kevin Love', 'PF', '42', 0, '2008 #5 Pick (MEM)'],
+    ['Donté Greene', 'SF', '', 0, '2008 #28 Pick (MEM)'],
+  ]),
+  ...team('NYK', '2008-09', [['Danilo Gallinari', 'SF', '8', 0, '2008 #6 Pick']]),
+  ...team('LAC', '2008-09', [
+    ['Eric Gordon', 'SG', '10', 0, '2008 #7 Pick'],
+    ['DeAndre Jordan', 'C', '', 0, '2008 #35 Pick'],
+  ]),
+  ...team('CHA', '2008-09', [['D.J. Augustin', 'PG', '14', 0, '2008 #9 Pick']]),
+  ...team('NJN', '2008-09', [
+    ['Brook Lopez', 'C', '11', 0, '2008 #10 Pick'],
+    ['Ryan Anderson', 'PF', '', 0, '2008 #21 Pick'],
+    ['Chris Douglas-Roberts', 'SG', '', 0, '2008 #40 Pick'],
+  ]),
+  ...team('IND', '2008-09', [['Jerryd Bayless', 'PG', '', 0, '2008 #11 Pick (IND)']]),
+  ...team('SAC', '2008-09', [['Jason Thompson', 'PF', '34', 0, '2008 #12 Pick']]),
+  ...team('POR', '2008-09', [['Brandon Rush', 'SG', '', 0, '2008 #13 Pick (POR)']]),
+  ...team('GSW', '2008-09', [['Anthony Randolph', 'PF', '', 0, '2008 #14 Pick']]),
+  ...team('PHX', '2008-09', [['Robin Lopez', 'C', '15', 0, '2008 #15 Pick']]),
+  ...team('PHI', '2008-09', [['Marreese Speights', 'PF', '', 0, '2008 #16 Pick']]),
+  ...team('TOR', '2008-09', [['Roy Hibbert', 'C', '55', 0, '2008 #17 Pick (TOR)']]),
+  ...team('WAS', '2008-09', [['JaVale McGee', 'C', '34', 0, '2008 #18 Pick']]),
+  ...team('CLE', '2008-09', [['J.J. Hickson', 'PF', '21', 0, '2008 #19 Pick']]),
+  ...team('ORL', '2008-09', [['Courtney Lee', 'SG', '', 0, '2008 #22 Pick']]),
+  ...team('HOU', '2008-09', [['Nicolas Batum', 'SF', '88', 0, '2008 #25 Pick (HOU)']]),
+  ...team('SAS', '2008-09', [
+    ['George Hill', 'PG', '3', 0, '2008 #26 Pick'],
+    ['Goran Dragić', 'PG', '', 0, '2008 #45 Pick (SAS)'],
+  ]),
+  ...team('NOH', '2008-09', [['Darrell Arthur', 'PF', '', 0, '2008 #27 Pick (NOH)']]),
+  ...team('MIL', '2008-09', [
+    ['Joe Alexander', 'SF', '', 0, '2008 #8 Pick'],
+    ['Luc Mbah a Moute', 'PF', '', 0, '2008 #37 Pick'],
+  ]),
+];
+
 export const KOBE_PLAYERS_DATABASE: Player[] = [
   ...KOBE_PLAYERS,
   ...KOBE_ARRIVALS_2003,
@@ -682,6 +784,8 @@ export const KOBE_PLAYERS_DATABASE: Player[] = [
   ...KOBE_DRAFTEES,
   ...KOBE_DRAFTEES_2005,
   ...KOBE_DRAFTEES_2006,
+  ...KOBE_DRAFTEES_2007,
+  ...KOBE_DRAFTEES_2008,
 ];
 
 export const KOBE_PLAYER_MAP: Record<string, Player> = Object.fromEntries(
