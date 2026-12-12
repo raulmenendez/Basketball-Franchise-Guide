@@ -1,4 +1,4 @@
-import { AArrowUp, Menu, Moon, Plus, Settings, Sun, X } from 'lucide-react';
+import { AArrowUp, CalendarDays, Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -13,7 +13,10 @@ interface TopBarProps extends Omit<BackupActionsProps, 'onDone'> {
   onSelectTab: (tab: ActiveTab) => void;
   /** Still to do in the active season, per section */
   badges?: NavBadges;
-  onOpenCustomTrade: () => void;
+  /** Opens the season Agenda (by date). It took the place of the "Custom Trade" button, which is
+   * still reachable from each trade card (Customize) and from a player's action sheet. */
+  onOpenAgenda: () => void;
+  agendaOpen?: boolean;
   mobileMenuOpen: boolean;
   onToggleMobileMenu: () => void;
   state: LeagueLedgerState;
@@ -199,7 +202,8 @@ export function TopBar({
   activeTab,
   onSelectTab,
   badges = {},
-  onOpenCustomTrade,
+  onOpenAgenda,
+  agendaOpen = false,
   mobileMenuOpen,
   onToggleMobileMenu,
   state,
@@ -296,12 +300,15 @@ export function TopBar({
           </div>
           <button
             type="button"
-            onClick={onOpenCustomTrade}
-            aria-label={t('Custom Trade')}
-            className="inline-flex items-center justify-center gap-2 w-11 h-11 sm:h-10 md:w-auto md:px-4 lg:w-10 lg:px-0 xl:w-auto xl:px-4 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-sm font-semibold transition whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cream cursor-pointer"
+            onClick={onOpenAgenda}
+            aria-pressed={agendaOpen}
+            aria-label={t('Season agenda')}
+            className={`inline-flex items-center justify-center gap-2 w-11 h-11 sm:h-10 md:w-auto md:px-4 lg:w-10 lg:px-0 xl:w-auto xl:px-4 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-sm font-semibold transition whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cream cursor-pointer ${
+              agendaOpen ? 'ring-2 ring-brand-cream ring-offset-2 ring-offset-brand-navy' : ''
+            }`}
           >
-            <Plus className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" strokeWidth={2.5} />
-            <span className="hidden md:inline lg:hidden xl:inline">{t('Custom Trade')}</span>
+            <CalendarDays className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" strokeWidth={2.25} />
+            <span className="hidden md:inline lg:hidden xl:inline">{t('Agenda')}</span>
           </button>
         </div>
       </div>

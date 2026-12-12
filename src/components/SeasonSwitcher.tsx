@@ -1,4 +1,4 @@
-import { Check, CalendarDays, ChevronDown, LayoutGrid, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+import { Check, History, ChevronDown, LayoutGrid, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from '../data/era';
@@ -336,15 +336,15 @@ export function SeasonStrip({
           type="button"
           onClick={onOpenHistory}
           aria-pressed={historyOpen}
-          title={t('Season agenda')}
+          title={t('Historical Timeline')}
           className={`inline-flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 h-11 sm:h-10 px-2 sm:px-3 rounded-lg border shrink-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${
             historyOpen
               ? 'bg-brand-orange border-brand-orange text-brand-navy'
               : 'bg-red-50 border-brand-orange/60 text-slate-900 hover:border-brand-orange'
           }`}
         >
-          <CalendarDays className={`w-4.5 h-4.5 ${historyOpen ? '' : 'text-brand-orange'}`} />
-          <span className="text-[10px] sm:text-xs font-semibold leading-none">{t('Agenda')}</span>
+          <History className={`w-4.5 h-4.5 ${historyOpen ? '' : 'text-brand-orange'}`} />
+          <span className="text-[10px] sm:text-xs font-semibold leading-none">{t('Timeline')}</span>
         </button>
         <button
           type="button"
