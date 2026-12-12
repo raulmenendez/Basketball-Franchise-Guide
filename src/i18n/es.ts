@@ -64,7 +64,7 @@ export const ES: Record<string, string> = {
   "See trades": "Ver traspasos",
   "Open Historical Timeline": "Abrir cronología histórica",
   "What really happened each season: marquee trades, key retirements and your progress. Tap a season to go to it.": "Lo que pasó de verdad en cada temporada: traspasos clave, retiradas y tu avance. Toca una temporada para ir a ella.",
-  "The season-by-season roadmap now has its own Historical Timeline, one tap away from the season bar on every screen.": "La hoja de ruta por temporada tiene ahora su propia Cronología histórica, a un toque desde la barra de temporada en cualquier pantalla.",
+  "The season-by-season roadmap now has its own Historical Timeline, inside the Agenda (calendar button at the top), under «By season».": "La hoja de ruta por temporada tiene ahora su propia Cronología histórica, dentro de la Agenda (botón del calendario arriba), en «Por temporadas».",
   "0 retirements": "0 retiradas",
   "0–100 Scale · 12-Min Quarters": "Escala 0–100 · cuartos de 12 min",
   "1. League & Drafts": "1. Liga y drafts",

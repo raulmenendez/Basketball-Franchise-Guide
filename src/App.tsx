@@ -17,7 +17,7 @@ import { SigningQueueView } from './components/SigningQueueView';
 import { SeasonStrip } from './components/SeasonSwitcher';
 import { Sidebar } from './components/Sidebar';
 import { TimelineView } from './components/TimelineView';
-import { AgendaPage } from './components/AgendaPage';
+import { AgendaMode, AgendaPage } from './components/AgendaPage';
 import type { AgendaItem } from './utils/agenda';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { DraftStars } from './components/DraftStars';
@@ -181,6 +181,12 @@ function loadInitialState(): LeagueLedgerState {
 export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab } = {}) {
   const [state, setState] = useState<LeagueLedgerState>(loadInitialState);
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
+  // Agenda page (header button): by date, or the Historical Timeline by season.
+  const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
+  const openAgenda = (mode: AgendaMode) => {
+    setAgendaMode(mode);
+    setActiveTab('history');
+  };
   const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>('ALL');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -235,6 +241,7 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
     });
   };
 
+  // Blank manual trade: its header button gave way to the Agenda (kept to bring it back later).
   const handleOpenBlankCustomTrade = () => {
     setCustomTradeSeed({
       teamAId: selectedTeamFilter !== 'ALL' ? selectedTeamFilter : 'CHI',
@@ -566,7 +573,8 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         badges={navBadges}
-        onOpenCustomTrade={handleOpenBlankCustomTrade}
+        onOpenAgenda={() => openAgenda('date')}
+        agendaOpen={activeTab === 'history'}
         mobileMenuOpen={mobileMenuOpen}
         onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
         state={state}
@@ -578,8 +586,6 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
       <SeasonStrip
         state={state}
         onSelectSeason={handleSelectSeason}
-        onOpenHistory={() => setActiveTab('history')}
-        historyOpen={activeTab === 'history'}
       />
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
@@ -695,6 +701,8 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
 
           {activeTab === 'history' && (
             <AgendaPage
+              mode={agendaMode}
+              onModeChange={setAgendaMode}
               state={state}
               onSetDay={handleSetAgendaDay}
               onDecide={handleAgendaDecision}
@@ -708,14 +716,7 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
           {activeTab === 'timeline' && (
             <TimelineView
               state={state}
-              onOpenHistory={() => {
-                try {
-                  localStorage.setItem('ui-agenda-mode', 'seasons');
-                } catch {
-                  /* ignore */
-                }
-                setActiveTab('history');
-              }}
+              onOpenHistory={() => openAgenda('seasons')}
             />
           )}
         </main>

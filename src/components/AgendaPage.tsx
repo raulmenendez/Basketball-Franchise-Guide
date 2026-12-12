@@ -1,5 +1,4 @@
 import { CalendarDays } from 'lucide-react';
-import { useState } from 'react';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId, TradeDecisionStatus } from '../types/nba';
@@ -7,18 +6,11 @@ import { AgendaItem } from '../utils/agenda';
 import { AgendaView } from './AgendaView';
 import { HistoryTimeline } from './HistoryTimeline';
 
-type Mode = 'date' | 'seasons';
-const MODE_KEY = 'ui-agenda-mode';
-
-function readMode(): Mode {
-  try {
-    return localStorage.getItem(MODE_KEY) === 'seasons' ? 'seasons' : 'date';
-  } catch {
-    return 'date';
-  }
-}
+export type AgendaMode = 'date' | 'seasons';
 
 interface AgendaPageProps {
+  mode: AgendaMode;
+  onModeChange: (mode: AgendaMode) => void;
   state: LeagueLedgerState;
   onSetDay: (day: string | null) => void;
   onDecide: (item: AgendaItem, status: TradeDecisionStatus) => void;
@@ -27,19 +19,9 @@ interface AgendaPageProps {
 }
 
 /** Agenda (by date, for the active season) and the Historical Timeline (by season), one tap apart. */
-export function AgendaPage({ state, onSetDay, onDecide, onOpenItem, onOpenSeason }: AgendaPageProps) {
+export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason }: AgendaPageProps) {
   const { t, seasonShort } = usePrefs();
-  const [mode, setModeState] = useState<Mode>(readMode);
-  const setMode = (m: Mode) => {
-    setModeState(m);
-    try {
-      localStorage.setItem(MODE_KEY, m);
-    } catch {
-      /* ignore */
-    }
-  };
-
-  const tab = (m: Mode, label: string) => (
+  const tab = (m: AgendaMode, label: string) => (
     <button
       type="button"
       role="tab"
