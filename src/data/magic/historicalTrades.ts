@@ -2,13 +2,15 @@ import { HistoricalTrade, TradeLeg } from '../../types/nba';
 import { slugify } from '../kobe/rosters2003';
 
 /**
- * NBA 2K Magic vs. Bird Era historical trades. Source: Basketball-Reference NBA_1984 and NBA_1985
- * transaction logs. Summer moves (draft night, July–September) belong to the season that follows.
+ * NBA 2K Magic vs. Bird Era historical trades. Source: Basketball-Reference transaction logs.
+ * Summer moves (draft night, July–September) belong to the season that follows.
+ * Players are given by name; a lowercase id (e.g. eddie-johnson-guard) picks one of two namesakes.
  */
 
+const id = (p: string) => (/^[a-z0-9-]+$/.test(p) ? p : slugify(p));
 const leg = (receivingTeamId: string, players: string[], picksIn: string[] = []): TradeLeg => ({
   receivingTeamId,
-  playersIn: players.map(slugify),
+  playersIn: players.map(id),
   picksIn,
 });
 
@@ -56,7 +58,7 @@ export const MAGIC_TRADES: HistoricalTrade[] = [
     teamsInvolved: ["SAS", "GSW"],
     legs: [
       leg('SAS', ["Ron Brewer"]),
-      leg('GSW', [], ["1985 2nd Rd Pick (SAS) — became Manute Bol"]),
+      leg('GSW', [], ["1985 2nd Rd Pick (SAS) → Manute Bol"]),
     ],
     historicalImpact:
       "Golden State turned a bench guard into the pick that later brought Manute Bol.",
@@ -105,7 +107,7 @@ export const MAGIC_TRADES: HistoricalTrade[] = [
     teamsInvolved: ["POR", "DEN"],
     legs: [
       leg('POR', ["Kiki Vandeweghe"]),
-      leg('DEN', ["Fat Lever", "Calvin Natt", "Wayne Cooper"], ["1984 2nd Rd Pick (POR)", "1985 1st Rd Pick (POR) — became Blair Rasmussen"]),
+      leg('DEN', ["Fat Lever", "Calvin Natt", "Wayne Cooper"], ["1984 2nd Rd Pick (POR)", "1985 1st Rd Pick (POR) → Blair Rasmussen"]),
     ],
     historicalImpact:
       "Denver swapped its All-Star scorer for three starters, and Fat Lever grew into a triple-double machine; Portland got a pure scorer to pair with its 1984 picks.",
@@ -329,7 +331,7 @@ export const MAGIC_TRADES: HistoricalTrade[] = [
     teamsInvolved: ["SEA", "BOS"],
     legs: [
       leg('SEA', ["Gerald Henderson"]),
-      leg('BOS', [], ["1986 1st Rd Pick (SEA) — became Len Bias"]),
+      leg('BOS', [], ["1986 1st Rd Pick (SEA) → Len Bias"]),
     ],
     historicalImpact:
       "Boston moved its starting point guard (Dennis Johnson took over) for the pick that became Len Bias.",
@@ -473,10 +475,892 @@ export const MAGIC_TRADES: HistoricalTrade[] = [
     teamsInvolved: ["MIL", "CLE"],
     legs: [
       leg('MIL', ["Paul Thompson"]),
-      leg('CLE', [], ["1985 2nd Rd Pick (MIL) — became Hot Rod Williams", "1987 2nd Rd Pick (MIL)"]),
+      leg('CLE', [], ["1985 2nd Rd Pick (MIL) → Hot Rod Williams", "1987 2nd Rd Pick (MIL)"]),
     ],
     historicalImpact:
       "Cleveland’s return was the pick that became John “Hot Rod” Williams.",
     nba2kExecutionNote: "Execute on Feb 12, 1985.",
+  },
+  // ===== 1985–86 SEASON =====
+  {
+    id: 'm-1985-bernard-thompson-suns',
+    date: '1985-06-14',
+    displayDate: 'Jun 14, 1985',
+    season: '1985-86',
+    title: "Bernard Thompson to Phoenix",
+    significance: 'Notable',
+    teamsInvolved: ["PHX", "POR"],
+    legs: [
+      leg('PHX', ["Bernard Thompson"]),
+      leg('POR', [], ["1987 2nd Rd Pick (PHX)"]),
+    ],
+    historicalImpact:
+      "Portland sold its 1984 first-round pick to the Suns.",
+    nba2kExecutionNote: "Execute on Jun 14, 1985.",
+  },
+  {
+    id: 'm-1985-ballard-warriors',
+    date: '1985-06-17',
+    displayDate: 'Jun 17, 1985',
+    season: '1985-86',
+    title: "Greg Ballard to Golden State",
+    significance: 'Notable',
+    teamsInvolved: ["GSW", "WAS"],
+    legs: [
+      leg('GSW', ["Greg Ballard"]),
+      leg('WAS', [], ["1985 2nd Rd Pick (GSW) → Manute Bol", "1987 2nd Rd Pick (GSW)"]),
+    ],
+    historicalImpact:
+      "Washington turned a veteran forward into the pick it used on 7-foot-7 Manute Bol.",
+    nba2kExecutionNote: "Execute on Jun 17, 1985.",
+  },
+  {
+    id: 'm-1985-mahorn-pistons',
+    date: '1985-06-17',
+    displayDate: 'Jun 17, 1985',
+    season: '1985-86',
+    title: "Rick Mahorn to Detroit for Dan Roundfield",
+    significance: 'Major',
+    teamsInvolved: ["DET", "WAS"],
+    legs: [
+      leg('DET', ["Rick Mahorn", "Mike Gibson"]),
+      leg('WAS', ["Dan Roundfield"]),
+    ],
+    historicalImpact:
+      "The deal that brought the Bad Boys their enforcer: Mahorn joined Laimbeer in Detroit’s frontcourt.",
+    nba2kExecutionNote: "Execute on Jun 17, 1985.",
+  },
+  {
+    id: 'm-1985-banks-bulls',
+    date: '1985-06-18',
+    displayDate: 'Jun 18, 1985',
+    season: '1985-86',
+    title: "Gene Banks to Chicago",
+    significance: 'Notable',
+    teamsInvolved: ["CHI", "SAS"],
+    legs: [
+      leg('CHI', ["Gene Banks"]),
+      leg('SAS', ["Steve Johnson"], ["1985 2nd Rd Pick (CHI)"]),
+    ],
+    historicalImpact:
+      "A swap of forwards around the 1985 Draft.",
+    nba2kExecutionNote: "Execute on 1985 Draft day (Jun 18).",
+  },
+  {
+    id: 'm-1985-oakley-bulls',
+    date: '1985-06-18',
+    displayDate: 'Jun 18, 1985',
+    season: '1985-86',
+    title: "Charles Oakley to Chicago",
+    significance: 'Major',
+    teamsInvolved: ["CHI", "CLE"],
+    legs: [
+      leg('CHI', [], ["Charles Oakley (1985 #9 pick, draft rights)", "Calvin Duncan (draft rights)"]),
+      leg('CLE', ["Ennis Whatley"], ["Keith Lee (1985 #11 pick, draft rights)"]),
+    ],
+    historicalImpact:
+      "Jerry Krause’s draft-night deal gave Michael Jordan a rebounding enforcer for years.",
+    nba2kExecutionNote: "Execute on 1985 Draft day. Oakley is listed with Chicago and Keith Lee with Cleveland.",
+  },
+  {
+    id: 'm-1985-smrek-bulls',
+    date: '1985-06-18',
+    displayDate: 'Jun 18, 1985',
+    season: '1985-86',
+    title: "Mike Smrek to Chicago",
+    significance: 'Notable',
+    teamsInvolved: ["CHI", "POR"],
+    legs: [
+      leg('CHI', [], ["Mike Smrek (draft rights)"]),
+      leg('POR', [], ["Ben Coleman (draft rights)", "Ken Johnson (draft rights)"]),
+    ],
+    historicalImpact:
+      "A draft-rights swap between Chicago and Portland.",
+    nba2kExecutionNote: "Execute on 1985 Draft day.",
+  },
+  {
+    id: 'm-1985-waiters-rockets',
+    date: '1985-08-01',
+    displayDate: 'Aug 1, 1985',
+    season: '1985-86',
+    title: "Granville Waiters to Houston",
+    significance: 'Notable',
+    teamsInvolved: ["HOU", "IND"],
+    legs: [
+      leg('HOU', ["Granville Waiters"]),
+      leg('IND', [], ["1987 3rd Rd Pick (HOU)"]),
+    ],
+    historicalImpact:
+      "Frontcourt depth for the Twin Towers.",
+    nba2kExecutionNote: "Execute on Aug 1, 1985.",
+  },
+  {
+    id: 'm-1985-mcnamara-bucks',
+    date: '1985-08-09',
+    displayDate: 'Aug 9, 1985',
+    season: '1985-86',
+    title: "Mark McNamara to Milwaukee",
+    significance: 'Notable',
+    teamsInvolved: ["MIL", "SAC"],
+    legs: [
+      leg('MIL', ["Mark McNamara"]),
+      leg('SAC', [], ["1986 4th Rd Pick (MIL)"]),
+    ],
+    historicalImpact:
+      "The Kings sold their backup center on their way to Sacramento.",
+    nba2kExecutionNote: "Execute on Aug 9, 1985.",
+  },
+  {
+    id: 'm-1985-maurice-lucas-lakers',
+    date: '1985-08-19',
+    displayDate: 'Aug 19, 1985',
+    season: '1985-86',
+    title: "Maurice Lucas to the Lakers",
+    significance: 'Notable',
+    teamsInvolved: ["LAL", "PHX"],
+    legs: [
+      leg('LAL', ["Maurice Lucas"]),
+      leg('PHX', [], ["1988 2nd Rd Pick (LAL) → Steve Kerr", "1989 2nd Rd Pick (LAL)"]),
+    ],
+    historicalImpact:
+      "The defending champions added a veteran power forward; Phoenix later used the pick on Steve Kerr.",
+    nba2kExecutionNote: "Execute on Aug 19, 1985.",
+  },
+  {
+    id: 'm-1985-mickey-johnson-nets',
+    date: '1985-08-21',
+    displayDate: 'Aug 21, 1985',
+    season: '1985-86',
+    title: "Mickey Johnson to New Jersey",
+    significance: 'Notable',
+    teamsInvolved: ["NJN", "GSW"],
+    legs: [
+      leg('NJN', ["Mickey Johnson"]),
+      leg('GSW', [], ["1986 3rd Rd Pick (NJN)"]),
+    ],
+    historicalImpact:
+      "A veteran forward for the Nets.",
+    nba2kExecutionNote: "Execute on Aug 21, 1985.",
+  },
+  {
+    id: 'm-1985-buckner-pacers',
+    date: '1985-09-03',
+    displayDate: 'Sep 3, 1985',
+    season: '1985-86',
+    title: "Quinn Buckner to Indiana",
+    significance: 'Notable',
+    teamsInvolved: ["IND", "BOS"],
+    legs: [
+      leg('IND', ["Quinn Buckner"]),
+      leg('BOS', [], ["1989 2nd Rd Pick (IND)"]),
+    ],
+    historicalImpact:
+      "Boston cleared a backup guard spot.",
+    nba2kExecutionNote: "Execute on Sep 3, 1985.",
+  },
+  {
+    id: 'm-1985-walton-celtics',
+    date: '1985-09-06',
+    displayDate: 'Sep 6, 1985',
+    season: '1985-86',
+    title: "Bill Walton to Boston for Cedric Maxwell",
+    significance: 'Blockbuster',
+    teamsInvolved: ["BOS", "LAC"],
+    legs: [
+      leg('BOS', ["Bill Walton"]),
+      leg('LAC', ["Cedric Maxwell"], ["1986 1st Rd Pick (BOS)"]),
+    ],
+    historicalImpact:
+      "Walton won Sixth Man of the Year on the 1986 champion Celtics, one of the best teams ever; Maxwell, the 1981 Finals MVP, went to the Clippers.",
+    nba2kExecutionNote: "Execute on Sep 6, 1985.",
+  },
+  {
+    id: 'm-1985-sichting-celtics',
+    date: '1985-10-03',
+    displayDate: 'Oct 3, 1985',
+    season: '1985-86',
+    title: "Jerry Sichting to Boston",
+    significance: 'Notable',
+    teamsInvolved: ["BOS", "IND"],
+    legs: [
+      leg('BOS', ["Jerry Sichting"]),
+      leg('IND', [], ["1989 2nd Rd Pick (BOS)", "1990 2nd Rd Pick (BOS)"]),
+    ],
+    historicalImpact:
+      "A sharpshooting backup guard for the 1986 champions.",
+    nba2kExecutionNote: "Execute on Oct 3, 1985.",
+  },
+  {
+    id: 'm-1985-richardson-pacers',
+    date: '1985-10-23',
+    displayDate: 'Oct 23, 1985',
+    season: '1985-86',
+    title: "Clint Richardson to Indiana",
+    significance: 'Notable',
+    teamsInvolved: ["IND", "PHI"],
+    legs: [
+      leg('IND', ["Clint Richardson"]),
+      leg('PHI', [], ["1989 2nd Rd Pick (IND)"]),
+    ],
+    historicalImpact:
+      "A preseason guard deal.",
+    nba2kExecutionNote: "Execute on Oct 23, 1985.",
+  },
+  {
+    id: 'm-1985-sundvold-spurs',
+    date: '1985-10-23',
+    displayDate: 'Oct 23, 1985',
+    season: '1985-86',
+    title: "Jon Sundvold to San Antonio",
+    significance: 'Notable',
+    teamsInvolved: ["SAS", "SEA"],
+    legs: [
+      leg('SAS', ["Jon Sundvold"]),
+      leg('SEA', [], ["1986 2nd Rd Pick (SAS)"]),
+    ],
+    historicalImpact:
+      "A shooter for the Spurs.",
+    nba2kExecutionNote: "Execute on Oct 23, 1985.",
+  },
+  {
+    id: 'm-1985-gervin-bulls',
+    date: '1985-10-24',
+    displayDate: 'Oct 24, 1985',
+    season: '1985-86',
+    title: "George Gervin to Chicago",
+    significance: 'Major',
+    teamsInvolved: ["CHI", "SAS"],
+    legs: [
+      leg('CHI', ["George Gervin"]),
+      leg('SAS', ["Dave Greenwood"]),
+    ],
+    historicalImpact:
+      "The Iceman played his final NBA season next to Michael Jordan in Chicago.",
+    nba2kExecutionNote: "Execute on Oct 24, 1985.",
+  },
+  {
+    id: 'm-1985-donaldson-mavericks',
+    date: '1985-11-25',
+    displayDate: 'Nov 25, 1985',
+    season: '1985-86',
+    title: "James Donaldson to Dallas",
+    significance: 'Notable',
+    teamsInvolved: ["DAL", "LAC"],
+    legs: [
+      leg('DAL', ["James Donaldson"]),
+      leg('LAC', ["Kurt Nimphius"]),
+    ],
+    historicalImpact:
+      "Dallas found its starting center for the late-80s Mavericks.",
+    nba2kExecutionNote: "Execute on Nov 25, 1985.",
+  },
+  {
+    id: 'm-1985-ron-anderson-pacers',
+    date: '1985-12-10',
+    displayDate: 'Dec 10, 1985',
+    season: '1985-86',
+    title: "Ron Anderson to Indiana",
+    significance: 'Notable',
+    teamsInvolved: ["IND", "CLE"],
+    legs: [
+      leg('IND', ["Ron Anderson"]),
+      leg('CLE', [], ["1987 4th Rd Pick (IND)"]),
+    ],
+    historicalImpact:
+      "A scoring forward for Indiana.",
+    nba2kExecutionNote: "Execute on Dec 10, 1985.",
+  },
+  {
+    id: 'm-1986-leon-wood-bullets',
+    date: '1986-01-10',
+    displayDate: 'Jan 10, 1986',
+    season: '1985-86',
+    title: "Leon Wood to Washington",
+    significance: 'Notable',
+    teamsInvolved: ["WAS", "PHI"],
+    legs: [
+      leg('WAS', ["Leon Wood"]),
+      leg('PHI', ["Kenny Green"]),
+    ],
+    historicalImpact:
+      "A swap of young players.",
+    nba2kExecutionNote: "Execute on Jan 10, 1986.",
+  },
+  {
+    id: 'm-1986-valentine-clippers',
+    date: '1986-01-14',
+    displayDate: 'Jan 14, 1986',
+    season: '1985-86',
+    title: "Darnell Valentine to the Clippers",
+    significance: 'Notable',
+    teamsInvolved: ["LAC", "POR"],
+    legs: [
+      leg('LAC', ["Darnell Valentine"], ["1988 2nd Rd Pick (POR)"]),
+      leg('POR', [], ["1986 1st Rd Pick (LAC) → Arvydas Sabonis", "1988 2nd Rd Pick (LAC)"]),
+    ],
+    historicalImpact:
+      "Portland got the pick it used on Arvydas Sabonis.",
+    nba2kExecutionNote: "Execute on Jan 14, 1986.",
+  },
+  {
+    id: 'm-1986-eddie-johnson-cavaliers',
+    date: '1986-02-10',
+    displayDate: 'Feb 10, 1986',
+    season: '1985-86',
+    title: "Eddie Johnson to Cleveland for Johnny Davis",
+    significance: 'Notable',
+    teamsInvolved: ["CLE", "ATL"],
+    legs: [
+      leg('CLE', ["eddie-johnson-guard"]),
+      leg('ATL', ["Johnny Davis"]),
+    ],
+    historicalImpact:
+      "A swap of veteran point guards (this is the Hawks guard, not the Kings forward).",
+    nba2kExecutionNote: "Execute on Feb 10, 1986.",
+  },
+  {
+    id: 'm-1986-cook-iavaroni-jazz',
+    date: '1986-02-15',
+    displayDate: 'Feb 15, 1986',
+    season: '1985-86',
+    title: "Jeff Cook and Marc Iavaroni to Utah",
+    significance: 'Notable',
+    teamsInvolved: ["UTA", "SAS"],
+    legs: [
+      leg('UTA', ["Jeff Cook", "Marc Iavaroni"]),
+      leg('SAS', ["Jeff Wilkins"]),
+    ],
+    historicalImpact:
+      "Frontcourt depth for Utah’s playoff run.",
+    nba2kExecutionNote: "Execute on Feb 15, 1986.",
+  },
+  // ===== 1986–87 SEASON =====
+  {
+    id: 'm-1986-moses-bullets',
+    date: '1986-06-16',
+    displayDate: 'Jun 16, 1986',
+    season: '1986-87',
+    title: "Moses Malone to Washington for Jeff Ruland",
+    significance: 'Blockbuster',
+    teamsInvolved: ["WAS", "PHI"],
+    legs: [
+      leg('WAS', ["Moses Malone", "Terry Catledge"], ["1986 1st Rd Pick (PHI)", "1988 1st Rd Pick (PHI)"]),
+      leg('PHI', ["Jeff Ruland", "Cliff Robinson"]),
+    ],
+    historicalImpact:
+      "Philadelphia broke up its 1983 champions on the same day it traded the #1 pick; Ruland’s knees gave out and Moses kept scoring in Washington.",
+    nba2kExecutionNote: "Execute on Jun 16, 1986 (before the Draft).",
+  },
+  {
+    id: 'm-1986-hinson-sixers',
+    date: '1986-06-16',
+    displayDate: 'Jun 16, 1986',
+    season: '1986-87',
+    title: "#1 pick to Cleveland for Roy Hinson",
+    significance: 'Blockbuster',
+    teamsInvolved: ["PHI", "CLE"],
+    legs: [
+      leg('PHI', ["Roy Hinson"]),
+      leg('CLE', [], ["1986 1st Rd Pick #1 (PHI) → Brad Daugherty"]),
+    ],
+    historicalImpact:
+      "One of the most lopsided deals of the decade: Cleveland drafted Brad Daugherty with the pick.",
+    nba2kExecutionNote: "Execute on Jun 16, 1986. Daugherty is listed with Cleveland.",
+  },
+  {
+    id: 'm-1986-colter-bulls',
+    date: '1986-06-17',
+    displayDate: 'Jun 17, 1986',
+    season: '1986-87',
+    title: "Steve Colter to Chicago",
+    significance: 'Notable',
+    teamsInvolved: ["CHI", "POR"],
+    legs: [
+      leg('CHI', ["Steve Colter"]),
+      leg('POR', [], ["Larry Krystkowiak (draft rights)", "1987 2nd Rd Pick (CHI)", "1992 2nd Rd Pick (CHI)"]),
+    ],
+    historicalImpact:
+      "A point guard for Jordan’s Bulls.",
+    nba2kExecutionNote: "Execute on 1986 Draft day.",
+  },
+  {
+    id: 'm-1986-mcgee-hawks',
+    date: '1986-06-17',
+    displayDate: 'Jun 17, 1986',
+    season: '1986-87',
+    title: "Mike McGee to Atlanta",
+    significance: 'Notable',
+    teamsInvolved: ["ATL", "LAL"],
+    legs: [
+      leg('ATL', ["Mike McGee"], ["Ken Barlow (draft rights)"]),
+      leg('LAL', [], ["Billy Thompson (draft rights)", "Ron Kellogg (draft rights)"]),
+    ],
+    historicalImpact:
+      "The Lakers turned a bench scorer into two first-round rookies.",
+    nba2kExecutionNote: "Execute on 1986 Draft day. Billy Thompson is listed with the Lakers.",
+  },
+  {
+    id: 'm-1986-price-cavaliers',
+    date: '1986-06-17',
+    displayDate: 'Jun 17, 1986',
+    season: '1986-87',
+    title: "Mark Price to Cleveland",
+    significance: 'Major',
+    teamsInvolved: ["CLE", "DAL"],
+    legs: [
+      leg('CLE', [], ["Mark Price (1986 #25 pick, draft rights)"]),
+      leg('DAL', [], ["1989 2nd Rd Pick (CLE)"]),
+    ],
+    historicalImpact:
+      "Cleveland bought the rights to a future four-time All-Star point guard for a second-round pick.",
+    nba2kExecutionNote: "Execute on 1986 Draft day. Price is listed with Cleveland.",
+  },
+  {
+    id: 'm-1986-mychal-thompson-spurs',
+    date: '1986-06-19',
+    displayDate: 'Jun 19, 1986',
+    season: '1986-87',
+    title: "Mychal Thompson to San Antonio",
+    significance: 'Notable',
+    teamsInvolved: ["SAS", "POR"],
+    legs: [
+      leg('SAS', ["Mychal Thompson"], ["Larry Krystkowiak (draft rights)"]),
+      leg('POR', ["Steve Johnson"]),
+    ],
+    historicalImpact:
+      "Portland’s longtime big man moved to the Spurs for Steve Johnson.",
+    nba2kExecutionNote: "Execute on Jun 19, 1986.",
+  },
+  {
+    id: 'm-1986-sikma-bucks',
+    date: '1986-07-01',
+    displayDate: 'Jul 1, 1986',
+    season: '1986-87',
+    title: "Jack Sikma to Milwaukee",
+    significance: 'Major',
+    teamsInvolved: ["MIL", "SEA"],
+    legs: [
+      leg('MIL', ["Jack Sikma"], ["1987 2nd Rd Pick (SEA)", "1989 2nd Rd Pick (SEA)"]),
+      leg('SEA', ["Alton Lister"], ["1987 1st Rd Pick (MIL)", "1989 1st Rd Pick (MIL)"]),
+    ],
+    historicalImpact:
+      "The seven-time All-Star center left Seattle after nine seasons to anchor the Bucks.",
+    nba2kExecutionNote: "Execute on Jul 1, 1986.",
+  },
+  {
+    id: 'm-1986-ellis-sonics',
+    date: '1986-07-23',
+    displayDate: 'Jul 23, 1986',
+    season: '1986-87',
+    title: "Dale Ellis to Seattle",
+    significance: 'Major',
+    teamsInvolved: ["SEA", "DAL"],
+    legs: [
+      leg('SEA', ["Dale Ellis"]),
+      leg('DAL', ["Al Wood"]),
+    ],
+    historicalImpact:
+      "Ellis went from Dallas’s bench to 24 points a game and Most Improved Player in Seattle.",
+    nba2kExecutionNote: "Execute on Jul 23, 1986.",
+  },
+  {
+    id: 'm-1986-darwin-cook-bullets',
+    date: '1986-08-08',
+    displayDate: 'Aug 8, 1986',
+    season: '1986-87',
+    title: "Darwin Cook to Washington",
+    significance: 'Notable',
+    teamsInvolved: ["WAS", "NJN"],
+    legs: [
+      leg('WAS', ["Darwin Cook"], ["Cash"]),
+      leg('NJN', [], ["Cash"]),
+    ],
+    historicalImpact:
+      "New Jersey sold its veteran guard.",
+    nba2kExecutionNote: "Execute on Aug 8, 1986.",
+  },
+  {
+    id: 'm-1986-woodson-clippers',
+    date: '1986-08-19',
+    displayDate: 'Aug 19, 1986',
+    season: '1986-87',
+    title: "Derek Smith to Sacramento, Larry Drew and Mike Woodson to the Clippers",
+    significance: 'Major',
+    teamsInvolved: ["LAC", "SAC"],
+    legs: [
+      leg('LAC', ["Larry Drew", "Mike Woodson"], ["1988 1st Rd Pick (SAC)", "1989 2nd Rd Pick (SAC)"]),
+      leg('SAC', ["Derek Smith", "Junior Bridgeman", "Franklin Edwards"]),
+    ],
+    historicalImpact:
+      "The Clippers swapped their scorer Derek Smith for two starting guards.",
+    nba2kExecutionNote: "Execute on Aug 19, 1986.",
+  },
+  {
+    id: 'm-1986-sidney-green-pistons',
+    date: '1986-08-21',
+    displayDate: 'Aug 21, 1986',
+    season: '1986-87',
+    title: "Sidney Green to Detroit",
+    significance: 'Notable',
+    teamsInvolved: ["DET", "CHI"],
+    legs: [
+      leg('DET', ["Sidney Green"]),
+      leg('CHI', ["Earl Cureton"], ["1987 2nd Rd Pick (DET)"]),
+    ],
+    historicalImpact:
+      "A swap of power forwards.",
+    nba2kExecutionNote: "Execute on Aug 21, 1986.",
+  },
+  {
+    id: 'm-1986-dantley-pistons',
+    date: '1986-08-21',
+    displayDate: 'Aug 21, 1986',
+    season: '1986-87',
+    title: "Adrian Dantley to Detroit for Kelly Tripucka",
+    significance: 'Blockbuster',
+    teamsInvolved: ["DET", "UTA"],
+    legs: [
+      leg('DET', ["Adrian Dantley"], ["1987 2nd Rd Pick (UTA)", "1990 2nd Rd Pick (UTA)"]),
+      leg('UTA', ["Kelly Tripucka", "Kent Benson"]),
+    ],
+    historicalImpact:
+      "The two-time scoring champion joined the Bad Boys; Utah handed its offense to Karl Malone.",
+    nba2kExecutionNote: "Execute on Aug 21, 1986.",
+  },
+  {
+    id: 'm-1986-jay-vincent-bullets',
+    date: '1986-09-03',
+    displayDate: 'Sep 3, 1986',
+    season: '1986-87',
+    title: "Jay Vincent to Washington",
+    significance: 'Notable',
+    teamsInvolved: ["WAS", "DAL"],
+    legs: [
+      leg('WAS', ["Jay Vincent"]),
+      leg('DAL', [], ["1990 1st Rd Pick (WAS)"]),
+    ],
+    historicalImpact:
+      "A scoring forward for Washington.",
+    nba2kExecutionNote: "Execute on Sep 3, 1986.",
+  },
+  {
+    id: 'm-1986-macy-pacers',
+    date: '1986-09-18',
+    displayDate: 'Sep 18, 1986',
+    season: '1986-87',
+    title: "Kyle Macy to Indiana",
+    significance: 'Notable',
+    teamsInvolved: ["IND", "CHI"],
+    legs: [
+      leg('IND', ["Kyle Macy"]),
+      leg('CHI', [], ["1988 2nd Rd Pick (IND)", "1992 2nd Rd Pick (IND)"]),
+    ],
+    historicalImpact:
+      "A veteran point guard for Indiana.",
+    nba2kExecutionNote: "Execute on Sep 18, 1986.",
+  },
+  {
+    id: 'm-1986-fred-roberts-celtics',
+    date: '1986-09-25',
+    displayDate: 'Sep 25, 1986',
+    season: '1986-87',
+    title: "Fred Roberts to Boston",
+    significance: 'Notable',
+    teamsInvolved: ["BOS", "UTA"],
+    legs: [
+      leg('BOS', ["Fred Roberts"]),
+      leg('UTA', [], ["1987 3rd Rd Pick (BOS)"]),
+    ],
+    historicalImpact:
+      "Bench depth for the champions.",
+    nba2kExecutionNote: "Execute on Sep 25, 1986.",
+  },
+  {
+    id: 'm-1986-mccormick-sixers',
+    date: '1986-09-29',
+    displayDate: 'Sep 29, 1986',
+    season: '1986-87',
+    title: "Tim McCormick and Danny Vranes to Philadelphia",
+    significance: 'Notable',
+    teamsInvolved: ["PHI", "SEA"],
+    legs: [
+      leg('PHI', ["Tim McCormick", "Danny Vranes"]),
+      leg('SEA', ["Clemon Johnson"], ["1989 1st Rd Pick (PHI)"]),
+    ],
+    historicalImpact:
+      "Philadelphia rebuilt its frontcourt after the Moses trade.",
+    nba2kExecutionNote: "Execute on Sep 29, 1986.",
+  },
+  {
+    id: 'm-1986-john-long-sonics',
+    date: '1986-09-30',
+    displayDate: 'Sep 30, 1986',
+    season: '1986-87',
+    title: "John Long to Seattle",
+    significance: 'Notable',
+    teamsInvolved: ["SEA", "DET"],
+    legs: [
+      leg('SEA', ["John Long"]),
+      leg('DET', [], ["1987 2nd Rd Pick (SEA)", "1991 2nd Rd Pick (SEA)"]),
+    ],
+    historicalImpact:
+      "Detroit moved its veteran guard; Seattle flipped him two days later.",
+    nba2kExecutionNote: "Execute on Sep 30, 1986.",
+  },
+  {
+    id: 'm-1986-john-long-pacers',
+    date: '1986-10-02',
+    displayDate: 'Oct 2, 1986',
+    season: '1986-87',
+    title: "John Long to Indiana",
+    significance: 'Notable',
+    teamsInvolved: ["IND", "SEA"],
+    legs: [
+      leg('IND', ["John Long"], ["1993 2nd Rd Pick (SEA)"]),
+      leg('SEA', ["Russ Schoene", "Terence Stansbury"]),
+    ],
+    historicalImpact:
+      "Seattle flipped Long to Indiana for two young players.",
+    nba2kExecutionNote: "Execute on Oct 2, 1986.",
+  },
+  {
+    id: 'm-1986-darrell-walker-nuggets',
+    date: '1986-10-02',
+    displayDate: 'Oct 2, 1986',
+    season: '1986-87',
+    title: "Darrell Walker to Denver",
+    significance: 'Notable',
+    teamsInvolved: ["DEN", "NYK"],
+    legs: [
+      leg('DEN', ["Darrell Walker"]),
+      leg('NYK', [], ["1987 1st Rd Pick (DEN)"]),
+    ],
+    historicalImpact:
+      "New York sold its young guard for a first-round pick.",
+    nba2kExecutionNote: "Execute on Oct 2, 1986.",
+  },
+  {
+    id: 'm-1986-waiters-bulls',
+    date: '1986-10-23',
+    displayDate: 'Oct 23, 1986',
+    season: '1986-87',
+    title: "Granville Waiters to Chicago",
+    significance: 'Notable',
+    teamsInvolved: ["CHI", "HOU"],
+    legs: [
+      leg('CHI', ["Granville Waiters"]),
+      leg('HOU', [], ["1989 2nd Rd Pick (CHI)"]),
+    ],
+    historicalImpact:
+      "A backup center for Chicago.",
+    nba2kExecutionNote: "Execute on Oct 23, 1986.",
+  },
+  {
+    id: 'm-1986-pete-williams-nuggets',
+    date: '1986-10-24',
+    displayDate: 'Oct 24, 1986',
+    season: '1986-87',
+    title: "Pete Williams to Denver",
+    significance: 'Notable',
+    teamsInvolved: ["DEN", "MIL"],
+    legs: [
+      leg('DEN', ["Pete Williams"]),
+      leg('MIL', [], ["1987 7th Rd Pick (DEN)"]),
+    ],
+    historicalImpact:
+      "A preseason depth deal.",
+    nba2kExecutionNote: "Execute on Oct 24, 1986.",
+  },
+  {
+    id: 'm-1986-oldham-knicks',
+    date: '1986-10-30',
+    displayDate: 'Oct 30, 1986',
+    season: '1986-87',
+    title: "Jawann Oldham to New York",
+    significance: 'Notable',
+    teamsInvolved: ["NYK", "CHI"],
+    legs: [
+      leg('NYK', ["Jawann Oldham"]),
+      leg('CHI', [], ["1987 1st Rd Pick (NYK)", "1988 2nd Rd Pick (NYK)"]),
+    ],
+    historicalImpact:
+      "The pick Chicago got became part of the 1987 deal for Scottie Pippen’s draft spot.",
+    nba2kExecutionNote: "Execute on Oct 30, 1986.",
+  },
+  {
+    id: 'm-1986-okoren-bullets',
+    date: '1986-10-30',
+    displayDate: 'Oct 30, 1986',
+    season: '1986-87',
+    title: "Mike O’Koren to Washington for Leon Wood",
+    significance: 'Notable',
+    teamsInvolved: ["WAS", "NJN"],
+    legs: [
+      leg('WAS', ["Mike O'Koren"]),
+      leg('NJN', ["Leon Wood"]),
+    ],
+    historicalImpact:
+      "A swap of reserves.",
+    nba2kExecutionNote: "Execute on Oct 30, 1986.",
+  },
+  {
+    id: 'm-1986-engler-blazers',
+    date: '1986-11-11',
+    displayDate: 'Nov 11, 1986',
+    season: '1986-87',
+    title: "Chris Engler to Portland",
+    significance: 'Notable',
+    teamsInvolved: ["POR", "MIL"],
+    legs: [
+      leg('POR', ["Chris Engler"]),
+      leg('MIL', [], ["1987 2nd Rd Pick (POR)"]),
+    ],
+    historicalImpact:
+      "A backup center deal.",
+    nba2kExecutionNote: "Execute on Nov 11, 1986.",
+  },
+  {
+    id: 'm-1986-gerald-henderson-knicks',
+    date: '1986-11-12',
+    displayDate: 'Nov 12, 1986',
+    season: '1986-87',
+    title: "Gerald Henderson to New York",
+    significance: 'Notable',
+    teamsInvolved: ["NYK", "SEA"],
+    legs: [
+      leg('NYK', ["Gerald Henderson"]),
+      leg('SEA', [], ["1987 1st Rd Pick (NYK)", "1990 2nd Rd Pick (NYK)"]),
+    ],
+    historicalImpact:
+      "A starting point guard for the Knicks.",
+    nba2kExecutionNote: "Execute on Nov 12, 1986.",
+  },
+  {
+    id: 'm-1986-minniefield-rockets',
+    date: '1986-12-09',
+    displayDate: 'Dec 9, 1986',
+    season: '1986-87',
+    title: "Dirk Minniefield to Houston",
+    significance: 'Notable',
+    teamsInvolved: ["HOU", "CLE"],
+    legs: [
+      leg('HOU', ["Dirk Minniefield"]),
+      leg('CLE', [], ["1989 3rd Rd Pick (HOU)"]),
+    ],
+    historicalImpact:
+      "Point guard help for the defending West champions.",
+    nba2kExecutionNote: "Execute on Dec 9, 1986.",
+  },
+  {
+    id: 'm-1986-berry-spurs',
+    date: '1986-12-18',
+    displayDate: 'Dec 18, 1986',
+    season: '1986-87',
+    title: "Walter Berry to San Antonio for Kevin Duckworth",
+    significance: 'Notable',
+    teamsInvolved: ["SAS", "POR"],
+    legs: [
+      leg('SAS', ["Walter Berry"]),
+      leg('POR', ["Kevin Duckworth"]),
+    ],
+    historicalImpact:
+      "Duckworth became a two-time All-Star center in Portland.",
+    nba2kExecutionNote: "Execute on Dec 18, 1986.",
+  },
+  {
+    id: 'm-1986-threatt-bulls',
+    date: '1986-12-31',
+    displayDate: 'Dec 31, 1986',
+    season: '1986-87',
+    title: "Sedale Threatt to Chicago",
+    significance: 'Notable',
+    teamsInvolved: ["CHI", "PHI"],
+    legs: [
+      leg('CHI', ["Sedale Threatt"]),
+      leg('PHI', ["Steve Colter"], ["1989 2nd Rd Pick (CHI)"]),
+    ],
+    historicalImpact:
+      "A backup guard for Jordan’s 37-point-a-game season.",
+    nba2kExecutionNote: "Execute on Dec 31, 1986.",
+  },
+  {
+    id: 'm-1987-maxwell-rockets',
+    date: '1987-01-16',
+    displayDate: 'Jan 16, 1987',
+    season: '1986-87',
+    title: "Cedric Maxwell to Houston",
+    significance: 'Notable',
+    teamsInvolved: ["HOU", "LAC"],
+    legs: [
+      leg('HOU', ["Cedric Maxwell"]),
+      leg('LAC', [], ["1987 1st Rd Pick (HOU)", "1989 2nd Rd Pick (HOU)"]),
+    ],
+    historicalImpact:
+      "Houston added a veteran forward after its drug suspensions.",
+    nba2kExecutionNote: "Execute on Jan 16, 1987.",
+  },
+  {
+    id: 'm-1987-nimphius-pistons',
+    date: '1987-01-29',
+    displayDate: 'Jan 29, 1987',
+    season: '1986-87',
+    title: "Kurt Nimphius to Detroit",
+    significance: 'Notable',
+    teamsInvolved: ["DET", "LAC"],
+    legs: [
+      leg('DET', ["Kurt Nimphius"]),
+      leg('LAC', [], ["1987 1st Rd Pick (DET)", "1987 2nd Rd Pick (DET)"]),
+    ],
+    historicalImpact:
+      "Frontcourt depth for the rising Pistons.",
+    nba2kExecutionNote: "Execute on Jan 29, 1987.",
+  },
+  {
+    id: 'm-1987-cureton-clippers',
+    date: '1987-02-11',
+    displayDate: 'Feb 11, 1987',
+    season: '1986-87',
+    title: "Earl Cureton to the Clippers",
+    significance: 'Notable',
+    teamsInvolved: ["LAC", "CHI"],
+    legs: [
+      leg('LAC', ["Earl Cureton"]),
+      leg('CHI', [], ["1989 2nd Rd Pick (LAC)"]),
+    ],
+    historicalImpact:
+      "A backup big man for the Clippers.",
+    nba2kExecutionNote: "Execute on Feb 11, 1987.",
+  },
+  {
+    id: 'm-1987-mychal-thompson-lakers',
+    date: '1987-02-13',
+    displayDate: 'Feb 13, 1987',
+    season: '1986-87',
+    title: "Mychal Thompson to the Lakers",
+    significance: 'Major',
+    teamsInvolved: ["LAL", "SAS"],
+    legs: [
+      leg('LAL', ["Mychal Thompson"]),
+      leg('SAS', ["Frank Brickowski", "Pétur Guðmundsson"], ["1987 1st Rd Pick (LAL)", "1990 2nd Rd Pick (LAL)"]),
+    ],
+    historicalImpact:
+      "The Lakers landed the backup big man who helped them beat Boston for the 1987 title.",
+    nba2kExecutionNote: "Execute on Feb 13, 1987.",
+  },
+  {
+    id: 'm-1987-poquette-bulls',
+    date: '1987-02-15',
+    displayDate: 'Feb 15, 1987',
+    season: '1986-87',
+    title: "Ben Poquette to Chicago",
+    significance: 'Notable',
+    teamsInvolved: ["CHI", "CLE"],
+    legs: [
+      leg('CHI', ["Ben Poquette"]),
+      leg('CLE', [], ["1989 2nd Rd Pick (CHI)"]),
+    ],
+    historicalImpact:
+      "A backup forward for Chicago.",
+    nba2kExecutionNote: "Execute on Feb 15, 1987.",
   },
 ];
