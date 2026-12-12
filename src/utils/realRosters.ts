@@ -61,7 +61,7 @@ export const normalizeName = (name: string) =>
     .replace(/[^a-z0-9]/g, '');
 
 /** Basketball-Reference names that differ from the names used in the app. */
-const ALIASES: Record<string, string> = {
+export const ALIASES: Record<string, string> = {
   mettaworldpeace: 'ronartest',
   armengilliam: 'armongilliam',
 };

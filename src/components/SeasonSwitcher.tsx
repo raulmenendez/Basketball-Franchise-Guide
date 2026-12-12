@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from '../data/era';
 import { ERA_DATASETS, EraId, isSeasonReady } from '../data/eras';
+import { isMoveShown } from '../data/keyMoves';
 import { useEraSwitch } from '../eraContext';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -13,10 +14,10 @@ interface SeasonNavProps {
 }
 
 
-function seasonProgress(state: LeagueLedgerState, season: SeasonId) {
-  const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season);
-  const rets = HISTORICAL_RETIREMENTS.filter((r) => r.season === season);
-  const signings = HISTORICAL_SIGNINGS.filter((sg) => sg.season === season);
+function seasonProgress(state: LeagueLedgerState, season: SeasonId, showAll: boolean) {
+  const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season && isMoveShown(tr.id, showAll));
+  const rets = HISTORICAL_RETIREMENTS.filter((r) => r.season === season && isMoveShown(r.id, showAll));
+  const signings = HISTORICAL_SIGNINGS.filter((sg) => sg.season === season && isMoveShown(sg.id, showAll));
   const tradesDecided = trades.filter((tr) => state.decisions[tr.id]).length;
   const retsDecided = rets.filter((r) => state.retirementDecisions?.[r.id]).length;
   const signingsDecided = signings.filter((sg) => state.signingDecisions?.[sg.id]).length;
@@ -100,7 +101,7 @@ function SeasonPickerPanel({
   onSelectSeason: (s: SeasonId) => void;
   onClose: () => void;
 }) {
-  const { t, seasonShort, seasonLabel } = usePrefs();
+  const { t, seasonShort, seasonLabel, showAllMoves } = usePrefs();
   const { openHome } = useEraSwitch();
   const panelRef = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
@@ -132,11 +133,14 @@ function SeasonPickerPanel({
     };
   }, [onClose]);
 
-  const executed = HISTORICAL_TRADES.filter((tr) => state.decisions[tr.id] === 'executed').length;
-  const skipped = HISTORICAL_TRADES.filter((tr) => state.decisions[tr.id] === 'skipped').length;
-  const pending = HISTORICAL_TRADES.length - executed - skipped;
-  const retired = HISTORICAL_RETIREMENTS.filter((r) => state.retirementDecisions?.[r.id] === 'executed').length;
-  const signed = HISTORICAL_SIGNINGS.filter((sg) => state.signingDecisions?.[sg.id] === 'executed').length;
+  const allTrades = HISTORICAL_TRADES.filter((tr) => isMoveShown(tr.id, showAllMoves));
+  const allRets = HISTORICAL_RETIREMENTS.filter((r) => isMoveShown(r.id, showAllMoves));
+  const allSignings = HISTORICAL_SIGNINGS.filter((sg) => isMoveShown(sg.id, showAllMoves));
+  const executed = allTrades.filter((tr) => state.decisions[tr.id] === 'executed').length;
+  const skipped = allTrades.filter((tr) => state.decisions[tr.id] === 'skipped').length;
+  const pending = allTrades.length - executed - skipped;
+  const retired = allRets.filter((r) => state.retirementDecisions?.[r.id] === 'executed').length;
+  const signed = allSignings.filter((sg) => state.signingDecisions?.[sg.id] === 'executed').length;
   const manualRetired = Object.keys(state.manualRetirements ?? {}).length;
 
 
@@ -203,7 +207,7 @@ function SeasonPickerPanel({
           {SEASONS.map((s) => {
             const active = s.id === state.activeSeason;
             const ready = isSeasonReady(ERA, s.id);
-            const sp = seasonProgress(state, s.id);
+            const sp = seasonProgress(state, s.id, showAllMoves);
             const complete = ready && sp.total > 0 && sp.done === sp.total;
             return (
               <button
@@ -247,8 +251,8 @@ function SeasonPickerPanel({
             {kpi(executed, t('Executed'), 'text-emerald-700')}
             {kpi(pending, t('Pending'), 'text-amber-700')}
             {kpi(skipped, t('Skipped'), 'text-slate-600')}
-            {kpi(`${retired}/${HISTORICAL_RETIREMENTS.length}`, t('Retirements'))}
-            {HISTORICAL_SIGNINGS.length > 0 && kpi(`${signed}/${HISTORICAL_SIGNINGS.length}`, t('Signings'))}
+            {kpi(`${retired}/${allRets.length}`, t('Retirements'))}
+            {allSignings.length > 0 && kpi(`${signed}/${allSignings.length}`, t('Signings'))}
             {state.customTrades.length > 0 && kpi(state.customTrades.length, t('Custom manual trades'))}
             {manualRetired > 0 && kpi(manualRetired, t('Manual retirements'))}
           </div>
@@ -268,12 +272,12 @@ export function SeasonStrip({
   onOpenHistory,
   historyOpen = false,
 }: SeasonNavProps & { onOpenHistory: () => void; historyOpen?: boolean }) {
-  const { t, seasonLabel } = usePrefs();
+  const { t, seasonLabel, showAllMoves } = usePrefs();
   const idx = SEASONS.findIndex((s) => s.id === state.activeSeason);
   const prev = idx > 0 ? SEASONS[idx - 1] : null;
   const next = idx < SEASONS.length - 1 ? SEASONS[idx + 1] : null;
   const ready = isSeasonReady(ERA, state.activeSeason);
-  const p = seasonProgress(state, state.activeSeason);
+  const p = seasonProgress(state, state.activeSeason, showAllMoves);
 
   const arrow =
     'inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-900 hover:bg-slate-200 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors shrink-0';

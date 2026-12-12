@@ -647,4 +647,10 @@ export const ES: Record<string, string> = {
   "Two-Letter Franchises:": "Franquicias que se mudan:",
   "The Clippers start in San Diego and the Kings in Kansas City: in the app they keep the LAC and SAC ids, and the crest shows SDC and KC until they move.": "Los Clippers empiezan en San Diego y los Kings en Kansas City: en la app conservan los códigos LAC y SAC, y el escudo muestra SDC y KC hasta que se mudan.",
   "Lets you decide when (or whether) the Clippers move to Los Angeles in 1984 and the Kings to Sacramento in 1985, and keeps classic franchises from moving.": "Te deja decidir cuándo (o si) los Clippers se mudan a Los Ángeles en 1984 y los Kings a Sacramento en 1985, y evita que se muden las franquicias clásicas.",
+  "All moves, bench included": "Todos, también los de banquillo",
+  "Key moves only": "Solo movimientos clave",
+  "starters and rotation": "titulares y rotación",
+  "1 bench move hidden": "1 de banquillo oculto",
+  "{n} bench moves hidden": "{n} de banquillo ocultos",
+  "See all moves": "Ver todos",
 };

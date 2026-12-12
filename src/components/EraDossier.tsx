@@ -1,3 +1,4 @@
+import { isMoveShown } from '../data/keyMoves';
 import { Check, Copy, Printer, X } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -56,7 +57,7 @@ function SettingsTable({ rows, head }: { rows: (SettingRow & { whyVars?: Record<
 
 /** The whole Era Setup guide as one linear document, with every season's sliders expanded. */
 export function DossierDocument() {
-  const { t, seasonLabel, eraNote, tradeTitle } = usePrefs();
+  const { t, seasonLabel, eraNote, tradeTitle, showAllMoves } = usePrefs();
   const g = ERA.guide;
   const range = { range: ERA.range };
   const settingHead = [t('MyNBA Setting'), t('Recommended Value'), t('Why It Keeps Total Control')];
@@ -182,7 +183,7 @@ export function DossierDocument() {
       <H2 num="04">{t('Season-by-Season Trade & Retirement Roadmap')}</H2>
       <div className="space-y-3 text-xs">
         {SEASONS.map((season) => {
-          const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season.id);
+          const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season.id && isMoveShown(tr.id, showAllMoves));
           const blockbusters = trades.filter((tr) => tr.significance === 'Blockbuster');
           const keyRet = HISTORICAL_RETIREMENTS.filter(
             (r) => r.season === season.id && (r.tier === 'Legend' || r.tier === 'All-Star')

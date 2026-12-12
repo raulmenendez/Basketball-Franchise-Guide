@@ -766,7 +766,6 @@ export const JORDAN_EXTRA_PLAYERS: Player[] = [
   ]),
   ...team('DEN', '1997-98', [
     ["danny-fortson", "Danny Fortson", 'PF', "1997 #10 Pick (MIL, traded to DEN)"],
-    ["kiwane-lemorris-garris", "Kiwane Lemorris Garris", 'SG'],
     ["bobby-jackson", "Bobby Jackson", 'PG', "1997 #23 Pick (SEA, traded to DEN)"],
     ["eric-washington", "Eric Washington", 'SG', "1997 #47 Pick (ORL, traded to DEN)"],
   ]),
@@ -777,6 +776,7 @@ export const JORDAN_EXTRA_PLAYERS: Player[] = [
   ...team('FA', '1997-98', [
     ["rick-brunson", "Rick Brunson", 'PG'],
     ["william-cunningham", "William Cunningham", 'C'],
+    ["kiwane-lemorris-garris", "Kiwane Garris", 'SG'],
     ["reggie-hanson", "Reggie Hanson", 'SF'],
     ["michael-mcdonald", "Michael McDonald", 'C'],
     ["brandon-williams", "Brandon Williams", 'SG'],
@@ -852,6 +852,222 @@ export const JORDAN_EXTRA_PLAYERS: Player[] = [
   ...team('WAS', '1997-98', [
     ["god-shammgod", "God Shammgod", 'PG', "1997 #46 Pick"],
   ]),
+  // ===== Arrive in 1998–99 =====
+  ...team('ATL', '1998-99', [
+    ["roshown-mcleod", "Roshown McLeod", 'SF', "1998 #20 Pick"],
+    ["jeff-sheppard", "Jeff Sheppard", 'SG'],
+    ["shammond-williams", "Shammond Williams", 'PG', "1998 #34 Pick (CHI, traded to ATL)"],
+  ]),
+  ...team('BOS', '1998-99', [
+    ["paul-pierce", "Paul Pierce", 'SF', "1998 #10 Pick"],
+  ]),
+  ...team('CHI', '1998-99', [
+    ["corey-benjamin", "Corey Benjamin", 'PG', "1998 #28 Pick"],
+    ["cory-carr", "Cory Carr", 'SG', "1998 #49 Pick (ATL, traded to CHI)"],
+    ["kornel-david", "Kornél Dávid", 'SF'],
+    ["charles-jones-03", "Charles Jones", 'SG'],
+  ]),
+  ...team('CLE', '1998-99', [
+    ["ryan-stack", "Ryan Stack", 'PF', "1998 #48 Pick"],
+  ]),
+  ...team('DAL', '1998-99', [
+    ["bruno-sundov", "Bruno Šundov", 'C', "1998 #35 Pick"],
+  ]),
+  ...team('DEN', '1998-99', [
+    ["keon-clark", "Keon Clark", 'C', "1998 #13 Pick (ORL, traded to DEN)"],
+    ["kelly-mccarty", "Kelly McCarty", 'SG'],
+    ["tyson-wheeler", "Tyson Wheeler", 'PG', "1998 #47 Pick (TOR, traded to DEN)"],
+  ]),
+  ...team('DET', '1998-99', [
+    ["mikki-moore", "Mikki Moore", 'C'],
+    ["korleone-young", "Korleone Young", 'SF', "1998 #40 Pick"],
+  ]),
+  ...team('FA', '1998-99', [
+    ["marlon-garnett", "Marlon Garnett", 'PG'],
+    ["damon-jones", "Damon Jones", 'PG'],
+    ["alvin-sims", "Alvin Sims", 'SG'],
+  ]),
+  ...team('HOU', '1998-99', [
+    ["bryce-drew", "Bryce Drew", 'PG', "1998 #16 Pick"],
+    ["cuttino-mobley", "Cuttino Mobley", 'PG', "1998 #41 Pick"],
+  ]),
+  ...team('IND', '1998-99', [
+    ["al-harrington", "Al Harrington", 'PF', "1998 #25 Pick"],
+  ]),
+  ...team('LAC', '1998-99', [
+    ["tyrone-nesby", "Tyrone Nesby", 'SF'],
+    ["michael-olowokandi", "Michael Olowokandi", 'C', "1998 #1 Pick"],
+    ["brian-skinner", "Brian Skinner", 'PF', "1998 #22 Pick"],
+  ]),
+  ...team('LAL', '1998-99', [
+    ["sam-jacobson", "Sam Jacobson", 'PG', "1998 #26 Pick"],
+    ["ruben-patterson", "Ruben Patterson", 'SF', "1998 #31 Pick"],
+  ]),
+  ...team('MIN', '1998-99', [
+    ["paul-grant", "Paul Grant", 'C'],
+    ["rasho-nesterovic", "Rasho Nesterović", 'C', "1998 #17 Pick"],
+    ["andrae-patterson", "Andrae Patterson", 'PF', "1998 #46 Pick"],
+    ["trevor-winter", "Trevor Winter", 'C'],
+  ]),
+  ...team('NJN', '1998-99', [
+    ["earl-boykins", "Earl Boykins", 'PG'],
+  ]),
+  ...team('ORL', '1998-99', [
+    ["michael-doleac", "Michael Doleac", 'C', "1998 #12 Pick"],
+    ["matt-harpring", "Matt Harpring", 'SF', "1998 #15 Pick"],
+    ["jonathan-kerner", "Jonathan Kerner", 'C'],
+    ["miles-simon", "Miles Simon", 'SG', "1998 #42 Pick"],
+  ]),
+  ...team('PHI', '1998-99', [
+    ["casey-shaw", "Casey Shaw", 'C', "1998 #37 Pick"],
+  ]),
+  ...team('PHX', '1998-99', [
+    ["toby-bailey", "Toby Bailey", 'SG', "1998 #45 Pick (LAL, traded to PHX)"],
+    ["gerald-brown", "Gerald Brown", 'SG'],
+  ]),
+  ...team('POR', '1998-99', [
+    ["bonzi-wells", "Bonzi Wells", 'SF', "1998 #11 Pick (DET, traded to POR)"],
+  ]),
+  ...team('SAC', '1998-99', [
+    ["peter-aluma", "Peter Aluma", 'C'],
+    ["jerome-james", "Jerome James", 'C', "1998 #36 Pick"],
+    ["peja-stojakovic", "Peja Stojaković", 'SF'],
+  ]),
+  ...team('SAS', '1998-99', [
+    ["gerard-king", "Gerard King", 'SF'],
+  ]),
+  ...team('SEA', '1998-99', [
+    ["rashard-lewis", "Rashard Lewis", 'SF', "1998 #32 Pick"],
+    ["jelani-mccoy", "Jelani McCoy", 'C', "1998 #33 Pick"],
+    ["vladimir-stepania", "Vladimir Stepania", 'C', "1998 #27 Pick"],
+  ]),
+  ...team('TOR', '1998-99', [
+    ["mark-baker", "Mark Baker", 'PG'],
+    ["sean-marks", "Sean Marks", 'PF', "1998 #44 Pick (NYK, traded to TOR)"],
+  ]),
+  ...team('VAN', '1998-99', [
+    ["j-r-henderson", "J.R. Henderson", 'SF', "1998 #56 Pick"],
+    ["felipe-lopez", "Felipe López", 'SG', "1998 #24 Pick (SAS, traded to VAN)"],
+    ["makhtar-n-diaye", "Makhtar N'Diaye", 'PF'],
+  ]),
+  ...team('WAS', '1998-99', [
+    ["randell-jackson", "Randell Jackson", 'PF'],
+    ["jahidi-white", "Jahidi White", 'PF', "1998 #43 Pick"],
+  ]),
+  // ===== Arrive in 1999–00 =====
+  ...team('ATL', '1999-00', [
+    ["cal-bowdler", "Cal Bowdler", 'SF', "1999 #17 Pick"],
+    ["dion-glover", "Dion Glover", 'SG', "1999 #20 Pick"],
+    ["jason-terry", "Jason Terry", 'PG', "1999 #10 Pick"],
+  ]),
+  ...team('BOS', '1999-00', [
+    ["adrian-griffin", "Adrian Griffin", 'SG'],
+    ["wayne-turner", "Wayne Turner", 'PG'],
+  ]),
+  ...team('CHA', '1999-00', [
+    ["baron-davis", "Baron Davis", 'PG', "1999 #3 Pick"],
+    ["derek-hood", "Derek Hood", 'PF'],
+    ["jason-miskiri", "Jason Miskiri", 'PG'],
+    ["eddie-robinson", "Eddie Robinson", 'SF'],
+  ]),
+  ...team('CHI', '1999-00', [
+    ["lari-ketner", "Lari Ketner", 'PF', "1999 #49 Pick"],
+    ["michael-ruffin", "Michael Ruffin", 'PF', "1999 #32 Pick"],
+    ["dedric-willoughby", "Dedric Willoughby", 'PG'],
+  ]),
+  ...team('CLE', '1999-00', [
+    ["a-j-bramlett", "A.J. Bramlett", 'C', "1999 #39 Pick"],
+    ["trajan-langdon", "Trajan Langdon", 'SG', "1999 #11 Pick"],
+  ]),
+  ...team('DAL', '1999-00', [
+    ["greg-buckner", "Greg Buckner", 'SG'],
+  ]),
+  ...team('DEN', '1999-00', [
+    ["ryan-bowen", "Ryan Bowen", 'SF'],
+    ["chris-herren", "Chris Herren", 'PG', "1999 #33 Pick"],
+    ["james-posey", "James Posey", 'SF', "1999 #18 Pick"],
+  ]),
+  ...team('DET', '1999-00', [
+    ["jermaine-jackson", "Jermaine Jackson", 'SG'],
+  ]),
+  ...team('FA', '1999-00', [
+    ["ira-bowman", "Ira Bowman", 'SG'],
+    ["rick-hughes", "Rick Hughes", 'PF'],
+    ["jamel-thomas", "Jamel Thomas", 'SF'],
+  ]),
+  ...team('GSW', '1999-00', [
+    ["vonteego-cummings", "Vonteego Cummings", 'PG', "1999 #26 Pick (IND, traded to GSW)"],
+    ["tim-young", "Tim Young", 'C', "1999 #56 Pick"],
+  ]),
+  ...team('HOU', '1999-00', [
+    ["kenny-thomas", "Kenny Thomas", 'PF', "1999 #22 Pick"],
+  ]),
+  ...team('IND', '1999-00', [
+    ["jonathan-bender", "Jonathan Bender", 'SF', "1999 #5 Pick (TOR, traded to IND)"],
+    ["jeff-foster", "Jeff Foster", 'C', "1999 #21 Pick (GSW, traded to IND)"],
+  ]),
+  ...team('LAC', '1999-00', [
+    ["lamar-odom", "Lamar Odom", 'SF', "1999 #4 Pick"],
+  ]),
+  ...team('LAL', '1999-00', [
+    ["john-celestand", "John Celestand", 'PG', "1999 #30 Pick"],
+    ["devean-george", "Devean George", 'SF', "1999 #23 Pick"],
+  ]),
+  ...team('MIA', '1999-00', [
+    ["rodney-buford", "Rodney Buford", 'SG', "1999 #53 Pick"],
+    ["anthony-carter", "Anthony Carter", 'PG'],
+    ["tim-james", "Tim James", 'SF', "1999 #25 Pick"],
+    ["harold-jamison", "Harold Jamison", 'PF'],
+  ]),
+  ...team('MIL', '1999-00', [
+    ["rafer-alston", "Rafer Alston", 'PG'],
+  ]),
+  ...team('MIN', '1999-00', [
+    ["william-avery", "William Avery", 'PG', "1999 #14 Pick"],
+    ["wally-szczerbiak", "Wally Szczerbiak", 'SF', "1999 #6 Pick"],
+  ]),
+  ...team('NJN', '1999-00', [
+    ["evan-eschmeyer", "Evan Eschmeyer", 'C', "1999 #34 Pick"],
+  ]),
+  ...team('NYK', '1999-00', [
+    ["demarco-johnson", "DeMarco Johnson", 'PF'],
+    ["mirsad-turkcan", "Mirsad Türkcan", 'PF'],
+  ]),
+  ...team('ORL', '1999-00', [
+    ["corey-maggette", "Corey Maggette", 'SF', "1999 #13 Pick (SEA, traded to ORL)"],
+  ]),
+  ...team('PHI', '1999-00', [
+    ["jumaine-jones", "Jumaine Jones", 'SF', "1999 #27 Pick (ATL, traded to PHI)"],
+    ["todd-macculloch", "Todd MacCulloch", 'C', "1999 #47 Pick"],
+  ]),
+  ...team('PHX', '1999-00', [
+    ["shawn-marion", "Shawn Marion", 'SF', "1999 #9 Pick"],
+  ]),
+  ...team('SAC', '1999-00', [
+    ["ryan-robertson", "Ryan Robertson", 'SG', "1999 #45 Pick"],
+  ]),
+  ...team('SAS', '1999-00', [
+    ["derrick-dial", "Derrick Dial", 'SG'],
+  ]),
+  ...team('SEA', '1999-00', [
+    ["lazaro-borrell", "Lazaro Borrell", 'SF'],
+  ]),
+  ...team('TOR', '1999-00', [
+    ["aleksandar-radojevic", "Aleksandar Radojević", 'C', "1999 #12 Pick"],
+  ]),
+  ...team('UTA', '1999-00', [
+    ["quincy-lewis", "Quincy Lewis", 'SG', "1999 #19 Pick"],
+    ["scott-padgett", "Scott Padgett", 'PF', "1999 #28 Pick"],
+  ]),
+  ...team('VAN', '1999-00', [
+    ["obinna-ekezie", "Obinna Ekezie", 'PF', "1999 #37 Pick"],
+    ["milt-palacio", "Milt Palacio", 'PG'],
+  ]),
+  ...team('WAS', '1999-00', [
+    ["calvin-booth", "Calvin Booth", 'C', "1999 #35 Pick"],
+    ["richard-hamilton", "Richard Hamilton", 'SG', "1999 #7 Pick"],
+    ["laron-profit", "Laron Profit", 'SG', "1999 #38 Pick (ORL, traded to WAS)"],
+  ]),
 ];
 
 /** Corrections to the original rosters: team and season a player first appears with. */
@@ -868,6 +1084,7 @@ export const JORDAN_PLAYER_FIXES: Record<string, { originTeamId: string; entrySe
   "travis-knight": { originTeamId: 'LAL', entrySeason: '1996-97' },
   "lorenzen-wright": { originTeamId: 'LAC', entrySeason: '1996-97' },
   "derek-anderson": { originTeamId: 'CLE', entrySeason: '1997-98' },
+  "brad-miller": { originTeamId: 'CHA', entrySeason: '1998-99' },
   "ron-mercer": { originTeamId: 'BOS', entrySeason: '1997-98' },
   "brevin-knight": { originTeamId: 'CLE', entrySeason: '1997-98' },
 };

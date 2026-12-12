@@ -187,13 +187,13 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
   const { isInstallable, isInstalled, isIOS } = usePWAInstall();
-  const { t, formatDate } = usePrefs();
+  const { t, formatDate, showAllMoves } = usePrefs();
 
   // What is still to do this season, shown as badges on the navigation
   const liveRosters = useMemo(() => computeLeagueRosters(state, 'live'), [state]);
   const { leagueReality } = useLeagueReality(state, liveRosters);
   const realityPct = leagueReality?.pct ?? null;
-  const navBadges = useMemo(() => computeNavBadges(state, realityPct), [state, realityPct]);
+  const navBadges = useMemo(() => computeNavBadges(state, realityPct, showAllMoves), [state, realityPct, showAllMoves]);
 
   useEffect(() => {
     try {

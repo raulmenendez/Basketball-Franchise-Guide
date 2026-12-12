@@ -13,6 +13,8 @@ import { computeLeagueRosters, resolvePlayer } from '../utils/rosterEngine';
 import { RetirementCard } from './RetirementCard';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { SeasonInPreparation } from './SeasonInPreparation';
+import { KeyMovesToggle } from './KeyMovesToggle';
+import { isMoveShown } from '../data/keyMoves';
 
 interface RetirementQueueViewProps {
   state: LeagueLedgerState;
@@ -29,7 +31,7 @@ export function RetirementQueueView({
 }: RetirementQueueViewProps) {
   const { fullName } = useTeamLook();
   const [searchQuery, setSearchQuery] = useState('');
-  const { t } = usePrefs();
+  const { t, showAllMoves } = usePrefs();
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
   const [tierFilter, setTierFilter] = useState<'all' | RetirementTier>('all');
@@ -45,7 +47,7 @@ export function RetirementQueueView({
     return map;
   }, [state]);
 
-  const filteredRetirements = useMemo(() => {
+  const matchedRetirements = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     return HISTORICAL_RETIREMENTS.filter((ret) => {
@@ -107,6 +109,7 @@ export function RetirementQueueView({
     tierFilter,
     playerLiveTeamMap,
   ]);
+  const filteredRetirements = matchedRetirements.filter((r) => isMoveShown(r.id, showAllMoves));
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -185,6 +188,9 @@ export function RetirementQueueView({
         </select>
       </FilterBar>
 
+      {(scope !== 'season' || isSeasonReady(ERA, state.activeSeason)) && (
+        <KeyMovesToggle hiddenCount={matchedRetirements.length - filteredRetirements.length} />
+      )}
       {scope === 'season' && !isSeasonReady(ERA, state.activeSeason) ? (
         <SeasonInPreparation season={state.activeSeason} />
       ) : null}
