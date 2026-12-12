@@ -590,7 +590,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
         />
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-sm text-slate-600 max-w-2xl">
-            {t('The season-by-season roadmap now has its own Historical Timeline, one tap away from the season bar on every screen.')}
+            {t('The season-by-season roadmap now has its own Historical Timeline, inside the Agenda (calendar button at the top), under «By season».')}
           </p>
           <button
             type="button"

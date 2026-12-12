@@ -181,7 +181,7 @@ function loadInitialState(): LeagueLedgerState {
 export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab } = {}) {
   const [state, setState] = useState<LeagueLedgerState>(loadInitialState);
   const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
-  // Agenda page: by date (header button) or the Historical Timeline by season (season strip).
+  // Agenda page (header button): by date, or the Historical Timeline by season.
   const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
   const openAgenda = (mode: AgendaMode) => {
     setAgendaMode(mode);
@@ -574,7 +574,7 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
         onSelectTab={setActiveTab}
         badges={navBadges}
         onOpenAgenda={() => openAgenda('date')}
-        agendaOpen={activeTab === 'history' && agendaMode === 'date'}
+        agendaOpen={activeTab === 'history'}
         mobileMenuOpen={mobileMenuOpen}
         onToggleMobileMenu={() => setMobileMenuOpen((prev) => !prev)}
         state={state}
@@ -586,8 +586,6 @@ export default function App({ initialTab = 'queue' }: { initialTab?: ActiveTab }
       <SeasonStrip
         state={state}
         onSelectSeason={handleSelectSeason}
-        onOpenHistory={() => openAgenda('seasons')}
-        historyOpen={activeTab === 'history' && agendaMode === 'seasons'}
       />
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
