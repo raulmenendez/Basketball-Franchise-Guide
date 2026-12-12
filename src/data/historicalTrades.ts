@@ -1885,12 +1885,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'MIA',
-        playersIn: ['eddie-jones', 'anthony-mason', 'ricky-davis'],
+        playersIn: ['eddie-jones', 'anthony-mason', 'ricky-davis', 'dale-ellis'],
         picksIn: ['Dale Ellis (from CHA)'],
       },
       {
         receivingTeamId: 'CHA',
-        playersIn: ['jamal-mashburn', 'pj-brown', 'otis-thorpe'],
+        playersIn: ['jamal-mashburn', 'pj-brown', 'otis-thorpe', 'rodney-buford', 'tim-james'],
         picksIn: ['Tim James, Rodney Buford'],
       },
     ],
@@ -1960,7 +1960,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'POR',
-        playersIn: ['shawn-kemp'],
+        playersIn: ['shawn-kemp', 'gary-grant'],
         picksIn: [],
       },
       {
@@ -1970,7 +1970,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'CLE',
-        playersIn: ['chris-gatling', 'clarence-weatherspoon', 'gary-grant'],
+        playersIn: ['chris-gatling', 'clarence-weatherspoon'],
         picksIn: ['1st Rd Pick (MIA)'],
       },
     ],
@@ -2020,12 +2020,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'NYK',
-        playersIn: ['glen-rice', 'luc-longley', 'travis-knight', 'vernon-maxwell'],
+        playersIn: ['glen-rice', 'luc-longley', 'travis-knight', 'vernon-maxwell', 'lazaro-borrell', 'vladimir-stepania'],
         picksIn: ['Lazaro Borrell, 1st Rd Pick (LAL)'],
       },
       {
         receivingTeamId: 'LAL',
-        playersIn: ['horace-grant', 'chuck-person'],
+        playersIn: ['horace-grant', 'chuck-person', 'greg-foster', 'emanual-davis'],
         picksIn: ['Greg Foster, Emanual Davis (from SEA)'],
       },
       {
@@ -2050,12 +2050,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'PHI',
-        playersIn: ['dikembe-mutombo'],
+        playersIn: ['dikembe-mutombo', 'roshown-mcleod'],
         picksIn: ['Roshown McLeod (from ATL)'],
       },
       {
         receivingTeamId: 'ATL',
-        playersIn: ['theo-ratliff', 'toni-kukoc', 'nazr-mohammed'],
+        playersIn: ['theo-ratliff', 'toni-kukoc', 'nazr-mohammed', 'pepe-sanchez'],
         picksIn: ['Pepe Sanchez (from PHI)'],
       },
     ],
@@ -2069,19 +2069,19 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     date: '2001-02-22',
     displayDate: 'Feb 22, 2001',
     season: '2000-01',
-    title: 'Juwan Howard & Christian Laettner to Dallas',
+    title: 'Juwan Howard to Dallas for Christian Laettner',
     significance: 'Major',
     teamsInvolved: ['DAL', 'WAS'],
     legs: [
       {
         receivingTeamId: 'DAL',
-        playersIn: ['juwan-howard', 'christian-laettner'],
-        picksIn: ['Courtney Alexander (from WAS)'],
+        playersIn: ['juwan-howard', 'calvin-booth', 'obinna-ekezie'],
+        picksIn: [],
       },
       {
         receivingTeamId: 'WAS',
-        playersIn: ['hubert-davis', 'loy-vaught', 'etan-thomas'],
-        picksIn: ['Calvin Booth, Obinna Ekezie (from DAL)'],
+        playersIn: ['christian-laettner', 'hubert-davis', 'loy-vaught', 'etan-thomas', 'courtney-alexander'],
+        picksIn: [],
       },
     ],
     historicalImpact:
@@ -2134,7 +2134,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'CHI',
-        playersIn: ['tyson-chandler'],
+        playersIn: ['tyson-chandler', 'brian-skinner'],
         picksIn: ['Brian Skinner (from LAC)'],
       },
     ],
@@ -2184,7 +2184,7 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
       },
       {
         receivingTeamId: 'PHX',
-        playersIn: ['stephon-marbury', 'johnny-newman'],
+        playersIn: ['stephon-marbury', 'johnny-newman', 'soumaila-samake'],
         picksIn: ['Soumaila Samake (from NJN)'],
       },
     ],
@@ -2254,12 +2254,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'CHI',
-        playersIn: ['jalen-rose', 'travis-best'],
+        playersIn: ['jalen-rose', 'travis-best', 'norm-richardson'],
         picksIn: ['Norman Richardson, 2002 2nd Rd Pick (IND)'],
       },
       {
         receivingTeamId: 'IND',
-        playersIn: ['ron-artest', 'brad-miller', 'ron-mercer'],
+        playersIn: ['ron-artest', 'brad-miller', 'ron-mercer', 'kevin-ollie'],
         picksIn: ['Kevin Ollie (from CHI)'],
       },
     ],
@@ -2279,12 +2279,12 @@ export const HISTORICAL_TRADES: HistoricalTrade[] = [
     legs: [
       {
         receivingTeamId: 'DAL',
-        playersIn: ['nick-van-exel', 'raef-lafrentz', 'avery-johnson'],
+        playersIn: ['nick-van-exel', 'raef-lafrentz', 'avery-johnson', 'tariq-abdul-wahad'],
         picksIn: ['Tariq Abdul-Wahad (from DEN)'],
       },
       {
         receivingTeamId: 'DEN',
-        playersIn: ['juwan-howard', 'tim-hardaway'],
+        playersIn: ['juwan-howard', 'tim-hardaway', 'donnell-harvey'],
         picksIn: ['Donnell Harvey, 2002 1st Rd Pick (DAL)'],
       },
     ],
