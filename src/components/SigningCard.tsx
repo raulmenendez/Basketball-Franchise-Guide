@@ -79,15 +79,35 @@ export function SigningCard({
     (tm) => tm.id !== signing.toTeamId && isTeamActiveInSeason(tm.id, signing.season)
   ).sort((a, b) => a.city.localeCompare(b.city));
 
+  // On phones only the nickname ("Lakers") is shown so origin → destination fits on one line.
+  const teamLabel = (teamId: string) => {
+    const look = resolveIdentity(teamId, signing.season);
+    return (
+      <>
+        <span className="sm:hidden">{look?.name ?? teamId}</span>
+        <span className="hidden sm:inline">{teamFullName(teamId, signing.season)}</span>
+      </>
+    );
+  };
+
   const fromBox = (
-    <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-center gap-2 min-w-0" title={fromTeam ? teamFullName(fromTeam.id, signing.season) : undefined}>
       {fromTeam ? (
         <>
           <TeamCrest teamId={fromTeam.id} size="sm" season={signing.season} />
-          <span className="text-sm text-slate-600 truncate">{teamFullName(fromTeam.id, signing.season)}</span>
+          <span className="text-sm text-slate-600 truncate">{teamLabel(fromTeam.id)}</span>
         </>
       ) : (
-        <span className="text-sm text-slate-500 italic">{t(signing.kind === 'international' ? 'Overseas' : 'Unsigned free agent')}</span>
+        <span className="text-sm text-slate-500 italic truncate pr-0.5">
+          {signing.kind === 'international' ? (
+            t('Overseas')
+          ) : (
+            <>
+              <span className="sm:hidden">{t('Free agent')}</span>
+              <span className="hidden sm:inline">{t('Unsigned free agent')}</span>
+            </>
+          )}
+        </span>
       )}
     </div>
   );
@@ -129,17 +149,19 @@ export function SigningCard({
         </div>
 
         {/* From → To */}
-        <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 sm:gap-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5">
-          {fromBox}
-          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-          <div className="flex items-center gap-2 min-w-0">
-            <TeamCrest teamId={signing.toTeamId} size="sm" season={signing.season} />
-            <span className="text-sm font-semibold text-slate-900 truncate">
-              {toTeam ? teamFullName(toTeam.id, signing.season) : signing.toTeamId}
-            </span>
+        <div className="mt-3 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2.5 sm:flex sm:items-center sm:gap-3">
+          <div className="flex flex-nowrap items-center gap-2 sm:gap-3 min-w-0">
+            {fromBox}
+            <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
+            <div className="flex items-center gap-2 min-w-0" title={toTeam ? teamFullName(toTeam.id, signing.season) : undefined}>
+              <TeamCrest teamId={signing.toTeamId} size="sm" season={signing.season} />
+              <span className="text-sm font-semibold text-slate-900 truncate">
+                {toTeam ? teamLabel(toTeam.id) : signing.toTeamId}
+              </span>
+            </div>
           </div>
           {signing.contract && (
-            <span className="basis-full sm:basis-auto sm:ml-auto font-mono text-[11px] text-slate-500">{t(signing.contract)}</span>
+            <div className="mt-1.5 sm:mt-0 sm:ml-auto font-mono text-[11px] text-slate-500">{t(signing.contract)}</div>
           )}
         </div>
 
