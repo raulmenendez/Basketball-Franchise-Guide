@@ -298,7 +298,8 @@ export function SeasonStrip({
           <div className="flex items-baseline justify-between gap-2 mb-1">
             <span className="min-w-0 truncate">
               <span className="font-condensed text-[15px] font-bold text-slate-900">
-                {t('Season {n} of {total}', { n: idx + 1, total: SEASONS.length })}
+                <span className="sm:hidden">{t('Season')} {idx + 1}/{SEASONS.length}</span>
+                <span className="hidden sm:inline">{t('Season {n} of {total}', { n: idx + 1, total: SEASONS.length })}</span>
               </span>
               {ready && (
                 <span className="font-mono text-[11px] text-slate-500 tabular-nums">
