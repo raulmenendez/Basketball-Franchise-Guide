@@ -171,9 +171,9 @@ function SettingsMenu(backup: Omit<BackupActionsProps, 'onDone'>) {
         aria-haspopup="true"
         aria-label={t('Settings')}
         title={t('Settings')}
-        className="inline-flex items-center justify-center w-10 h-10 rounded-md text-brand-cream/80 hover:text-brand-cream hover:bg-brand-cream/10 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand-orange"
+        className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20 bg-brand-cream/10 hover:bg-brand-cream/15 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer text-brand-cream"
       >
-        <Settings className="w-5 h-5" />
+        <Settings className="w-[22px] h-[22px]" />
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 z-50 w-64 max-h-[calc(100vh-80px)] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-xl p-3 space-y-3 text-slate-900">
@@ -223,10 +223,10 @@ export function TopBar({
           <button
             type="button"
             onClick={onToggleMobileMenu}
-            className="lg:hidden inline-flex items-center justify-center w-11 h-11 -ml-1 rounded-md text-brand-cream/80 hover:text-brand-cream hover:bg-brand-cream/10 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer"
+            className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20 bg-brand-cream/10 hover:bg-brand-cream/15 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer text-brand-cream"
             aria-label={mobileMenuOpen ? t('Close menu') : t('Open menu')}
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {mobileMenuOpen ? <X className="w-[22px] h-[22px]" /> : <Menu className="w-[22px] h-[22px]" />}
           </button>
           <a
             href="#top"
@@ -302,13 +302,31 @@ export function TopBar({
             type="button"
             onClick={onOpenAgenda}
             aria-pressed={agendaOpen}
-            aria-label={t('Season agenda')}
-            className={`inline-flex items-center justify-center gap-2 w-11 h-11 sm:h-10 md:w-auto md:px-4 lg:w-10 lg:px-0 xl:w-auto xl:px-4 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-sm font-semibold transition whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-cream cursor-pointer ${
-              agendaOpen ? 'ring-2 ring-brand-cream ring-offset-2 ring-offset-brand-navy' : ''
+            aria-label={
+              badges.history && 'count' in badges.history
+                ? `${t('Season agenda')}, ${badgeLabel(badges.history, t)}`
+                : badges.history
+                  ? `${t('Season agenda')}, ${t('Set the day your save is on')}`
+                  : t('Season agenda')
+            }
+            className={`inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20  focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+              agendaOpen ? 'bg-brand-orange text-brand-navy border-brand-orange' : 'bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream'
             }`}
           >
-            <CalendarDays className="w-5 h-5 sm:w-4 sm:h-4 shrink-0" strokeWidth={2.25} />
-            <span className="hidden md:inline lg:hidden xl:inline">{t('Agenda')}</span>
+            <span className="relative inline-flex">
+              <CalendarDays className="w-[22px] h-[22px] shrink-0" strokeWidth={2} />
+              {badges.history && 'count' in badges.history && (
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-3.5 -right-3.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-[#fff] text-[10.5px] font-bold leading-[17px] text-center tabular-nums ring-2 ring-brand-navy"
+                >
+                  {badges.history.count > 99 ? '99+' : badges.history.count}
+                </span>
+              )}
+              {badges.history && 'dot' in badges.history && (
+                <span aria-hidden="true" className="absolute -top-2.5 -right-2.5 w-[9px] h-[9px] rounded-full bg-[#dc2626] ring-2 ring-brand-navy" />
+              )}
+            </span>
           </button>
         </div>
       </div>

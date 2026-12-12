@@ -274,6 +274,7 @@ export const ES: Record<string, string> = {
   "Gameplay Sliders": "Sliders de juego",
   "Season Roadmap": "Hoja de ruta",
   "League": "Liga",
+  "Set the day your save is on": "Marca por qué día vas",
   "Sliders": "Sliders",
   "Roadmap": "Ruta",
   "New version available": "Versión nueva disponible",

@@ -34,6 +34,9 @@ export function computeNavBadges(state: LeagueLedgerState, realityPct: number | 
   if (signings) out.signings = { count: signings };
   if (retirements) out.retirements = { count: retirements };
   if (realityPct !== null && realityPct < 100) out.rosters = { dot: true };
+  // Agenda (calendar button): what is due by the save's day; without a day, a dot asking to set it.
+  const total = trades + signings + retirements;
+  if (total) out.history = day ? { count: total } : { dot: true };
   return out;
 }
 
