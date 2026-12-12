@@ -7,6 +7,8 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, TradeDecisionStatus, TradeSignificance } from '../types/nba';
 import { computePlayerLocations, resolvePlayer } from '../utils/rosterEngine';
 import { SeasonInPreparation } from './SeasonInPreparation';
+import { KeyMovesToggle } from './KeyMovesToggle';
+import { isMoveShown } from '../data/keyMoves';
 import { SigningCard } from './SigningCard';
 
 interface SigningQueueViewProps {
@@ -25,7 +27,7 @@ export function SigningQueueView({
   onSignElsewhere,
 }: SigningQueueViewProps) {
   const { fullName } = useTeamLook();
-  const { t } = usePrefs();
+  const { t, showAllMoves } = usePrefs();
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
@@ -35,7 +37,7 @@ export function SigningQueueView({
   const seasonReady = areSigningsReady(ERA, state.activeSeason);
   const eraHasSignings = HISTORICAL_SIGNINGS.length > 0;
 
-  const filtered = useMemo(() => {
+  const matched = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return HISTORICAL_SIGNINGS.filter((sg) => {
       if (scope === 'season' && sg.season !== state.activeSeason) return false;
@@ -60,6 +62,7 @@ export function SigningQueueView({
       return true;
     });
   }, [searchQuery, scope, state, selectedTeamFilter, statusFilter, tierFilter]);
+  const filtered = matched.filter((sg) => isMoveShown(sg.id, showAllMoves));
 
   const showPreparation = !eraHasSignings || (scope === 'season' && !seasonReady);
 
@@ -131,7 +134,8 @@ export function SigningQueueView({
         </select>
       </FilterBar>
 
-            {showPreparation ? (
+      {!showPreparation && <KeyMovesToggle hiddenCount={matched.length - filtered.length} />}
+      {showPreparation ? (
         <SeasonInPreparation
           season={state.activeSeason}
           message={t('Free-agent signings for the {era} are being added in phases. Meanwhile you can release and sign players yourself from League Rosters.', {

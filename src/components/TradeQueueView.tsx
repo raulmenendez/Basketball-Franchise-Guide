@@ -14,6 +14,8 @@ import {
 import { usePrefs } from '../i18n/PreferencesContext';
 import { SeasonInPreparation } from './SeasonInPreparation';
 import { TradeCard } from './TradeCard';
+import { KeyMovesToggle } from './KeyMovesToggle';
+import { isMoveShown } from '../data/keyMoves';
 
 interface TradeQueueViewProps {
   state: LeagueLedgerState;
@@ -31,13 +33,13 @@ export function TradeQueueView({
   onCustomizeTrade,
 }: TradeQueueViewProps) {
   const { fullName } = useTeamLook();
-  const { t, eraNote, tradeTitle } = usePrefs();
+  const { t, eraNote, tradeTitle, showAllMoves } = usePrefs();
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
   const [tierFilter, setTierFilter] = useState<'all' | TradeSignificance>('all');
 
-  const filteredTrades = useMemo(() => {
+  const matchedTrades = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
     return HISTORICAL_TRADES.filter((trade) => {
@@ -97,6 +99,7 @@ export function TradeQueueView({
     tierFilter,
     tradeTitle,
   ]);
+  const filteredTrades = matchedTrades.filter((tr) => isMoveShown(tr.id, showAllMoves));
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -178,6 +181,9 @@ export function TradeQueueView({
         </select>
       </FilterBar>
 
+      {(scope !== 'season' || isSeasonReady(ERA, state.activeSeason)) && (
+        <KeyMovesToggle hiddenCount={matchedTrades.length - filteredTrades.length} />
+      )}
       {scope === 'season' && !isSeasonReady(ERA, state.activeSeason) ? (
         <SeasonInPreparation season={state.activeSeason} />
       ) : null}

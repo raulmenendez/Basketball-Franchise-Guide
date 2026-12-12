@@ -1,5 +1,6 @@
 import { ArrowLeftRight, ArrowRight, Check, Clock, History, UserMinus } from 'lucide-react';
 import { useEffect, useRef } from 'react';
+import { isMoveShown } from '../data/keyMoves';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, PLAYER_MAP, SEASONS } from '../data/era';
 import { isSeasonReady } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -17,7 +18,7 @@ interface HistoryTimelineProps {
  * how far the user's save has got. Opens scrolled to the active season.
  */
 export function HistoryTimeline({ state, onOpenSeason }: HistoryTimelineProps) {
-  const { t, seasonLabel, eraNote, tradeTitle } = usePrefs();
+  const { t, seasonLabel, eraNote, tradeTitle, showAllMoves } = usePrefs();
   const activeIdx = SEASONS.findIndex((s) => s.id === state.activeSeason);
   const activeRef = useRef<HTMLLIElement>(null);
 
@@ -49,9 +50,9 @@ export function HistoryTimeline({ state, onOpenSeason }: HistoryTimelineProps) {
         <span className="absolute left-[11px] top-2 bottom-2 w-[2px] bg-slate-200" aria-hidden="true" />
         {SEASONS.map((season, i) => {
           const ready = isSeasonReady(ERA, season.id);
-          const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season.id);
-          const rets = HISTORICAL_RETIREMENTS.filter((r) => r.season === season.id);
-          const signings = HISTORICAL_SIGNINGS.filter((sg) => sg.season === season.id);
+          const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season.id && isMoveShown(tr.id, showAllMoves));
+          const rets = HISTORICAL_RETIREMENTS.filter((r) => r.season === season.id && isMoveShown(r.id, showAllMoves));
+          const signings = HISTORICAL_SIGNINGS.filter((sg) => sg.season === season.id && isMoveShown(sg.id, showAllMoves));
           const executed = trades.filter((tr) => state.decisions[tr.id] === 'executed').length;
           const retired = rets.filter((r) => state.retirementDecisions?.[r.id] === 'executed').length;
           const total = trades.length + rets.length + signings.length;

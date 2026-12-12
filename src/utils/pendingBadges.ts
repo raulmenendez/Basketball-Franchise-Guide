@@ -1,5 +1,6 @@
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES } from '../data/era';
 import { areSigningsReady } from '../data/eras';
+import { isMoveShown } from '../data/keyMoves';
 import { LeagueLedgerState } from '../types/nba';
 import type { ActiveTab } from '../components/TopBar';
 
@@ -14,14 +15,14 @@ const undecided = (status: string | undefined) => !status || status === 'pending
  * executed nor skipped, and a dot on Rosters while the league is not 100% real.
  * Free Agents is a pool, not a to-do list, so it never gets a badge.
  */
-export function computeNavBadges(state: LeagueLedgerState, realityPct: number | null): NavBadges {
+export function computeNavBadges(state: LeagueLedgerState, realityPct: number | null, showAllMoves = false): NavBadges {
   const season = state.activeSeason;
-  const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season && undecided(state.decisions[tr.id])).length;
+  const trades = HISTORICAL_TRADES.filter((tr) => tr.season === season && isMoveShown(tr.id, showAllMoves) && undecided(state.decisions[tr.id])).length;
   const signings = areSigningsReady(ERA, season)
-    ? HISTORICAL_SIGNINGS.filter((sg) => sg.season === season && undecided(state.signingDecisions?.[sg.id])).length
+    ? HISTORICAL_SIGNINGS.filter((sg) => sg.season === season && isMoveShown(sg.id, showAllMoves) && undecided(state.signingDecisions?.[sg.id])).length
     : 0;
   const retirements = HISTORICAL_RETIREMENTS.filter(
-    (r) => r.season === season && undecided(state.retirementDecisions?.[r.id])
+    (r) => r.season === season && isMoveShown(r.id, showAllMoves) && undecided(state.retirementDecisions?.[r.id])
   ).length;
 
   const out: NavBadges = {};

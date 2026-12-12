@@ -9,6 +9,7 @@ export type Theme = 'light' | 'dark';
 
 const LANG_KEY = 'ui-lang';
 const THEME_KEY = 'ui-theme';
+const ALL_MOVES_KEY = 'ui-all-moves';
 
 type Vars = Record<string, string | number>;
 
@@ -17,6 +18,9 @@ interface Preferences {
   setLang: (lang: Lang) => void;
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  /** Show every historical move, not only the key ones (starters and rotation). */
+  showAllMoves: boolean;
+  setShowAllMoves: (v: boolean) => void;
   /** Translate a UI string. English source text is the key; {vars} are interpolated. */
   t: (text: string, vars?: Vars) => string;
   /** Format an ISO date (YYYY-MM-DD or full ISO) for the current language. */
@@ -111,6 +115,13 @@ const PreferencesContext = createContext<Preferences | null>(null);
 export function PreferencesProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(readLang);
   const [theme, setThemeState] = useState<Theme>(readTheme);
+  const [showAllMoves, setShowAllMovesState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ALL_MOVES_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   useEffect(() => {
     document.documentElement.lang = lang === 'es' ? 'es-ES' : 'en';
@@ -135,6 +146,14 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
 
   const setLang = useCallback((l: Lang) => setLangState(l), []);
   const setTheme = useCallback((th: Theme) => setThemeState(th), []);
+  const setShowAllMoves = useCallback((v: boolean) => {
+    setShowAllMovesState(v);
+    try {
+      localStorage.setItem(ALL_MOVES_KEY, v ? '1' : '0');
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const value = useMemo<Preferences>(() => {
     const isEs = lang === 'es';
@@ -195,6 +214,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       setLang,
       theme,
       setTheme,
+      showAllMoves,
+      setShowAllMoves,
       t,
       formatDate,
       formatEventDate,
@@ -206,7 +227,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
       pick: (text) => (isEs ? pickEs(text) : text),
       tradeTitle: (text) => (isEs ? tradeTitleEs(text) : text),
     };
-  }, [lang, theme, setLang, setTheme]);
+  }, [lang, theme, showAllMoves, setLang, setTheme, setShowAllMoves]);
 
   return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
 }
