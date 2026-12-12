@@ -89,8 +89,8 @@ const MAGIC: EraDataset = {
     storageKey: 'magic-era-trade-ledger-v1',
     legacyStorageKeys: [],
     // Trades, retirements and signings are researched season by season
-    readySeasons: ['1983-84', '1984-85', '1985-86', '1986-87', '1987-88', '1988-89'],
-    signingsReadySeasons: ['1983-84', '1984-85', '1985-86', '1986-87', '1987-88', '1988-89'],
+    readySeasons: 'all',
+    signingsReadySeasons: 'all',
     rosters: {
       kicker: 'NBA 2K Magic vs. Bird Era Start · Official 1983–84 Rosters (23 Teams)',
       title: '2K Magic vs. Bird Era Starting Rosters',

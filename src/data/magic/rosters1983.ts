@@ -392,6 +392,9 @@ export const MAGIC_PLAYERS: Player[] = [
 
 
 
+
+
+
 // ── PLAYERS WHO ARRIVE IN 1984–85 (returning, undrafted, older picks; FA = signed in-season) ───
 export const MAGIC_ARRIVALS_1984: Player[] = [
   ...team('CLE', '1984-85', [
@@ -1095,7 +1098,353 @@ export const MAGIC_DRAFTEES_1988: Player[] = [
   ]),
 ];
 
-export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984, ...MAGIC_ARRIVALS_1985, ...MAGIC_DRAFTEES_1985, ...MAGIC_ARRIVALS_1986, ...MAGIC_DRAFTEES_1986, ...MAGIC_ARRIVALS_1987, ...MAGIC_DRAFTEES_1987, ...MAGIC_ARRIVALS_1988, ...MAGIC_DRAFTEES_1988];
+// ── PLAYERS WHO ARRIVE IN 1989–90 (returning, undrafted, older picks; FA = signed in-season) ───
+export const MAGIC_ARRIVALS_1989: Player[] = [
+  ...team('ATL', '1989-90', [
+    ["Alexander Volkov", 'C', ''],
+  ]),
+  ...team('BOS', '1989-90', [
+    ["Charles Smith", 'PG', '', 0, "(not the Clippers forward)", 'charles-smith-guard'],
+  ]),
+  ...team('CHA', '1989-90', [
+    ["Terry Dozier", 'SF', ''],
+  ]),
+  ...team('CLE', '1989-90', [
+    ["Winston Bennett", 'SF', ''],
+    ["Gary Voce", 'PF', ''],
+  ]),
+  ...team('DAL', '1989-90', [
+    ["Bob McCann", 'SF', ''],
+  ]),
+  ...team('DET', '1989-90', [
+    ["Stan Kimbrough", 'PG', ''],
+  ]),
+  ...team('FA', '1989-90', [
+    ["Nate Johnston", 'SF', ''],
+    ["Clifford Lett", 'PG', ''],
+    ["Dexter Shouse", 'PG', ''],
+    ["Mike Williams", 'PF', ''],
+  ]),
+  ...team('GSW', '1989-90', [
+    ["Šarūnas Marčiulionis", 'SG', ''],
+    ["Leonard Taylor", 'PF', ''],
+  ]),
+  ...team('HOU', '1989-90', [
+    ["Adrian Caldwell", 'PF', ''],
+    ["Byron Dinkins", 'PG', ''],
+  ]),
+  ...team('LAC', '1989-90', [
+    ["Torgeir Bryn", 'C', ''],
+    ["Carlton McKinney", 'SG', ''],
+  ]),
+  ...team('LAL', '1989-90', [
+    ["Steve Bucknall", 'SG', ''],
+    ["Mike Higgins", 'SF', ''],
+    ["Mel McCants", 'SF', ''],
+  ]),
+  ...team('MIA', '1989-90', [
+    ["Terry Davis", 'PF', ''],
+  ]),
+  ...team('MIN', '1989-90', [
+    ["Sam Mitchell", 'PF', ''],
+    ["Donald Royal", 'SF', ''],
+  ]),
+  ...team('NJN', '1989-90', [
+    ["Derrick Gervin", 'PF', ''],
+    ["Jaren Jackson", 'SG', ''],
+    ["Anthony Mason", 'PF', ''],
+    ["Jay Taylor", 'SG', ''],
+  ]),
+  ...team('PHI', '1989-90', [
+    ["Lanard Copeland", 'SG', ''],
+  ]),
+  ...team('PHX', '1989-90', [
+    ["Tim Legler", 'SG', ''],
+  ]),
+  ...team('POR', '1989-90', [
+    ["Dražen Petrović", 'SG', ''],
+  ]),
+  ...team('SAC', '1989-90', [
+    ["Henry Turner", 'PF', ''],
+  ]),
+  ...team('SAS', '1989-90', [
+    ["Jeff Lebo", 'SG', ''],
+    ["Žarko Paspalj", 'SF', ''],
+    ["David Robinson", 'C', ''],
+  ]),
+  ...team('SEA', '1989-90', [
+    ["Scott Meents", 'PF', ''],
+  ]),
+  ...team('UTA', '1989-90', [
+    ["Raymond Brown", 'PF', ''],
+    ["Eric Johnson", 'PG', ''],
+    ["Delaney Rudd", 'PG', ''],
+  ]),
+];
+
+// ── 1989 DRAFT CLASS (listed with the team they played for in 1989–90) ───
+export const MAGIC_DRAFTEES_1989: Player[] = [
+  ...team('ATL', '1989-90', [
+    ["Roy Marble", 'SG', '', 0, "1989 #23 Pick"],
+    ["Haywoode Workman", 'PG', '', 0, "1989 #49 Pick"],
+  ]),
+  ...team('BOS', '1989-90', [
+    ["Michael Smith", 'PF', '', 0, "1989 #13 Pick"],
+  ]),
+  ...team('CHA', '1989-90', [
+    ["J.R. Reid", 'C', '', 0, "1989 #5 Pick"],
+  ]),
+  ...team('CHI', '1989-90', [
+    ["Stacey King", 'PF', '', 0, "1989 #6 Pick"],
+    ["B.J. Armstrong", 'PG', '', 0, "1989 #18 Pick"],
+    ["Jeff Sanders", 'PF', '', 0, "1989 #20 Pick"],
+  ]),
+  ...team('CLE', '1989-90', [
+    ["John Morton", 'SG', '', 0, "1989 #25 Pick"],
+    ["Chucky Brown", 'SF', '', 0, "1989 #43 Pick"],
+  ]),
+  ...team('DAL', '1989-90', [
+    ["Randy White", 'PF', '', 0, "1989 #8 Pick"],
+  ]),
+  ...team('DEN', '1989-90', [
+    ["Todd Lichti", 'SG', '', 0, "1989 #15 Pick"],
+  ]),
+  ...team('GSW', '1989-90', [
+    ["Tim Hardaway", 'PG', '', 0, "1989 #14 Pick"],
+  ]),
+  ...team('IND', '1989-90', [
+    ["George McCloud", 'SF', '', 0, "1989 #7 Pick"],
+    ["Dyron Nix", 'SF', '', 0, "1989 #29 Pick (CHA, traded to IND)"],
+  ]),
+  ...team('LAC', '1989-90', [
+    ["Jeff Martin", 'SG', '', 0, "1989 #31 Pick"],
+    ["Jay Edwards", 'SG', '', 0, "1989 #33 Pick"],
+  ]),
+  ...team('LAL', '1989-90', [
+    ["Vlade Divac", 'C', '', 0, "1989 #26 Pick"],
+  ]),
+  ...team('MIA', '1989-90', [
+    ["Glen Rice", 'SF', '', 0, "1989 #4 Pick"],
+    ["Sherman Douglas", 'PG', '', 0, "1989 #28 Pick"],
+    ["Scott Haffner", 'PG', '', 0, "1989 #45 Pick"],
+  ]),
+  ...team('MIL', '1989-90', [
+    ["Frank Kornet", 'PF', '', 0, "1989 #30 Pick"],
+  ]),
+  ...team('MIN', '1989-90', [
+    ["Pooh Richardson", 'PG', '', 0, "1989 #10 Pick"],
+    ["Gary Leonard", 'C', '', 0, "1989 #34 Pick"],
+    ["Doug West", 'SG', '', 0, "1989 #38 Pick"],
+  ]),
+  ...team('NJN', '1989-90', [
+    ["Mookie Blaylock", 'PG', '', 0, "1989 #12 Pick"],
+    ["Stanley Brundy", 'SF', '', 0, "1989 #32 Pick"],
+  ]),
+  ...team('NYK', '1989-90', [
+    ["Brian Quinnett", 'SG', '', 0, "1989 #50 Pick"],
+  ]),
+  ...team('ORL', '1989-90', [
+    ["Nick Anderson", 'SG', '', 0, "1989 #11 Pick"],
+    ["Michael Ansley", 'SF', '', 0, "1989 #37 Pick"],
+  ]),
+  ...team('PHI', '1989-90', [
+    ["Kenny Payne", 'SF', '', 0, "1989 #19 Pick"],
+  ]),
+  ...team('PHX', '1989-90', [
+    ["Kenny Battle", 'SG', '', 0, "1989 #27 Pick (DET, traded to PHX)"],
+    ["Mike Morrison", 'SG', '', 0, "1989 #51 Pick"],
+    ["Greg Grant", 'PG', '', 0, "1989 #52 Pick"],
+  ]),
+  ...team('POR', '1989-90', [
+    ["Byron Irvin", 'SG', '', 0, "1989 #22 Pick"],
+    ["Clifford Robinson", 'PF', '', 0, "1989 #36 Pick"],
+  ]),
+  ...team('SAC', '1989-90', [
+    ["Pervis Ellison", 'C', '', 0, "1989 #1 Pick"],
+  ]),
+  ...team('SAS', '1989-90', [
+    ["Sean Elliott", 'SF', '', 0, "1989 #3 Pick"],
+  ]),
+  ...team('SEA', '1989-90', [
+    ["Dana Barros", 'PG', '', 0, "1989 #16 Pick"],
+    ["Shawn Kemp", 'PF', '', 0, "1989 #17 Pick"],
+  ]),
+  ...team('UTA', '1989-90', [
+    ["Blue Edwards", 'SF', '', 0, "1989 #21 Pick"],
+  ]),
+  ...team('WAS', '1989-90', [
+    ["Tom Hammonds", 'PF', '', 0, "1989 #9 Pick"],
+    ["Ed Horton", 'PF', '', 0, "1989 #39 Pick"],
+    ["Doug Roth", 'C', '', 0, "1989 #41 Pick"],
+  ]),
+];
+
+// ── PLAYERS WHO ARRIVE IN 1990–91 (returning, undrafted, older picks; FA = signed in-season) ───
+export const MAGIC_ARRIVALS_1990: Player[] = [
+  ...team('ATL', '1990-91', [
+    ["Howard Wright", 'PF', ''],
+  ]),
+  ...team('BOS', '1990-91', [
+    ["Stojko Vranković", 'C', ''],
+    ["A.J. Wynder", 'PG', ''],
+  ]),
+  ...team('CHI', '1990-91', [
+    ["Scott Williams", 'PF', ''],
+  ]),
+  ...team('CLE', '1990-91', [
+    ["Danny Ferry", 'PF', ''],
+    ["Henry James", 'PF', ''],
+    ["Gerald Paddio", 'SF', ''],
+  ]),
+  ...team('DAL', '1990-91', [
+    ["Jim Grandholm", 'PF', ''],
+  ]),
+  ...team('DEN', '1990-91', [
+    ["Anthony Cook", 'PF', ''],
+  ]),
+  ...team('FA', '1990-91', [
+    ["Mario Elie", 'SG', ''],
+    ["Dan Godfread", 'C', ''],
+    ["Tony Harris", 'SG', ''],
+    ["Dan O'Sullivan", 'C', ''],
+  ]),
+  ...team('GSW', '1990-91', [
+    ["Larry Robinson", 'SG', ''],
+  ]),
+  ...team('HOU', '1990-91', [
+    ["Matt Bullard", 'PF', ''],
+    ["Kennard Winchester", 'SF', ''],
+  ]),
+  ...team('LAC', '1990-91', [
+    ["Cedric Ball", 'PF', ''],
+  ]),
+  ...team('LAL', '1990-91', [
+    ["Irving Thomas", 'PF', ''],
+  ]),
+  ...team('MIA', '1990-91', [
+    ["Keith Askins", 'SF', ''],
+    ["Alan Ogg", 'C', ''],
+  ]),
+  ...team('MIN', '1990-91', [
+    ["Richard Coffey", 'SF', ''],
+  ]),
+  ...team('NJN', '1990-91', [
+    ["Kurk Lee", 'PG', ''],
+  ]),
+  ...team('PHX', '1990-91', [
+    ["Ian Lockhart", 'SF', ''],
+  ]),
+  ...team('SAC', '1990-91', [
+    ["Rick Calloway", 'SG', ''],
+    ["Tony Dawson", 'SF', ''],
+  ]),
+  ...team('UTA', '1990-91', [
+    ["Chris Munk", 'PF', ''],
+    ["Andy Toolson", 'SF', ''],
+  ]),
+];
+
+// ── 1990 DRAFT CLASS (listed with the team they played for in 1990–91) ───
+export const MAGIC_DRAFTEES_1990: Player[] = [
+  ...team('ATL', '1990-91', [
+    ["Rumeal Robinson", 'PG', '', 0, "1990 #10 Pick"],
+    ["Trevor Wilson", 'PF', '', 0, "1990 #36 Pick"],
+  ]),
+  ...team('BOS', '1990-91', [
+    ["Dee Brown", 'PG', '', 0, "1990 #19 Pick"],
+  ]),
+  ...team('CHA', '1990-91', [
+    ["Kendall Gill", 'SG', '', 0, "1990 #5 Pick"],
+    ["Steve Scheffler", 'C', '', 0, "1990 #39 Pick"],
+  ]),
+  ...team('CLE', '1990-91', [
+    ["Miloš Babić", 'PF', '', 0, "1990 #50 Pick (PHX, traded to CLE)"],
+  ]),
+  ...team('DEN', '1990-91', [
+    ["Mahmoud Abdul-Rauf", 'PG', '', 0, "1990 #3 Pick"],
+    ["Terry Mills", 'PF', '', 0, "1990 #16 Pick (MIL, traded to DEN)"],
+    ["Marcus Liberty", 'SF', '', 0, "1990 #42 Pick"],
+  ]),
+  ...team('DET', '1990-91', [
+    ["Lance Blanks", 'SG', '', 0, "1990 #26 Pick"],
+  ]),
+  ...team('GSW', '1990-91', [
+    ["Tyrone Hill", 'PF', '', 0, "1990 #11 Pick"],
+    ["Les Jepsen", 'C', '', 0, "1990 #28 Pick"],
+    ["Kevin Pritchard", 'PG', '', 0, "1990 #34 Pick"],
+  ]),
+  ...team('HOU', '1990-91', [
+    ["Dave Jamerson", 'SG', '', 0, "1990 #15 Pick (MIA, traded to HOU)"],
+  ]),
+  ...team('IND', '1990-91', [
+    ["Kenny Williams", 'PF', '', 0, "1990 #46 Pick"],
+  ]),
+  ...team('LAC', '1990-91', [
+    ["Bo Kimble", 'SG', '', 0, "1990 #8 Pick"],
+    ["Loy Vaught", 'PF', '', 0, "1990 #13 Pick"],
+  ]),
+  ...team('LAL', '1990-91', [
+    ["Elden Campbell", 'PF', '', 0, "1990 #27 Pick"],
+    ["Tony Smith", 'SG', '', 0, "1990 #51 Pick"],
+  ]),
+  ...team('MIA', '1990-91', [
+    ["Willie Burton", 'SF', '', 0, "1990 #9 Pick"],
+    ["Alec Kessler", 'C', '', 0, "1990 #12 Pick (HOU, traded to MIA)"],
+    ["Bimbo Coles", 'PG', '', 0, "1990 #40 Pick (SAC, traded to MIA)"],
+  ]),
+  ...team('MIL', '1990-91', [
+    ["Steve Henson", 'PG', '', 0, "1990 #44 Pick"],
+  ]),
+  ...team('MIN', '1990-91', [
+    ["Felton Spencer", 'C', '', 0, "1990 #6 Pick"],
+    ["Gerald Glass", 'SF', '', 0, "1990 #20 Pick"],
+  ]),
+  ...team('NJN', '1990-91', [
+    ["Derrick Coleman", 'PF', '', 0, "1990 #1 Pick"],
+    ["Tate George", 'PG', '', 0, "1990 #22 Pick"],
+    ["Jud Buechler", 'SF', '', 0, "1990 #38 Pick (SEA, traded to NJN)"],
+  ]),
+  ...team('NYK', '1990-91', [
+    ["Jerrod Mustaf", 'PF', '', 0, "1990 #17 Pick"],
+  ]),
+  ...team('ORL', '1990-91', [
+    ["Dennis Scott", 'SG', '', 0, "1990 #4 Pick"],
+  ]),
+  ...team('PHI', '1990-91', [
+    ["Jayson Williams", 'PF', '', 0, "1990 #21 Pick (PHX, traded to PHI)"],
+    ["Brian Oliver", 'SG', '', 0, "1990 #32 Pick"],
+  ]),
+  ...team('PHX', '1990-91', [
+    ["Negele Knight", 'PG', '', 0, "1990 #31 Pick"],
+    ["Cedric Ceballos", 'SF', '', 0, "1990 #48 Pick"],
+  ]),
+  ...team('POR', '1990-91', [
+    ["Alaa Abdelnaby", 'PF', '', 0, "1990 #25 Pick"],
+  ]),
+  ...team('SAC', '1990-91', [
+    ["Lionel Simmons", 'SF', '', 0, "1990 #7 Pick"],
+    ["Travis Mays", 'PG', '', 0, "1990 #14 Pick"],
+    ["Duane Causwell", 'C', '', 0, "1990 #18 Pick"],
+    ["Anthony Bonner", 'PF', '', 0, "1990 #23 Pick"],
+  ]),
+  ...team('SAS', '1990-91', [
+    ["Dwayne Schintzius", 'C', '', 0, "1990 #24 Pick"],
+    ["Tony Massenburg", 'PF', '', 0, "1990 #43 Pick"],
+    ["Sean Higgins", 'SF', '', 0, "1990 #54 Pick"],
+  ]),
+  ...team('SEA', '1990-91', [
+    ["Gary Payton", 'PG', '', 0, "1990 #2 Pick"],
+  ]),
+  ...team('UTA', '1990-91', [
+    ["Walter Palmer", 'C', '', 0, "1990 #33 Pick"],
+  ]),
+  ...team('WAS', '1990-91', [
+    ["Greg Foster", 'PF', '', 0, "1990 #35 Pick"],
+    ["A.J. English", 'SG', '', 0, "1990 #37 Pick"],
+  ]),
+];
+
+export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984, ...MAGIC_ARRIVALS_1985, ...MAGIC_DRAFTEES_1985, ...MAGIC_ARRIVALS_1986, ...MAGIC_DRAFTEES_1986, ...MAGIC_ARRIVALS_1987, ...MAGIC_DRAFTEES_1987, ...MAGIC_ARRIVALS_1988, ...MAGIC_DRAFTEES_1988, ...MAGIC_ARRIVALS_1989, ...MAGIC_DRAFTEES_1989, ...MAGIC_ARRIVALS_1990, ...MAGIC_DRAFTEES_1990];
 
 export const MAGIC_PLAYER_MAP: Record<string, Player> = Object.fromEntries(
   MAGIC_PLAYERS_DATABASE.map((p) => [p.id, p])
