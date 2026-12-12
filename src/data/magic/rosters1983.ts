@@ -387,7 +387,155 @@ export const MAGIC_PLAYERS: Player[] = [
   ]),
 ];
 
-export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS];
+// ── PLAYERS WHO ARRIVE IN 1984–85 (returning, undrafted or older draft picks) ───
+export const MAGIC_ARRIVALS_1984: Player[] = [
+  ...team('CLE', '1984-85', [
+    ["Campy Russell", 'SF', ''],
+    ["Robert Smith", 'PG', ''],
+  ]),
+  ...team('DET', '1984-85', [
+    ["Antoine Carr", 'PF', ''],
+    ["Dale Wilkinson", 'PF', ''],
+  ]),
+  ...team('GSW', '1984-85', [
+    ["Chuck Aleksinas", 'C', ''],
+    ["Peter Thibeaux", 'SF', ''],
+  ]),
+  ...team('IND', '1984-85', [
+    ["Tony Brown", 'SF', ''],
+  ]),
+  ...team('LAL', '1984-85', [
+    ["Chuck Nevitt", 'C', ''],
+  ]),
+  ...team('NJN', '1984-85', [
+    ["George Johnson", 'C', '', 0, "Veteran Shot-Blocking Center (not the Pacers forward)", 'george-johnson-center'],
+    ["Wayne Sappleton", 'PF', ''],
+  ]),
+  ...team('NYK', '1984-85', [
+    ["Ron Cavenall", 'C', ''],
+  ]),
+  ...team('PHX', '1984-85', [
+    ["Michael Holton", 'SG', ''],
+  ]),
+  ...team('POR', '1984-85', [
+    ["Tom Scheffler", 'C', ''],
+  ]),
+  ...team('SEA', '1984-85', [
+    ["Frank Brickowski", 'C', ''],
+    ["John Schweitz", 'SG', ''],
+  ]),
+  ...team('UTA', '1984-85', [
+    ["Kenny Natt", 'SG', ''],
+  ]),
+  ...team('WAS', '1984-85', [
+    ["Dudley Bradley", 'SG', ''],
+    ["Guy Williams", 'SF', ''],
+  ]),
+  ...team('FA', '1984-85', [
+    ["Joe Cooper", 'C', ''],
+    ["Kenton Edelin", 'SF', ''],
+    ["Butch Graves", 'SG', ''],
+    ["Tom LaGarde", 'C', ''],
+    ["David Pope", 'SF', ''],
+    ["Michael Young", 'SF', ''],
+  ]),
+];
+
+// ── 1984 DRAFT CLASS (listed with the team they played for in 1984–85) ───
+export const MAGIC_DRAFTEES_1984: Player[] = [
+  ...team('ATL', '1984-85', [
+    ["Kevin Willis", 'PF', '', 0, "1984 #11 Pick"],
+  ]),
+  ...team('BOS', '1984-85', [
+    ["Rick Carlisle", 'SG', '', 0, "1984 #70 Pick"],
+  ]),
+  ...team('CHI', '1984-85', [
+    ["Michael Jordan", 'SG', '', 0, "1984 #3 Pick"],
+  ]),
+  ...team('CLE', '1984-85', [
+    ["Melvin Turpin", 'C', '', 0, "1984 #6 Pick (WAS, traded to CLE)"],
+    ["Ron Anderson", 'SF', '', 0, "1984 #27 Pick"],
+  ]),
+  ...team('DAL', '1984-85', [
+    ["Sam Perkins", 'PF', '', 0, "1984 #4 Pick"],
+    ["Charlie Sitton", 'SF', '', 0, "1984 #38 Pick"],
+    ["Tom Sluby", 'SG', '', 0, "1984 #41 Pick"],
+  ]),
+  ...team('DEN', '1984-85', [
+    ["Willie White", 'SG', '', 0, "1984 #42 Pick"],
+  ]),
+  ...team('DET', '1984-85', [
+    ["Tony Campbell", 'SF', '', 0, "1984 #20 Pick"],
+  ]),
+  ...team('GSW', '1984-85', [
+    ["Steve Burtt", 'SG', '', 0, "1984 #30 Pick"],
+    ["Othell Wilson", 'PG', '', 0, "1984 #35 Pick"],
+    ["Gary Plummer", 'PF', '', 0, "1984 #45 Pick"],
+  ]),
+  ...team('HOU', '1984-85', [
+    ["Hakeem Olajuwon", 'C', '', 0, "1984 #1 Pick"],
+    ["Jim Petersen", 'PF', '', 0, "1984 #51 Pick"],
+  ]),
+  ...team('IND', '1984-85', [
+    ["Terence Stansbury", 'SG', '', 0, "1984 #15 Pick (DAL, traded to IND)"],
+    ["Vern Fleming", 'PG', '', 0, "1984 #18 Pick"],
+    ["Devin Durrant", 'SF', '', 0, "1984 #25 Pick"],
+    ["Stuart Gray", 'C', '', 0, "1984 #29 Pick"],
+    ["Ralph Jackson", 'PG', '', 0, "1984 #71 Pick"],
+  ]),
+  ...team('LAC', '1984-85', [
+    ["Lancaster Gordon", 'SG', '', 0, "1984 #8 Pick"],
+    ["Michael Cage", 'PF', '', 0, "1984 #14 Pick"],
+    ["Jay Murphy", 'PF', '', 0, "1984 #31 Pick (GSW, traded to LAC)"],
+  ]),
+  ...team('LAL', '1984-85', [
+    ["Earl Jones", 'C', '', 0, "1984 #23 Pick"],
+  ]),
+  ...team('MIL', '1984-85', [
+    ["Kenny Fields", 'SF', '', 0, "1984 #21 Pick"],
+  ]),
+  ...team('NJN', '1984-85', [
+    ["Jeff Turner", 'PF', '', 0, "1984 #17 Pick"],
+  ]),
+  ...team('NYK', '1984-85', [
+    ["Eddie Lee Wilkins", 'C', '', 0, "1984 #133 Pick"],
+    ["Ken Bannister", 'PF', '', 0, "1984 #156 Pick"],
+  ]),
+  ...team('PHI', '1984-85', [
+    ["Charles Barkley", 'PF', '', 0, "1984 #5 Pick"],
+    ["Leon Wood", 'PG', '', 0, "1984 #10 Pick"],
+  ]),
+  ...team('PHX', '1984-85', [
+    ["Jay Humphries", 'SG', '', 0, "1984 #13 Pick"],
+    ["Charles Jones", 'PF', '', 0, "1984 #36 Pick (not the Bullets center)", 'charles-jones-forward'],
+  ]),
+  ...team('POR', '1984-85', [
+    ["Sam Bowie", 'C', '', 0, "1984 #2 Pick"],
+    ["Bernard Thompson", 'SF', '', 0, "1984 #19 Pick"],
+    ["Steve Colter", 'PG', '', 0, "1984 #33 Pick"],
+    ["Jerome Kersey", 'SF', '', 0, "1984 #46 Pick"],
+  ]),
+  ...team('SAC', '1984-85', [
+    ["Otis Thorpe", 'PF', '', 0, "1984 #9 Pick"],
+  ]),
+  ...team('SAS', '1984-85', [
+    ["Alvin Robertson", 'SG', '', 0, "1984 #7 Pick"],
+    ["Ozell Jones", 'C', '', 0, "1984 #90 Pick"],
+  ]),
+  ...team('SEA', '1984-85', [
+    ["Tim McCormick", 'C', '', 0, "1984 #12 Pick (CLE, traded to SEA)"],
+    ["Cory Blackwell", 'SF', '', 0, "1984 #28 Pick"],
+    ["Danny Young", 'PG', '', 0, "1984 #39 Pick"],
+  ]),
+  ...team('UTA', '1984-85', [
+    ["John Stockton", 'PG', '', 0, "1984 #16 Pick"],
+  ]),
+  ...team('WAS', '1984-85', [
+    ["Tom Sewell", 'SG', '', 0, "1984 #22 Pick (PHI, traded to WAS)"],
+  ]),
+];
+
+export const MAGIC_PLAYERS_DATABASE: Player[] = [...MAGIC_PLAYERS, ...MAGIC_ARRIVALS_1984, ...MAGIC_DRAFTEES_1984];
 
 export const MAGIC_PLAYER_MAP: Record<string, Player> = Object.fromEntries(
   MAGIC_PLAYERS_DATABASE.map((p) => [p.id, p])

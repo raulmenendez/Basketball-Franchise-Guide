@@ -70,4 +70,72 @@ export const MAGIC_SLIDER_PROFILES: SeasonSliderProfile[] = [
       },
     ],
   },
+  {
+    seasonId: '1984-85',
+    label: '1984–85 Season',
+    shortLabel: '84–85',
+    nbaBenchmarks: {
+      ppg: '110.8',
+      pace: '102.1',
+      gameSpeed: '56 / 100',
+      threePa: '3.1',
+      threePct: '28.2%',
+      fta: '29.4',
+    },
+    eraRuleNote:
+      'The highest-paced season of the era (102 possessions). Rookies Jordan, Olajuwon and Barkley arrive; the three-pointer is still a rarity but its accuracy improves.',
+    sliders: [
+      {
+        category: 'Shooting',
+        sliderName: '3PT Attempt Tendency (CPU / Sim)',
+        value: '8 / 100',
+        deltaNote: '+2 vs 83–84',
+        effect: 'Keeps league volume near 3 3PA per game.',
+      },
+      {
+        category: 'Shooting',
+        sliderName: '3PT Success (User / CPU)',
+        value: '42 / 100',
+        deltaNote: '+2 vs 83–84',
+        effect: 'Matches 28% league three-point accuracy.',
+      },
+      {
+        category: 'Shooting',
+        sliderName: 'Mid-Range Attempt & Success',
+        value: '72 / 54',
+        effect: 'Bernard King’s scoring title season: mid-range and post-up jumpers rule.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Game Speed / Player Speed',
+        value: '56 / 52',
+        effect: 'Fast, up-and-down basketball (102 possessions per game).',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Sim Pace / Fast Break Frequency',
+        value: '65 / 66',
+        deltaNote: '+1 vs 83–84',
+        effect: 'Showtime Lakers and Denver keep the league running.',
+      },
+      {
+        category: 'Offense & Pace',
+        sliderName: 'Post Play / Close Shot Tendency',
+        value: '72 / 100',
+        effect: 'Kareem, Moses, Parish, Olajuwon and Sampson on the block.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'Shooting Foul / Contact Frequency',
+        value: '60 / 64',
+        effect: 'Produces ~29 FTA per game.',
+      },
+      {
+        category: 'Defense & Physicality',
+        sliderName: 'On-Ball Contest / Help Rotation',
+        value: '52 / 40',
+        effect: 'Illegal-defense rules: no zones, lots of isolation.',
+      },
+    ],
+  },
 ];

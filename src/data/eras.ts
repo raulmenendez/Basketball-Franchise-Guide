@@ -10,6 +10,9 @@ import { KOBE_TRADES } from './kobe/historicalTrades';
 import { KOBE_PLAYER_MAP, KOBE_PLAYERS_DATABASE } from './kobe/rosters2003';
 import { KOBE_SEASONS, KOBE_TEAM_MAP, KOBE_TEAMS } from './kobe/teams2003';
 import { MAGIC_SLIDER_PROFILES } from './magic/gameplaySliders';
+import { MAGIC_RETIREMENTS } from './magic/historicalRetirements';
+import { MAGIC_SIGNINGS } from './magic/historicalSignings';
+import { MAGIC_TRADES } from './magic/historicalTrades';
 import { MAGIC_PLAYER_MAP, MAGIC_PLAYERS_DATABASE } from './magic/rosters1983';
 import { MAGIC_SEASONS, MAGIC_TEAM_MAP, MAGIC_TEAMS } from './magic/teams1983';
 import { PLAYER_MAP as JORDAN_PLAYER_MAP, PLAYERS_DATABASE as JORDAN_PLAYERS } from './rosters1992';
@@ -85,9 +88,9 @@ const MAGIC: EraDataset = {
     endLabel: '1990–91',
     storageKey: 'magic-era-trade-ledger-v1',
     legacyStorageKeys: [],
-    // Trades, retirements and signings are still being researched season by season
-    readySeasons: [],
-    signingsReadySeasons: [],
+    // Trades, retirements and signings are researched season by season
+    readySeasons: ['1983-84', '1984-85'],
+    signingsReadySeasons: ['1983-84', '1984-85'],
     rosters: {
       kicker: 'NBA 2K Magic vs. Bird Era Start · Official 1983–84 Rosters (23 Teams)',
       title: '2K Magic vs. Bird Era Starting Rosters',
@@ -152,9 +155,9 @@ const MAGIC: EraDataset = {
   teamMap: MAGIC_TEAM_MAP,
   players: MAGIC_PLAYERS_DATABASE,
   playerMap: MAGIC_PLAYER_MAP,
-  trades: [],
-  retirements: [],
-  signings: [],
+  trades: MAGIC_TRADES,
+  retirements: MAGIC_RETIREMENTS,
+  signings: MAGIC_SIGNINGS,
   sliders: MAGIC_SLIDER_PROFILES,
 };
 
