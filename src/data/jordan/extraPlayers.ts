@@ -1068,6 +1068,245 @@ export const JORDAN_EXTRA_PLAYERS: Player[] = [
     ["richard-hamilton", "Richard Hamilton", 'SG', "1999 #7 Pick"],
     ["laron-profit", "Laron Profit", 'SG', "1999 #38 Pick (ORL, traded to WAS)"],
   ]),
+  // ===== Arrive in 2000–01 =====
+  ...team('ATL', '2000-01', [
+    ["dermarr-johnson", "DerMarr Johnson", 'SF', "2000 #6 Pick"],
+    ["hanno-mottola", "Hanno Möttölä", 'SF', "2000 #40 Pick"],
+    ["pepe-sanchez", "Pepe Sánchez", 'PG'],
+  ]),
+  ...team('BOS', '2000-01', [
+    ["mark-blount", "Mark Blount", 'C'],
+    ["jerome-moiso", "Jérôme Moïso", 'C', "2000 #11 Pick"],
+  ]),
+  ...team('CHA', '2000-01', [
+    ["jamaal-magloire", "Jamaal Magloire", 'C', "2000 #19 Pick"],
+    ["lee-nailon", "Lee Nailon", 'SF'],
+    ["terrance-roberson", "Terrance Roberson", 'SF'],
+  ]),
+  ...team('CHI', '2000-01', [
+    ["dalibor-bagaric", "Dalibor Bagarić", 'C', "2000 #24 Pick"],
+    ["jamal-crawford", "Jamal Crawford", 'PG', "2000 #8 Pick (CLE, traded to CHI)"],
+    ["khalid-el-amin", "Khalid El-Amin", 'PG', "2000 #34 Pick"],
+    ["marcus-fizer", "Marcus Fizer", 'PF', "2000 #4 Pick"],
+    ["steve-goodrich", "Steve Goodrich", 'PF'],
+    ["a-j-guyton", "A.J. Guyton", 'PG', "2000 #32 Pick"],
+    ["dragan-tarlac", "Dragan Tarlać", 'C'],
+    ["jake-voskuhl", "Jake Voskuhl", 'C', "2000 #33 Pick"],
+  ]),
+  ...team('CLE', '2000-01', [
+    ["chris-mihm", "Chris Mihm", 'C', "2000 #7 Pick (CHI, traded to CLE)"],
+  ]),
+  ...team('DAL', '2000-01', [
+    ["courtney-alexander", "Courtney Alexander", 'PG', "2000 #13 Pick (ORL, traded to DAL)"],
+    ["donnell-harvey", "Donnell Harvey", 'PF', "2000 #22 Pick (NYK, traded to DAL)"],
+    ["eduardo-najera", "Eduardo Nájera", 'PF', "2000 #38 Pick (HOU, traded to DAL)"],
+    ["wang-zhizhi", "Wang Zhizhi", 'C'],
+  ]),
+  ...team('DEN', '2000-01', [
+    ["dan-mcclintock", "Dan McClintock", 'C', "2000 #53 Pick"],
+  ]),
+  ...team('DET', '2000-01', [
+    ["brian-cardinal", "Brian Cardinal", 'PF', "2000 #44 Pick"],
+    ["mateen-cleaves", "Mateen Cleaves", 'PG', "2000 #14 Pick"],
+  ]),
+  ...team('FA', '2000-01', [
+    ["raja-bell", "Raja Bell", 'SG'],
+    ["sean-colson", "Sean Colson", 'PG'],
+    ["eddie-gill", "Eddie Gill", 'PG'],
+    ["art-long", "Art Long", 'PF'],
+    ["andy-panko", "Andy Panko", 'SF'],
+    ["david-vanterpool", "David Vanterpool", 'PG'],
+  ]),
+  ...team('GSW', '2000-01', [
+    ["marc-jackson", "Marc Jackson", 'C'],
+    ["chris-porter", "Chris Porter", 'SF', "2000 #55 Pick"],
+  ]),
+  ...team('HOU', '2000-01', [
+    ["jason-collier", "Jason Collier", 'C', "2000 #15 Pick (MIL, traded to HOU)"],
+    ["dan-langhi", "Dan Langhi", 'SF', "2000 #31 Pick (DAL, traded to HOU)"],
+  ]),
+  ...team('LAC', '2000-01', [
+    ["keyon-dooling", "Keyon Dooling", 'PG', "2000 #10 Pick (ORL, traded to LAC)"],
+    ["zendon-hamilton", "Zendon Hamilton", 'C'],
+    ["quentin-richardson", "Quentin Richardson", 'SG', "2000 #18 Pick"],
+  ]),
+  ...team('LAL', '2000-01', [
+    ["mark-madsen", "Mark Madsen", 'PF', "2000 #29 Pick"],
+    ["stanislav-medvedenko", "Stanislav Medvedenko", 'PF'],
+    ["mike-penberthy", "Mike Penberthy", 'PG'],
+  ]),
+  ...team('MIA', '2000-01', [
+    ["eddie-house", "Eddie House", 'PG', "2000 #37 Pick"],
+    ["jamal-robinson", "Jamal Robinson", 'SF'],
+  ]),
+  ...team('MIL', '2000-01', [
+    ["jason-hart", "Jason Hart", 'PG', "2000 #49 Pick"],
+    ["joel-przybilla", "Joel Przybilla", 'C', "2000 #9 Pick (HOU, traded to MIL)"],
+    ["michael-redd", "Michael Redd", 'SG', "2000 #43 Pick"],
+  ]),
+  ...team('NJN', '2000-01', [
+    ["stephen-jackson", "Stephen Jackson", 'SF'],
+    ["kenyon-martin", "Kenyon Martin", 'PF', "2000 #1 Pick"],
+    ["soumaila-samake", "Soumaila Samake", 'C', "2000 #36 Pick"],
+  ]),
+  ...team('NYK', '2000-01', [
+    ["lavor-postell", "Lavor Postell", 'SG', "2000 #39 Pick"],
+  ]),
+  ...team('ORL', '2000-01', [
+    ["mike-miller", "Mike Miller", 'SF', "2000 #5 Pick"],
+  ]),
+  ...team('PHX', '2000-01', [
+    ["ruben-garces", "Rubén Garcés", 'PF'],
+    ["paul-mcpherson", "Paul McPherson", 'PG'],
+    ["daniel-santiago", "Daniel Santiago", 'C'],
+    ["jake-tsakalidis", "Jake Tsakalidis", 'C', "2000 #25 Pick"],
+  ]),
+  ...team('POR', '2000-01', [
+    ["erick-barkley", "Erick Barkley", 'PG', "2000 #28 Pick"],
+  ]),
+  ...team('SAC', '2000-01', [
+    ["jabari-smith", "Jabari Smith", 'C', "2000 #45 Pick"],
+    ["hedo-turkoglu", "Hedo Türkoğlu", 'SF', "2000 #16 Pick"],
+  ]),
+  ...team('SAS', '2000-01', [
+    ["ira-newble", "Ira Newble", 'SF'],
+  ]),
+  ...team('SEA', '2000-01', [
+    ["desmond-mason", "Desmond Mason", 'SF', "2000 #17 Pick"],
+    ["olumide-oyedeji", "Olumide Oyedeji", 'C', "2000 #42 Pick"],
+    ["ruben-wolkowyski", "Rubén Wolkowyski", 'PF'],
+  ]),
+  ...team('TOR', '2000-01', [
+    ["garth-joseph", "Garth Joseph", 'C'],
+    ["mamadou-n-diaye", "Mamadou N'Diaye", 'C', "2000 #26 Pick (DEN, traded to TOR)"],
+    ["morris-peterson", "Morris Peterson", 'SG', "2000 #21 Pick"],
+  ]),
+  ...team('UTA', '2000-01', [
+    ["deshawn-stevenson", "DeShawn Stevenson", 'SG', "2000 #23 Pick"],
+  ]),
+  ...team('VAN', '2000-01', [
+    ["stromile-swift", "Stromile Swift", 'PF', "2000 #2 Pick"],
+  ]),
+  ...team('WAS', '2000-01', [
+    ["mike-smith", "Mike Smith", 'SF', "2000 #35 Pick"],
+  ]),
+  // ===== Arrive in 2001–02 =====
+  ...team('BOS', '2001-02', [
+    ["kedrick-brown", "Kedrick Brown", 'SF', "2001 #11 Pick"],
+    ["joseph-forte", "Joseph Forte", 'SG', "2001 #21 Pick"],
+    ["joe-johnson", "Joe Johnson", 'SG', "2001 #10 Pick"],
+  ]),
+  ...team('CHA', '2001-02', [
+    ["kirk-haston", "Kirk Haston", 'PF', "2001 #16 Pick"],
+  ]),
+  ...team('CHI', '2001-02', [
+    ["eddy-curry", "Eddy Curry", 'C', "2001 #4 Pick"],
+    ["trenton-hassell", "Trenton Hassell", 'SG', "2001 #30 Pick"],
+  ]),
+  ...team('CLE', '2001-02', [
+    ["desagana-diop", "DeSagana Diop", 'C', "2001 #8 Pick"],
+    ["jeff-trepagnier", "Jeff Trepagnier", 'SG', "2001 #36 Pick"],
+  ]),
+  ...team('DEN', '2001-02', [
+    ["mengke-bateer", "Mengke Bateer", 'C'],
+    ["kenny-satterfield", "Kenny Satterfield", 'PG', "2001 #54 Pick (DAL, traded to DEN)"],
+  ]),
+  ...team('DET', '2001-02', [
+    ["zeljko-rebraca", "Željko Rebrača", 'C'],
+    ["ratko-varda", "Ratko Varda", 'C'],
+    ["rodney-white", "Rodney White", 'SF', "2001 #9 Pick"],
+  ]),
+  ...team('FA', '2001-02', [
+    ["chris-andersen", "Chris Andersen", 'C'],
+    ["isaac-fontaine", "Isaac Fontaine", 'SG'],
+    ["tremaine-fowlkes", "Tremaine Fowlkes", 'SF'],
+    ["ansu-sesay", "Ansu Sesay", 'SF'],
+    ["leon-smith", "Leon Smith", 'C'],
+  ]),
+  ...team('GSW', '2001-02', [
+    ["gilbert-arenas", "Gilbert Arenas", 'PG', "2001 #31 Pick"],
+    ["troy-murphy", "Troy Murphy", 'PF', "2001 #14 Pick"],
+    ["dean-oliver", "Dean Oliver", 'PG'],
+    ["jason-richardson", "Jason Richardson", 'SG', "2001 #5 Pick"],
+  ]),
+  ...team('HOU', '2001-02', [
+    ["tierre-brown", "Tierre Brown", 'SG'],
+    ["eddie-griffin", "Eddie Griffin", 'PF', "2001 #7 Pick (NJN, traded to HOU)"],
+    ["terence-morris", "Terence Morris", 'SF', "2001 #34 Pick (ATL, traded to HOU)"],
+    ["oscar-torres", "Óscar Torres", 'SG'],
+  ]),
+  ...team('IND', '2001-02', [
+    ["jamison-brewer", "Jamison Brewer", 'SG', "2001 #41 Pick"],
+    ["primoz-brezec", "Primož Brezec", 'C'],
+    ["norm-richardson", "Norm Richardson", 'SG'],
+    ["jamaal-tinsley", "Jamaal Tinsley", 'PG', "2001 #27 Pick (VAN, traded to IND)"],
+  ]),
+  ...team('LAL', '2001-02', [
+    ["joe-crispin", "Joe Crispin", 'PG'],
+  ]),
+  ...team('MIA', '2001-02', [
+    ["malik-allen", "Malik Allen", 'PF'],
+    ["ernest-brown", "Ernest Brown", 'C'],
+    ["tang-hamilton", "Tang Hamilton", 'SF'],
+    ["mike-james", "Mike James", 'PG'],
+  ]),
+  ...team('MIN', '2001-02', [
+    ["maurice-evans", "Maurice Evans", 'SG'],
+    ["loren-woods", "Loren Woods", 'C', "2001 #46 Pick"],
+  ]),
+  ...team('NJN', '2001-02', [
+    ["brandon-armstrong", "Brandon Armstrong", 'SG', "2001 #23 Pick (HOU, traded to NJN)"],
+    ["jason-collins", "Jason Collins", 'C', "2001 #18 Pick (HOU, traded to NJN)"],
+    ["richard-jefferson", "Richard Jefferson", 'SF', "2001 #13 Pick (HOU, traded to NJN)"],
+    ["brian-scalabrine", "Brian Scalabrine", 'PF', "2001 #35 Pick"],
+  ]),
+  ...team('ORL', '2001-02', [
+    ["steven-hunter", "Steven Hunter", 'C', "2001 #15 Pick"],
+    ["jeryl-sasser", "Jeryl Sasser", 'SG', "2001 #22 Pick"],
+  ]),
+  ...team('PHI', '2001-02', [
+    ["damone-brown", "Damone Brown", 'SF', "2001 #37 Pick"],
+    ["speedy-claxton", "Speedy Claxton", 'PG'],
+    ["samuel-dalembert", "Samuel Dalembert", 'C', "2001 #26 Pick"],
+    ["alvin-jones", "Alvin Jones", 'C', "2001 #57 Pick"],
+  ]),
+  ...team('PHX', '2001-02', [
+    ["charlie-bell", "Charlie Bell", 'SG'],
+    ["alton-ford", "Alton Ford", 'PF', "2001 #51 Pick"],
+  ]),
+  ...team('POR', '2001-02', [
+    ["ruben-boumtje-boumtje", "Ruben Boumtje-Boumtje", 'C', "2001 #50 Pick"],
+    ["zach-randolph", "Zach Randolph", 'PF', "2001 #19 Pick"],
+  ]),
+  ...team('SAC', '2001-02', [
+    ["gerald-wallace", "Gerald Wallace", 'SF', "2001 #25 Pick"],
+  ]),
+  ...team('SAS', '2001-02', [
+    ["tony-parker", "Tony Parker", 'PG', "2001 #28 Pick"],
+  ]),
+  ...team('SEA', '2001-02', [
+    ["predrag-drobnjak", "Predrag Drobnjak", 'C'],
+    ["vladimir-radmanovic", "Vladimir Radmanović", 'PF', "2001 #12 Pick"],
+    ["earl-watson", "Earl Watson", 'PG', "2001 #40 Pick"],
+  ]),
+  ...team('TOR', '2001-02', [
+    ["carlos-arroyo", "Carlos Arroyo", 'PG'],
+    ["michael-bradley", "Michael Bradley", 'PF', "2001 #17 Pick"],
+  ]),
+  ...team('UTA', '2001-02', [
+    ["jarron-collins", "Jarron Collins", 'C', "2001 #53 Pick"],
+    ["andrei-kirilenko", "Andrei Kirilenko", 'SF'],
+  ]),
+  ...team('VAN', '2001-02', [
+    ["shane-battier", "Shane Battier", 'SF', "2001 #6 Pick"],
+    ["antonis-fotsis", "Antonis Fotsis", 'PF', "2001 #48 Pick"],
+    ["will-solomon", "Will Solomon", 'SG', "2001 #33 Pick"],
+  ]),
+  ...team('WAS', '2001-02', [
+    ["kwame-brown", "Kwame Brown", 'PF', "2001 #1 Pick"],
+    ["brendan-haywood", "Brendan Haywood", 'C', "2001 #20 Pick (CLE, traded to WAS)"],
+    ["bobby-simmons", "Bobby Simmons", 'SF', "2001 #42 Pick (SEA, traded to WAS)"],
+  ]),
 ];
 
 /** Corrections to the original rosters: team and season a player first appears with. */
