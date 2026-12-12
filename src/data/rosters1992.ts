@@ -33,7 +33,7 @@ export const PLAYERS_DATABASE: Player[] = [
   { id: 'kevin-mchale', name: 'Kevin McHale', pos: 'PF', jersey: '32', originTeamId: 'BOS', entrySeason: '1991-92', roleNote: 'Sixth Man Forward' },
   { id: 'kevin-gamble', name: 'Kevin Gamble', pos: 'SG', jersey: '34', originTeamId: 'BOS', entrySeason: '1991-92' },
   { id: 'dee-brown', name: 'Dee Brown', pos: 'PG', jersey: '7', originTeamId: 'BOS', entrySeason: '1991-92' },
-  { id: 'sherman-douglas', name: 'Sherman Douglas', pos: 'PG', jersey: '20', originTeamId: 'BOS', entrySeason: '1991-92' },
+  { id: 'sherman-douglas', name: 'Sherman Douglas', pos: 'PG', jersey: '20', originTeamId: 'MIA', entrySeason: '1991-92' },
   { id: 'rick-fox', name: 'Rick Fox', pos: 'SF', jersey: '44', originTeamId: 'BOS', entrySeason: '1991-92' },
   { id: 'joe-kleine', name: 'Joe Kleine', pos: 'C', jersey: '53', originTeamId: 'BOS', entrySeason: '1991-92' },
 
@@ -203,7 +203,7 @@ export const PLAYERS_DATABASE: Player[] = [
   { id: 'grant-long', name: 'Grant Long', pos: 'PF', jersey: '43', originTeamId: 'MIA', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Power Forward' },
   { id: 'rony-seikaly', name: 'Rony Seikaly', pos: 'C', jersey: '4', originTeamId: 'MIA', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Center' },
   { id: 'kevin-edwards', name: 'Kevin Edwards', pos: 'SG', jersey: '21', originTeamId: 'MIA', entrySeason: '1991-92' },
-  { id: 'brian-shaw', name: 'Brian Shaw', pos: 'PG', jersey: '20', originTeamId: 'MIA', entrySeason: '1991-92' },
+  { id: 'brian-shaw', name: 'Brian Shaw', pos: 'PG', jersey: '20', originTeamId: 'BOS', entrySeason: '1991-92' },
   { id: 'willie-burton', name: 'Willie Burton', pos: 'SF', jersey: '34', originTeamId: 'MIA', entrySeason: '1991-92' },
   { id: 'keith-askins', name: 'Keith Askins', pos: 'SF', jersey: '2', originTeamId: 'MIA', entrySeason: '1991-92' },
   { id: 'alec-kessler', name: 'Alec Kessler', pos: 'C', jersey: '33', originTeamId: 'MIA', entrySeason: '1991-92' },
