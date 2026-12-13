@@ -39,7 +39,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
-  const { saved, setGame, setOvr } = useGameDaySaved(ERA.id);
+  const { saved, setGame, setOvr, setRecord } = useGameDaySaved(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
   const to = milestones.find((m) => m.key === 'finals')!.date;
@@ -75,6 +75,10 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame,
     setOvr,
+    /** Your W-L: typed by hand if you did, else from the results you noted. */
+    record: saved.records[season] ?? record(games),
+    manualRecord: Boolean(saved.records[season]),
+    setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec),
     mine,
     theirs,
     keys: useMemo(() => gameKeys(mine, theirs), [mine, theirs]),
@@ -170,7 +174,8 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-function MatchHeader({ myTeam, rival, mine, theirs, label, action }: {
+function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord }: {
+  myRecord?: { w: number; l: number };
   myTeam: string;
   rival: string;
   mine: PlayerProfile[];
@@ -192,7 +197,12 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action }: {
         <TeamCrest teamId={myTeam} size="lg" />
         <div className="min-w-0 leading-tight">
           <div className="font-bold text-[15px] truncate">{me?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1]">{t('Average')} <b className="text-[#fff]">{teamOvr(mine)}</b></div>
+          <div className="text-[11.5px] text-[#cbd5e1]">
+            {t('Average')} <b className="text-[#fff]">{teamOvr(mine)}</b>
+            {myRecord && myRecord.w + myRecord.l > 0 && (
+              <> · <span className="tabular-nums">{myRecord.w}-{myRecord.l}</span></>
+            )}
+          </div>
         </div>
         <div className="mx-auto font-condensed text-xl font-bold text-[#cbd5e1]">VS</div>
         <div className="min-w-0 leading-tight text-right">
@@ -379,6 +389,55 @@ const addMonths = (ym: string, n: number) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 };
 
+/** Type your team's W-L by hand, for when you have not noted every game and result. */
+function RecordEditor({ record: rec, manual, fromGames, onSave }: {
+  record: { w: number; l: number };
+  manual: boolean;
+  fromGames: { w: number; l: number };
+  onSave: (rec: { w: number; l: number } | null) => void;
+}) {
+  const { t } = usePrefs();
+  const [w, setW] = useState(String(rec.w));
+  const [l, setL] = useState(String(rec.l));
+  const valid = w !== '' && l !== '' && Number(w) >= 0 && Number(l) >= 0;
+  const input = (value: string, set: (v: string) => void, label: string) => (
+    <label className="flex items-center gap-1.5">
+      <span className="text-[12px] font-bold text-slate-500">{label}</span>
+      <input
+        type="number"
+        inputMode="numeric"
+        min={0}
+        max={82}
+        value={value}
+        onChange={(e) => set(e.target.value)}
+        className="w-14 h-9 rounded-md border border-slate-300 bg-white text-center text-[15px] font-bold tabular-nums text-slate-900"
+      />
+    </label>
+  );
+  return (
+    <div className="mt-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+      <div className="text-[12.5px] text-slate-700 mb-2">{t('Your team W-L in your save (if you have not noted every game):')}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        {input(w, setW, t('W'))}
+        {input(l, setL, t('L'))}
+        <button
+          type="button"
+          disabled={!valid}
+          onClick={() => onSave({ w: Number(w), l: Number(l) })}
+          className="h-9 px-3 rounded-md bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer disabled:opacity-40"
+        >
+          {t('Save')}
+        </button>
+        {manual && (
+          <button type="button" onClick={() => onSave(null)} className="h-9 px-1 text-[12.5px] text-slate-500 underline cursor-pointer">
+            {t('Use the noted games ({w}-{l})', { w: fromGames.w, l: fromGames.l })}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** The calendar can be folded to leave the screen to the preview (remembered). */
 const CAL_OPEN_KEY = 'ui-game-day-calendar-open';
 
@@ -402,7 +461,8 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   const [y, mo] = month.split('-').map(Number);
   const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Monday first
-  const rec = record(m.games);
+  const rec = m.record;
+  const [editingRecord, setEditingRecord] = useState(false);
   const gameLabel = useGameLabel();
   const selGame = selected ? m.allGames[selected] : undefined;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -428,20 +488,38 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-2 pb-2 mb-3" aria-label={t('Your schedule')}>
-      <button type="button" onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-2 min-h-8 cursor-pointer text-left">
-        <CalendarDays className="w-4 h-4 text-slate-500 shrink-0" />
-        <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">{t('Your schedule')}</h2>
-        <span className="ml-auto text-[12px] text-slate-500 whitespace-nowrap">
-          {t('{n} games', { n: m.games.length })}
-          {rec.w + rec.l > 0 && (
-            <> · <b className="text-slate-900 tabular-nums">{rec.w}-{rec.l}</b></>
-          )}
-        </span>
-        <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-slate-700 shrink-0">
+      <div className="flex items-center gap-2 min-h-8">
+        <button type="button" onClick={toggle} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-2 min-h-8 cursor-pointer text-left">
+          <CalendarDays className="w-4 h-4 text-slate-500 shrink-0" />
+          <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">{t('Your schedule')}</h2>
+          <span className="text-[12px] text-slate-500 whitespace-nowrap truncate">{t('{n} games', { n: m.games.length })}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setEditingRecord(!editingRecord)}
+          aria-expanded={editingRecord}
+          title={t('Your W-L')}
+          className="inline-flex items-center gap-1 min-h-8 px-2 rounded-md border border-slate-200 text-[12.5px] cursor-pointer shrink-0"
+        >
+          <b className="text-slate-900 tabular-nums">{rec.w}-{rec.l}</b>
+          <Pencil className="w-3 h-3 text-slate-500" />
+        </button>
+        <button type="button" onClick={toggle} aria-label={open ? t('Fold') : t('Open')} className="inline-flex items-center gap-0.5 min-h-8 text-[12px] font-semibold text-slate-700 shrink-0 cursor-pointer">
           {open ? t('Fold') : t('Open')}
           <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </span>
-      </button>
+        </button>
+      </div>
+      {editingRecord && (
+        <RecordEditor
+          record={rec}
+          manual={m.manualRecord}
+          fromGames={record(m.games)}
+          onSave={(v) => {
+            m.setRecord(v);
+            setEditingRecord(false);
+          }}
+        />
+      )}
 
       {/* Folded: just the next games, to jump between previews */}
       {!open && ahead.length > 0 && (
@@ -650,6 +728,7 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
         rival={m.rival}
         mine={m.mine}
         theirs={m.theirs}
+        myRecord={m.record}
         label={`Game Day · ${gameLabel(m.focus, m.game, m.day)}`}
         action={
           <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
@@ -861,6 +940,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           rival={m.rival}
           mine={m.mine}
           theirs={m.theirs}
+          myRecord={m.record}
           label={gameLabel(focus, m.game, m.day)}
           action={
             <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">

@@ -268,9 +268,16 @@ interface Saved {
   games: Record<string, Game>;
   /** OVR typed by the user from their 2K, by player id. */
   ovr: Record<string, number>;
+  /** Your team's W-L typed by hand, by season (when you have not noted every game). */
+  records: Record<string, Record_>;
 }
 
-const EMPTY: Saved = { games: {}, ovr: {} };
+export interface Record_ {
+  w: number;
+  l: number;
+}
+
+const EMPTY: Saved = { games: {}, ovr: {}, records: {} };
 const storeKey = (era: EraId) => `ui-game-day-${era}`;
 const listeners = new Set<() => void>();
 const snapshots: Record<string, Saved> = {};
@@ -286,7 +293,7 @@ function read(era: EraId): Saved {
     for (const [day, rival] of Object.entries(parsed?.rivals ?? {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !games[day]) games[day] = { rival };
     }
-    snapshots[era] = { games, ovr: parsed?.ovr ?? {} };
+    snapshots[era] = { games, ovr: parsed?.ovr ?? {}, records: parsed?.records ?? {} };
   } catch {
     snapshots[era] = EMPTY;
   }
@@ -317,6 +324,12 @@ export function useGameDaySaved(era: EraId) {
       if (game) games[day] = game;
       else delete games[day];
       write(era, { ...read(era), games });
+    },
+    setRecord: (season: SeasonId, rec: Record_ | null) => {
+      const records = { ...read(era).records };
+      if (rec) records[season] = { w: Math.max(0, Math.round(rec.w)), l: Math.max(0, Math.round(rec.l)) };
+      else delete records[season];
+      write(era, { ...read(era), records });
     },
     setOvr: (playerId: string, value: number | null) => {
       const ovr = { ...read(era).ovr };
