@@ -794,7 +794,6 @@ export const ES: Record<string, string> = {
   "Win": "Victoria",
   "Loss": "Derrota",
   "Your schedule": "Tu calendario",
-  "{n} games noted": "{n} partidos apuntados",
   "W": "G",
   "L": "P",
   "Tap a day to note your game. @ = away. Orange ring = the day your save is on.": "Toca un día para apuntar tu partido. @ = fuera. Borde de color = el día en que vas.",
@@ -820,4 +819,7 @@ export const ES: Record<string, string> = {
   "Star: OVR {n} or more": "Estrella: OVR {n} o más",
   "Star": "Estrella",
   "= star, OVR {n} or more.": "= estrella, OVR {n} o más.",
+  "Fold": "Plegar",
+  "Open": "Abrir",
+  "{n} games": "{n} partidos",
 };
