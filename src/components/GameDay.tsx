@@ -866,11 +866,7 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
       <div className="text-[11.5px] text-slate-500 truncate">
         {[firstName(p), p.player.pos].filter(Boolean).join(' · ')}
       </div>
-      <div className={`flex items-center gap-1.5 ${right ? 'justify-end' : ''}`}>
-        {right && <Ovr p={p} />}
-        <b className="text-[16px] text-slate-900 truncate">{lastName(p)}</b>
-        {!right && <Ovr p={p} />}
-      </div>
+      <b className="block text-[16px] text-slate-900 truncate">{lastName(p)}</b>
       <div className="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
         {t('{pts} pts', { pts: p.pts.toFixed(1) })} · {p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: p.reb.toFixed(1) }) : t('{n} ast', { n: p.ast.toFixed(1) })}
       </div>
@@ -898,7 +894,7 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
       </div>
       <div className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[13px] text-slate-700 leading-snug">{tip(d)}</div>
       <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
-        {t('Best OVR of each starting five. Percentile against the real {season} league.', { season })}
+        {t('The best player of each starting five. Percentile against the real {season} league.', { season })}
       </p>
     </section>
   );
@@ -913,9 +909,7 @@ function StarDuelStrip({ d, myTeam, rival }: { d: StarDuel; myTeam: string; riva
   const side = (p: PlayerProfile, right?: boolean) => (
     <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
       <div className="text-[14px] font-bold text-slate-900 truncate">
-        {right && <span className="text-[12px] font-semibold text-slate-500 tabular-nums">{p.ovr} </span>}
         {lastName(p)}
-        {!right && <span className="text-[12px] font-semibold text-slate-500 tabular-nums"> {p.ovr}</span>}
       </div>
       <div className="text-[11px] text-slate-500 tabular-nums">{t('{pts} pts', { pts: p.pts.toFixed(1) })}</div>
     </div>
