@@ -10,7 +10,7 @@
  *   node scripts/build-schedules.mjs nbaallelo.csv
  *
  * Output: src/data/gameDay/schedule-{era}-{season}.json
- *   teams[teamId] = [[YYYY-MM-DD, rivalId, away (1|0)], ...]
+ *   teams[teamId] = [[YYYY-MM-DD, rivalId, away (1|0), points, rival points], ...]  (real result)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -44,7 +44,13 @@ for (const { era, year } of TARGETS) {
     const [m, d, y] = r[col.date_game].split('/');
     const day = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
     const team = appId(r[col.team_id]);
-    (teams[team] ??= []).push([day, appId(r[col.opp_id]), r[col.game_location] === 'A' ? 1 : 0]);
+    (teams[team] ??= []).push([
+      day,
+      appId(r[col.opp_id]),
+      r[col.game_location] === 'A' ? 1 : 0,
+      Number(r[col.pts]),
+      Number(r[col.opp_pts]),
+    ]);
   }
   for (const games of Object.values(teams)) games.sort((a, b) => a[0].localeCompare(b[0]));
   const file = join(root, 'src', 'data', 'gameDay', `schedule-${era}-${seasonId(year)}.json`);
