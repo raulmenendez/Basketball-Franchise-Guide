@@ -817,4 +817,7 @@ export const ES: Record<string, string> = {
   "Delete game": "Borrar partido",
   "Did not play this season in real life: stats from his last season.": "No jugó esta temporada en la realidad: datos de su última temporada.",
   "Stats {season}": "Datos {season}",
+  "Star: OVR {n} or more": "Estrella: OVR {n} o más",
+  "Star": "Estrella",
+  "= star, OVR {n} or more.": "= estrella, OVR {n} o más.",
 };
