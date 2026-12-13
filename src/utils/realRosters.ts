@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { EraId } from '../data/eras';
 import { Player, SeasonId } from '../types/nba';
 
-/** [name, position, games, games started, minutes per game] as recorded by Basketball-Reference. */
+/** [name, position, games, games started, minutes per game] from Wikipedia (see scripts/build-real-rosters.mjs). */
 export type RealPlayerRow = [name: string, pos: Player['pos'], games: number, gamesStarted: number, mpg: number];
 
 export interface RealTeamSeason {
@@ -60,7 +60,7 @@ export const normalizeName = (name: string) =>
     .replace(/\b(jr|sr|ii|iii|iv)\b\.?/g, '')
     .replace(/[^a-z0-9]/g, '');
 
-/** Basketball-Reference names that differ from the names used in the app. */
+/** Real-roster names that differ from the names used in the app. */
 export const ALIASES: Record<string, string> = {
   mettaworldpeace: 'ronartest',
   armengilliam: 'armongilliam',

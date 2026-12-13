@@ -72,6 +72,23 @@ const seasonId = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
 // Wikipedia writes the turn of the century in full: "1999–2000 Atlanta Hawks season".
 const seasonTitle = (y, name) => `${y}–${y === 1999 ? 2000 : String((y + 1) % 100).padStart(2, '0')} ${name} season`;
 
+/**
+ * Wikipedia names that differ from the names used by the app (and by NBA 2K rosters).
+ * Keys are Wikipedia names (or article titles, for namesakes); values are the app's names.
+ */
+const NAME_FIXES = {
+  'Penny Hardaway': 'Anfernee Hardaway', 'David Greenwood': 'Dave Greenwood', 'Dino Rađa': 'Dino Radja',
+  'Micheal Ray Richardson': 'Michael Ray Richardson', 'Cadillac Anderson': 'Greg Anderson',
+  'Metta Sandiford-Artest': 'Metta World Peace', 'Louis Williams': 'Lou Williams', 'Joe C. Meriweather': 'Joe Meriweather',
+  'Akeem Olajuwon': 'Hakeem Olajuwon', 'Dwayne Washington': 'Pearl Washington', 'John "Hot Rod" Williams': 'Hot Rod Williams',
+  'John Williams (basketball, born 1962)': 'Hot Rod Williams', 'Aleksandar Pavlović': 'Sasha Pavlović',
+  'Michael Sweetney': 'Mike Sweetney', 'Louis Amundson': 'Lou Amundson', 'George L. Johnson': 'George Johnson',
+  'Predrag Danilović': 'Sasha Danilović', 'Slava Medvedenko': 'Stanislav Medvedenko', 'Michael Batiste': 'Mike Batiste',
+  'Flip Murray': 'Ronald Murray', 'Saša Vujačić': 'Sasha Vujačić', 'Victor Khryapa': 'Viktor Khryapa',
+  'Nene Hilario': 'Nenê', 'Maurice Williams': 'Mo Williams', 'Predrag Stojaković': 'Peja Stojaković', 'Bill Walker': 'Henry Walker',
+};
+const appName = (name, title) => NAME_FIXES[title] ?? NAME_FIXES[name] ?? name.replace(/\s*\([^)]*\)$/, '');
+
 // ---------------------------------------------------------------- Wikipedia access (cached)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -387,7 +404,7 @@ for (const p of plan) {
   if (p.info?.stats) {
     report.table++;
     list = p.info.stats.map((s) => ({
-      name: s.name,
+      name: appName(s.name, s.title),
       pos: players[s.title]?.pos ?? SHORT_POS[s.pos?.toUpperCase()] ?? 'SF',
       g: s.g, gs: s.gs, mp: s.g * s.mpg,
     }));
@@ -399,7 +416,7 @@ for (const p of plan) {
       if (!pl?.isNbaPlayer || seen.has(playerPages[t].title)) continue;
       seen.add(playerPages[t].title);
       for (const r of pl.rows.filter((r) => r.team === seasonKey(p.title) && r.g)) {
-        list.push({ name: playerPages[t].title.replace(/\s*\(.*\)$/, ''), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
+        list.push({ name: appName(playerPages[t].title, playerPages[t].title), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
       }
     }
     if (list.length >= 5) report.careers++;

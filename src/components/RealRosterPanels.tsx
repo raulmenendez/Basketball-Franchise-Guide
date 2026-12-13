@@ -165,7 +165,15 @@ export function RealTeamPanel({
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             {real.w != null && <span className="font-mono tabular-nums">{recordText(real, t)} · </span>}
-            {t('Starters by games started, rotation by minutes. Source: Basketball-Reference.')}
+            {t('Starters by games started, rotation by minutes.')}{' '}
+            <a
+              href="https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-dotted hover:text-slate-700"
+            >
+              {t('Source: Wikipedia (CC BY-SA 4.0).')}
+            </a>
           </p>
         </div>
         {compare && comparison && (
