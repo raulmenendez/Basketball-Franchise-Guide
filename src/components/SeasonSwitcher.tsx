@@ -56,7 +56,7 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t('Change era and season ({era} · {season})', { era: t(ERA.name), season: seasonShort(state.activeSeason) })}
-        className={`inline-flex items-center gap-1.5 h-10 pl-3 pr-2 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
+        className={`inline-flex items-center gap-1.5 h-10 pl-3 pr-2 max-[379px]:pl-2.5 max-[379px]:pr-1.5 max-[379px]:gap-1 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
       >
         <span className="font-condensed font-bold uppercase tracking-wide text-[15px] text-brand-orange leading-none">
           {shortEraName(eraId)}
@@ -64,7 +64,7 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         <span className="font-condensed font-extrabold text-[19px] leading-none tabular-nums">
           {seasonShort(state.activeSeason)}
         </span>
-        <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown className={`w-4 h-4 shrink-0 max-[379px]:w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open &&
         createPortal(
@@ -266,79 +266,55 @@ function SeasonPickerPanel({
 /* Strip: thin bar under the header with arrows + season progress    */
 /* ------------------------------------------------------------------ */
 
-export function SeasonStrip({
+/** Era · season pill with thin, unboxed arrows to step to the previous / next season. */
+export function SeasonNav({
   state,
   onSelectSeason,
-}: SeasonNavProps) {
-  const { t, seasonLabel, showAllMoves } = usePrefs();
+  tone = 'dark',
+  className = '',
+}: SeasonNavProps & { tone?: 'dark' | 'light'; className?: string }) {
+  const { t, seasonLabel } = usePrefs();
   const idx = SEASONS.findIndex((s) => s.id === state.activeSeason);
   const prev = idx > 0 ? SEASONS[idx - 1] : null;
   const next = idx < SEASONS.length - 1 ? SEASONS[idx + 1] : null;
-  const ready = isSeasonReady(ERA, state.activeSeason);
-  const p = seasonProgress(state, state.activeSeason, showAllMoves);
-
-  const arrow =
-    'inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-900 hover:bg-slate-200 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors shrink-0';
-
+  const arrow = `inline-flex items-center justify-center w-7 max-[379px]:w-5 h-10 shrink-0 cursor-pointer transition-colors disabled:opacity-25 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-brand-orange rounded ${
+    tone === 'dark' ? 'text-brand-cream/70 hover:text-brand-cream' : 'text-slate-500 hover:text-slate-900'
+  }`;
   return (
-    <section aria-label={t('Simulation Season')} className="bg-white border-b border-slate-200">
-      <div className="max-w-[1440px] mx-auto flex items-center gap-2 sm:gap-3 px-2 sm:px-6 py-1.5">
-        <div className="hidden lg:block shrink-0 mr-2">
-          <SeasonPill state={state} onSelectSeason={onSelectSeason} tone="light" />
-        </div>
-        <button
-          type="button"
-          className={arrow}
-          disabled={!prev}
-          onClick={() => prev && onSelectSeason(prev.id)}
-          aria-label={prev ? t('Previous season: {s}', { s: seasonLabel(prev.id) }) : t('Previous season')}
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
+    <div className={`flex items-center min-w-0 ${className}`}>
+      <button
+        type="button"
+        className={arrow}
+        disabled={!prev}
+        onClick={() => prev && onSelectSeason(prev.id)}
+        aria-label={prev ? t('Previous season: {s}', { s: seasonLabel(prev.id) }) : t('Previous season')}
+      >
+        <ChevronLeft className="w-5 h-5" strokeWidth={1.75} />
+      </button>
+      <SeasonPill state={state} onSelectSeason={onSelectSeason} tone={tone} className="min-w-0" />
+      <button
+        type="button"
+        className={arrow}
+        disabled={!next}
+        onClick={() => next && onSelectSeason(next.id)}
+        aria-label={next ? t('Next season: {s}', { s: seasonLabel(next.id) }) : t('Next season')}
+      >
+        <ChevronRight className="w-5 h-5" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+}
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between gap-2 mb-1">
-            <span className="min-w-0 truncate">
-              <span className="font-condensed text-[15px] font-bold text-slate-900">
-                <span className="sm:hidden">{t('Season')} {idx + 1}/{SEASONS.length}</span>
-                <span className="hidden sm:inline">{t('Season {n} of {total}', { n: idx + 1, total: SEASONS.length })}</span>
-              </span>
-              {ready && (
-                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                  <span className="sm:hidden"> · {p.done}/{p.total}</span>
-                  <span className="hidden sm:inline">
-                    {' · '}
-                    {t('{a}/{b} trades', { a: p.tradesDecided, b: p.trades.length })}
-                    {p.signings.length > 0 && <> · {t('{a}/{b} signings', { a: p.signingsDecided, b: p.signings.length })}</>}
-                    {' · '}
-                    {t('{a}/{b} retirements', { a: p.retsDecided, b: p.rets.length })}
-                  </span>
-                </span>
-              )}
-            </span>
-            {ready && <span className="font-mono text-[11px] text-slate-900 tabular-nums shrink-0">{p.pct}%</span>}
-          </div>
-          {ready ? (
-            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full rounded-full bg-brand-orange transition-all" style={{ width: `${Math.max(p.pct, 2)}%` }} />
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-              <Clock className="w-3.5 h-3.5" />
-              {t('Season data in preparation')}
-            </div>
-          )}
-        </div>
-
-        <button
-          type="button"
-          className={arrow}
-          disabled={!next}
-          onClick={() => next && onSelectSeason(next.id)}
-          aria-label={next ? t('Next season: {s}', { s: seasonLabel(next.id) }) : t('Next season')}
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
+/**
+ * Desktop strip under the header with the season nav. On phones and tablets the nav lives in the
+ * header. Season progress bar hidden for now (Raúl, 13-dic); it still shows in the pill's sheet.
+ */
+export function SeasonStrip({ state, onSelectSeason }: SeasonNavProps) {
+  const { t } = usePrefs();
+  return (
+    <section aria-label={t('Simulation Season')} className="hidden lg:block bg-white border-b border-slate-200">
+      <div className="max-w-[1440px] mx-auto flex items-center px-6 py-1.5">
+        <SeasonNav state={state} onSelectSeason={onSelectSeason} tone="light" className="-ml-2" />
       </div>
     </section>
   );

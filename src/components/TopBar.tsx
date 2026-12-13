@@ -2,7 +2,7 @@ import { AArrowUp, CalendarDays, Menu, Moon, Settings, Sun, X } from 'lucide-rea
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
-import { SeasonPill } from './SeasonSwitcher';
+import { SeasonNav } from './SeasonSwitcher';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { badgeLabel, NavBadges } from '../utils/pendingBadges';
 
@@ -216,7 +216,7 @@ export function TopBar({
 
   return (
     <header className="sticky top-0 z-30 bg-brand-navy text-brand-cream dark:bg-brand-navy-deep shadow-sm">
-      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 lg:h-16 flex items-center justify-between gap-3 lg:gap-8">
+      <div className="max-w-[1440px] mx-auto px-3 sm:px-6 h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-3 lg:gap-8">
         {/* Brand */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 lg:shrink-0">
           <button
@@ -245,9 +245,11 @@ export function TopBar({
               </span>
             </span>
           </a>
-          <div className="lg:hidden min-w-0 ml-1 sm:ml-3">
-            <SeasonPill state={state} onSelectSeason={onSelectSeason} />
-          </div>
+        </div>
+
+        {/* Phones and tablets: era · season pill centred in the header */}
+        <div className="lg:hidden flex-1 min-w-0 flex justify-center">
+          <SeasonNav state={state} onSelectSeason={onSelectSeason} />
         </div>
 
         {/* Primary navigation (desktop) */}
