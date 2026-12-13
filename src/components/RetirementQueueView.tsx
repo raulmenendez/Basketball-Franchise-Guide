@@ -205,7 +205,7 @@ export function RetirementQueueView({
       ) : null}
       {/* Retirement Cards List */}
       {scope === 'season' && !isSeasonReady(ERA, state.activeSeason) ? null : filteredRetirements.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-2">
           {filteredRetirements.map((ret) => (
             <SwipeRow
               key={ret.id}
