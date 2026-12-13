@@ -40,6 +40,8 @@ interface GameDayData {
   season: SeasonId;
   zones: boolean;
   players: Record<string, Row>;
+  /** Players who did not play that season, from their last season played. */
+  previous?: Record<string, [season: SeasonId, ...row: Row]>;
 }
 
 const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
@@ -101,14 +103,19 @@ export interface PlayerProfile {
   /** Strengths, best first. */
   strengths: Skill[];
   poorFreeThrows: boolean;
-  /** No stats that season (injured, did not play...). */
+  /** No stats that season nor in the seasons before. */
   noData: boolean;
+  /** Stats from an earlier season (the player did not play this one in real life). */
+  fromSeason?: SeasonId;
 }
 
 export function profileOf(player: Player, data: GameDayData, ovrOverrides: Record<string, number>): PlayerProfile {
   const byName = normName(player.name);
-  const row =
-    data.players[byName] ?? data.players[ALIASES[byName] ?? ''] ?? data.players[player.id.replace(/-/g, ' ')];
+  const keys = [byName, ALIASES[byName] ?? '', player.id.replace(/-/g, ' ')];
+  const current = keys.map((k) => data.players[k]).find(Boolean);
+  // Not in that season (you kept a player who retired or sat out in real life): last season played.
+  const older = current ? undefined : keys.map((k) => data.previous?.[k]).find(Boolean);
+  const row: Row | undefined = current ?? (older ? (older.slice(1) as Row) : undefined);
   const scores = Object.fromEntries(SKILLS.map((k, i) => [k, row ? row[4 + i] : 0])) as Record<Skill, number>;
   // "Scorer" only for real go-to scorers (20+ points a game).
   const strengths = SKILLS.filter((k) => scores[k] >= STRENGTH_MIN && (k !== 'score' || (row?.[1] ?? 0) >= 20)).sort(
@@ -126,6 +133,7 @@ export function profileOf(player: Player, data: GameDayData, ovrOverrides: Recor
     strengths,
     poorFreeThrows: Boolean(row && row[3] >= 1.5 && row[2] < POOR_FT),
     noData: !row,
+    fromSeason: older?.[0],
   };
 }
 
@@ -133,7 +141,7 @@ const POS_RANK: Record<Player['pos'], number> = { PG: 0, SG: 1, SF: 2, PF: 3, C:
 
 /**
  * The team's starting five in your save: its 2K starters still on the team, completed with the
- * best remaining players (by OVR) when trades or absences took some away. Ordered PG → C.
+ * best remaining players (by OVR) when trades took some away. Ordered PG → C.
  */
 export function startingFive(
   snap: TeamRosterSnapshot | undefined,
@@ -142,9 +150,9 @@ export function startingFive(
 ): PlayerProfile[] {
   if (!snap) return [];
   const all = snap.activePlayers.map((e) => profileOf(e.player, data, ovrOverrides));
-  // Starters who did not play that season in real life (retired, injured) sit out.
-  const five = all.filter((p) => p.player.isStarter && !p.noData).slice(0, 5);
-  const rest = all.filter((p) => !five.includes(p)).sort((a, b) => Number(a.noData) - Number(b.noData) || b.ovr - a.ovr);
+  // Your save's roster rules: a starter you kept (e.g. a retirement you skipped) still starts.
+  const five = all.filter((p) => p.player.isStarter).slice(0, 5);
+  const rest = all.filter((p) => !five.includes(p)).sort((a, b) => b.ovr - a.ovr);
   while (five.length < 5 && rest.length) {
     // Prefer someone for the missing position.
     const missing = (['PG', 'SG', 'SF', 'PF', 'C'] as const).find((pos) => !five.some((p) => p.player.pos === pos));

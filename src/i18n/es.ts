@@ -815,4 +815,6 @@ export const ES: Record<string, string> = {
   "Pick the rival": "Elige el rival",
   "Yes, delete": "Sí, borrar",
   "Delete game": "Borrar partido",
+  "Did not play this season in real life: stats from his last season.": "No jugó esta temporada en la realidad: datos de su última temporada.",
+  "Stats {season}": "Datos {season}",
 };
