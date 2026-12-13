@@ -26,7 +26,7 @@ export function UndoBar({ entry, onClose }: { entry: UndoEntry | null; onClose: 
   return (
     <div
       role="status"
-      className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-5 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[420px] z-50 flex items-center gap-3 rounded-xl bg-[#0f172a] text-[#fff] pl-4 pr-1.5 py-1.5 shadow-lg"
+      className="fixed bottom-[calc(5.5rem+var(--dock,0px)+env(safe-area-inset-bottom))] lg:bottom-5 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[420px] z-50 flex items-center gap-3 rounded-xl bg-[#0f172a] text-[#fff] pl-4 pr-1.5 py-1.5 shadow-lg"
     >
       <span className="flex-1 min-w-0 text-[13px] truncate">
         {entry.status === 'executed' ? t('Marked as done') : t('Marked as skipped')}

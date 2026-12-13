@@ -731,5 +731,11 @@ export const ES: Record<string, string> = {
   "Season agenda": "Agenda de la temporada",
   "By date": "Por fecha",
   "By season": "Por temporadas",
+  "Today": "Hoy",
+  "Next": "Próximo",
+  "1 of {n}": "1 de {n}",
+  "Open the agenda · you are on {date}": "Ver la agenda · vas por el {date}",
+  "Open the agenda · set the day of your save": "Ver la agenda · marca el día de tu partida",
+  "Open the full agenda": "Abrir la agenda completa",
   "Agenda": "Agenda",
 };

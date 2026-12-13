@@ -8,6 +8,7 @@ import {
 } from './components/CustomTradeModal';
 import { LeagueRostersView } from './components/LeagueRostersView';
 import { FreeAgentPool } from './components/FreeAgentPool';
+import { AgendaRail, NextUpStrip } from './components/NextUp';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -605,7 +606,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-24 lg:pb-8">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-[calc(6rem+var(--dock,0px))] lg:pb-8">
           {!isInstalled && (isInstallable || isIOS) && !installBannerDismissed && (
             <div className="lg:hidden mb-4 bg-white border border-slate-200 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -720,7 +721,27 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
             />
           )}
         </main>
+
+        {/* Desktop: the Agenda stays in view on the right of every other section */}
+        {activeTab !== 'history' && (
+          <AgendaRail
+            state={state}
+            onDecide={handleAgendaDecision}
+            onOpenItem={handleOpenAgendaItem}
+            onOpenAgenda={() => openAgenda('date')}
+          />
+        )}
       </div>
+
+      {/* Phones and tablets: the next Agenda task, docked above the bottom bar */}
+      {activeTab !== 'history' && (
+        <NextUpStrip
+          state={state}
+          onDecide={handleAgendaDecision}
+          onOpenItem={handleOpenAgendaItem}
+          onOpenAgenda={() => openAgenda('date')}
+        />
+      )}
 
       {/* Mobile Fixed Thumb-Zone Navigation */}
       <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} badges={navBadges} />
@@ -782,7 +803,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
       {toastMessage && (
         <div
           role="status"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-5 left-4 right-20 lg:left-auto lg:right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-md text-xs font-medium shadow-sm"
+          className="fixed bottom-[calc(5.5rem+var(--dock,0px)+env(safe-area-inset-bottom))] lg:bottom-5 left-4 right-20 lg:left-auto lg:right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-md text-xs font-medium shadow-sm"
         >
           {toastMessage}
         </div>
