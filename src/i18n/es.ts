@@ -841,7 +841,7 @@ export const ES: Record<string, string> = {
   "{n} ast": "{n} ast",
   "Even duel {w}-{l}.": "Duelo igualado {w}-{l}.",
   "Edge {name} {w}-{l}.": "Ventaja {name} {w}-{l}.",
-  "Best OVR of each starting five. Percentile against the real {season} league.": "El mejor OVR de cada quinteto. Percentil frente a la liga real {season}.",
+  "The best player of each starting five. Percentile against the real {season} league.": "El mejor jugador de cada quinteto. Percentil frente a la liga real {season}.",
   "{name} is their scorer: put your best defender on him.": "{name} es su anotador: ponle encima a tu mejor defensor.",
   "{name} rules the paint: deny him the post and send help.": "{name} manda en la pintura: no le dejes recibir al poste y manda ayudas.",
   "{name} lives in the mid-range: take away the pull-up jumper.": "{name} vive en la media distancia: quítale el tiro tras bote.",
