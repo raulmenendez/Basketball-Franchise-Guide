@@ -1,7 +1,7 @@
 import { FilterBar } from './FilterBar';
-import { useTeamLook } from '../teamLook';
+import { teamFullName, useTeamLook } from '../teamLook';
 import { useMemo, useState } from 'react';
-import { ERA, HISTORICAL_SIGNINGS, TEAM_MAP } from '../data/era';
+import { ERA, HISTORICAL_SIGNINGS, PLAYER_MAP, TEAM_MAP } from '../data/era';
 import { areSigningsReady } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, TradeDecisionStatus, TradeSignificance } from '../types/nba';
@@ -10,6 +10,8 @@ import { SeasonInPreparation } from './SeasonInPreparation';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
 import { SigningCard } from './SigningCard';
+import { SwipeRow } from './SwipeRow';
+import { UndoBar, useUndo } from './UndoBar';
 
 interface SigningQueueViewProps {
   state: LeagueLedgerState;
@@ -28,6 +30,13 @@ export function SigningQueueView({
 }: SigningQueueViewProps) {
   const { fullName } = useTeamLook();
   const { t, showAllMoves } = usePrefs();
+  const undo = useUndo();
+  /** Decision taken by swiping a card, with an undo bar. */
+  const swipeDecide = (id: string, status: TradeDecisionStatus, title: string) => {
+    onSetSigningDecision(id, status);
+    undo.show({ title, status, undo: () => onSetSigningDecision(id, 'pending') });
+  };
+  const nameOf = (playerId: string) => resolvePlayer(playerId, state.customPlayers)?.name ?? PLAYER_MAP[playerId]?.name ?? playerId;
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
@@ -148,8 +157,17 @@ export function SigningQueueView({
           {filtered.length > 0 ? (
             <div className="space-y-4">
               {filtered.map((sg) => (
-                <SigningCard
+                <SwipeRow
                   key={sg.id}
+                  as="div"
+                  className=""
+                  disabled={(state.signingDecisions?.[sg.id] ?? 'pending') !== 'pending'}
+                  rightLabel={t('Done')}
+                  leftLabel={t('Skip')}
+                  onSwipeRight={() => swipeDecide(sg.id, 'executed', t('{name} signs with {team}', { name: nameOf(sg.playerId), team: teamFullName(sg.toTeamId, sg.season) }))}
+                  onSwipeLeft={() => swipeDecide(sg.id, 'skipped', t('{name} signs with {team}', { name: nameOf(sg.playerId), team: teamFullName(sg.toTeamId, sg.season) }))}
+                >
+                <SigningCard
                   signing={sg}
                   status={state.signingDecisions?.[sg.id] ?? 'pending'}
                   state={state}
@@ -158,6 +176,7 @@ export function SigningQueueView({
                   onSetDecision={onSetSigningDecision}
                   onSignElsewhere={onSignElsewhere}
                 />
+                </SwipeRow>
               ))}
             </div>
           ) : (
@@ -170,6 +189,7 @@ export function SigningQueueView({
           )}
         </>
       )}
+      <UndoBar entry={undo.entry} onClose={undo.clear} />
     </div>
   );
 }
