@@ -70,7 +70,7 @@ export function HistoryTimeline({ state, onOpenSeason }: HistoryTimelineProps) {
             <li
               key={season.id}
               ref={isActive ? activeRef : undefined}
-              className="relative pl-9 pb-4 last:pb-0 scroll-mt-32 lg:scroll-mt-36"
+              className="relative pl-9 pb-4 last:pb-0 scroll-mt-32 lg:scroll-mt-48"
             >
               <span
                 className={`absolute left-0 top-3 w-6 h-6 rounded-full border-2 flex items-center justify-center ${

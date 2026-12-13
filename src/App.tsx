@@ -1,5 +1,5 @@
 import { TeamLookProvider } from './teamLook';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery, WIDE_QUERY } from './hooks/useMediaQuery';
 import { BackToTop } from './components/BackToTop';
 import {
@@ -8,6 +8,8 @@ import {
   CustomTradeSeed,
 } from './components/CustomTradeModal';
 import { LeagueRostersView } from './components/LeagueRostersView';
+import { RealityStripMeter } from './components/RealRosterPanels';
+import { realSeasonFor } from './utils/realRosters';
 import { FreeAgentPool } from './components/FreeAgentPool';
 import { NextUpStrip } from './components/NextUp';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -193,7 +195,10 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
   useEffect(() => {
     if (isWide && activeTab === 'history') setActiveTab('queue');
   }, [isWide, activeTab]);
-  const agendaColumnRef = useRef<HTMLElement>(null);
+  const agendaColumnRef = useRef<HTMLDivElement>(null);
+  // «See what’s missing» from the % in the Agenda column opens that list in Plantillas
+  const [gapsRequest, setGapsRequest] = useState(0);
+  const clearGapsRequest = useCallback(() => setGapsRequest(0), []);
   // Agenda page (header button): by date, or the Historical Timeline by season.
   const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
   const openAgenda = (mode: AgendaMode) => {
@@ -210,7 +215,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
   const { isInstallable, isInstalled, isIOS } = usePWAInstall();
-  const { t, formatDate, showAllMoves } = usePrefs();
+  const { t, formatDate, showAllMoves, seasonShort } = usePrefs();
 
   // What is still to do this season, shown as badges on the navigation
   const liveRosters = useMemo(() => computeLeagueRosters(state, 'live'), [state]);
@@ -597,10 +602,18 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         onImportJson={handleImportJson}
         onResetLedger={() => setResetConfirmOpen(true)}
       />
-      <SeasonStrip
-        state={state}
-        onSelectSeason={handleSelectSeason}
-      />
+      <SeasonStrip state={state} onSelectSeason={handleSelectSeason}>
+        {leagueReality && (
+          <RealityStripMeter
+            {...leagueReality}
+            seasonText={seasonShort(realSeasonFor(state.activeSeason))}
+            onOpenGaps={() => {
+              setActiveTab('rosters');
+              setGapsRequest((n) => n + 1);
+            }}
+          />
+        )}
+      </SeasonStrip>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
         <Sidebar
@@ -686,6 +699,8 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
                 setActiveTab('signings');
               }}
               onBringToRealTeam={handleBringToRealTeam}
+              openGapsRequest={gapsRequest}
+              onGapsRequestHandled={clearGapsRequest}
               onAddCustomPlayer={handleAddCustomPlayer}
               onRemoveCustomPlayer={handleRemoveCustomPlayer}
               onManualRetirePlayer={handleManualRetirePlayer}
@@ -738,22 +753,23 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         {/* PCs and landscape tablets: the full Agenda, fixed on the right of every section */}
         {isWide && (
           <aside
-            ref={agendaColumnRef}
             aria-label={t('Season agenda')}
-            className="w-[360px] xl:w-[420px] shrink-0 sticky top-16 self-start h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-l border-slate-200 bg-slate-50/60 px-5 pt-5 pb-8"
+            className="w-[360px] xl:w-[420px] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
           >
-            <AgendaPage
-              mode={agendaMode}
-              onModeChange={setAgendaMode}
-              state={state}
-              onSetDay={handleSetAgendaDay}
-              onDecide={handleAgendaDecision}
-              onOpenItem={handleOpenAgendaItem}
-              onOpenSeason={(season) => {
-                handleSelectSeason(season);
-                setActiveTab('queue');
-              }}
-            />
+            <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-8">
+              <AgendaPage
+                mode={agendaMode}
+                onModeChange={setAgendaMode}
+                state={state}
+                onSetDay={handleSetAgendaDay}
+                onDecide={handleAgendaDecision}
+                onOpenItem={handleOpenAgendaItem}
+                onOpenSeason={(season) => {
+                  handleSelectSeason(season);
+                  setActiveTab('queue');
+                }}
+              />
+            </div>
           </aside>
         )}
       </div>

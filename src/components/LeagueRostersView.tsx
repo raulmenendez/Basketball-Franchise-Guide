@@ -27,6 +27,9 @@ interface LeagueRostersViewProps {
   onManualRetirePlayer: (playerId: string, teamId: string) => void;
   onReleasePlayer: (playerId: string, teamId: string) => void;
   onRestoreRetiredPlayer: (entry: RetiredPlayerEntry) => void;
+  /** Set when the % in the Agenda column asks for «See what’s missing»; cleared with onGapsRequestHandled. */
+  openGapsRequest?: number;
+  onGapsRequestHandled?: () => void;
 }
 
 const DIVISIONS_4: { division: Division; conference: 'East' | 'West' }[] = [
@@ -57,6 +60,8 @@ export function LeagueRostersView({
   onManualRetirePlayer,
   onReleasePlayer,
   onRestoreRetiredPlayer,
+  openGapsRequest = 0,
+  onGapsRequestHandled,
 }: LeagueRostersViewProps) {
   const { t, seasonLabel, seasonShort, pick, lang } = usePrefs();
   const { getLook, fullName } = useTeamLook();
@@ -133,6 +138,12 @@ export function LeagueRostersView({
     [realComparisons]
   );
   const [gapsOpen, setGapsOpen] = useState(false);
+  useEffect(() => {
+    if (!openGapsRequest) return;
+    setRosterViewMode('live');
+    setGapsOpen(true);
+    onGapsRequestHandled?.();
+  }, [openGapsRequest, onGapsRequestHandled]);
   const gapHandlers: GapHandlers = { onJumpToTeamTrades, onJumpToTeamSignings, onBringToRealTeam };
 
   const selectedSnapshot = activeRosters[selectedTeamId] ?? activeRosters['CHI'];
@@ -251,8 +262,11 @@ export function LeagueRostersView({
           </div>
         </div>
 
+        {/* From 1024px the % sits fixed on top of the Agenda column instead */}
         {rosterViewMode !== 'baseline-2k27' && leagueReality && (
-          <RealityMeter {...leagueReality} seasonText={realSeasonText} onOpenGaps={() => setGapsOpen(true)} />
+          <div className="lg:hidden">
+            <RealityMeter {...leagueReality} seasonText={realSeasonText} onOpenGaps={() => setGapsOpen(true)} />
+          </div>
         )}
       </div>
 

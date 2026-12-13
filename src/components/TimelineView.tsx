@@ -72,7 +72,7 @@ function SectionNav({ current }: { current: EraSetupSection | null }) {
 
       <div
         aria-hidden={!showBar}
-        className={`fixed left-0 right-0 top-[60px] lg:top-[68px] z-20 transition-all duration-200 ${
+        className={`fixed left-0 right-0 top-[60px] lg:top-[117px] lg:left-[max(0px,calc((100vw-1440px)/2))] lg:right-[calc(max(0px,calc((100vw-1440px)/2))+360px)] xl:right-[calc(max(0px,calc((100vw-1440px)/2))+420px)] z-20 transition-all duration-200 ${
           showBar ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
         }`}
       >
@@ -108,7 +108,7 @@ function useCurrentSection() {
   const [current, setCurrent] = useState<EraSetupSection | null>(null);
   useEffect(() => {
     const onScroll = () => {
-      const line = window.innerWidth >= 1024 ? 220 : 200;
+      const line = window.innerWidth >= 1024 ? 272 : 200;
       let found: EraSetupSection | null = null;
       for (const { id } of SECTIONS) {
         const el = document.getElementById(sectionDomId(id));
@@ -311,7 +311,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
 
       {/* 01 · LEAGUE SETUP & ANNUAL DRAFTS */}
       {(
-        <section id={sectionDomId('league')} className="space-y-3 scroll-mt-32 lg:scroll-mt-36">
+        <section id={sectionDomId('league')} className="space-y-3 scroll-mt-32 lg:scroll-mt-48">
           <SectionHeader
             num="01"
             Icon={Wrench}
@@ -400,7 +400,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
 
       {/* 02 · GAMEPLAY & SIM SLIDERS */}
       {(
-        <section id={sectionDomId('sliders')} className="space-y-3 scroll-mt-32 lg:scroll-mt-36">
+        <section id={sectionDomId('sliders')} className="space-y-3 scroll-mt-32 lg:scroll-mt-48">
           <SectionHeader
             num="02"
             Icon={Sliders}
@@ -545,7 +545,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
 
       {/* 03 · RETIREMENTS WORKFLOW */}
       {(
-        <section id={sectionDomId('retirements')} className="space-y-3 scroll-mt-32 lg:scroll-mt-36">
+        <section id={sectionDomId('retirements')} className="space-y-3 scroll-mt-32 lg:scroll-mt-48">
           <SectionHeader
             num="03"
             Icon={UserMinus}
@@ -581,7 +581,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
       )}
 
       {/* 04 · SEASON ROADMAP: lives in its own view now (strip button) */}
-      <section id={sectionDomId('roadmap')} className="space-y-3 scroll-mt-32 lg:scroll-mt-36">
+      <section id={sectionDomId('roadmap')} className="space-y-3 scroll-mt-32 lg:scroll-mt-48">
         <SectionHeader
           num="04"
           Icon={Layers}
