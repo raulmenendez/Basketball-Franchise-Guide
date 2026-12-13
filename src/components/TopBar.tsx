@@ -7,7 +7,7 @@ import { SeasonNav } from './SeasonSwitcher';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { badgeLabel, NavBadges } from '../utils/pendingBadges';
 
-export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'log' | 'timeline' | 'history';
+export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'log' | 'timeline' | 'history' | 'gameDay';
 
 interface TopBarProps extends Omit<BackupActionsProps, 'onDone'> {
   activeTab: ActiveTab;

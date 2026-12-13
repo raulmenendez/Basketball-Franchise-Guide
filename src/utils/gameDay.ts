@@ -1,0 +1,335 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import type { EraId } from '../data/eras';
+import { Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
+
+/**
+ * Game Day: a preview of your next game, your starting five against the rival's, with an
+ * estimated OVR and the strengths of each starter (from that season's real stats).
+ * Data built by scripts/build-game-day.mjs. For now only the first season of the Jordan Era.
+ */
+
+export const SKILLS = ['paint', 'mid', 'three', 'reb', 'ast', 'blk', 'stl', 'def', 'score'] as const;
+export type Skill = (typeof SKILLS)[number];
+
+/** Label of each strength, in English (translated with t()). */
+export const SKILL_LABEL: Record<Skill, string> = {
+  paint: 'Paint',
+  mid: 'Mid-range',
+  three: 'Three',
+  reb: 'Rebounding',
+  ast: 'Passing',
+  blk: 'Shot blocking',
+  stl: 'Steals',
+  def: 'Defense',
+  score: 'Scorer',
+};
+
+/** Shorter labels for the chips. */
+export const SKILL_CHIP: Record<Skill, string> = { ...SKILL_LABEL, mid: 'Midrange' };
+
+/** The team DNA bars (team average of the starters' percentiles). */
+export const DNA_SKILLS: Skill[] = ['paint', 'mid', 'three', 'reb', 'ast', 'def'];
+
+/** A strength shows as a chip from this percentile up. */
+const STRENGTH_MIN = 75;
+/** Free-throw shooters below this are flagged (min 1.5 attempts a game). */
+const POOR_FT = 0.6;
+
+type Row = [ovr: number, pts: number, ftp: number, fta: number, ...scores: number[]];
+interface GameDayData {
+  season: SeasonId;
+  zones: boolean;
+  players: Record<string, Row>;
+}
+
+const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
+  'jordan:1991-92': () => import('../data/gameDay/jordan-1991-92.json'),
+};
+
+export const gameDayAvailable = (era: EraId, season: SeasonId) => Boolean(SOURCES[`${era}:${season}`]);
+
+const cache: Record<string, GameDayData> = {};
+
+export function useGameDayData(era: EraId, season: SeasonId): GameDayData | null {
+  const key = `${era}:${season}`;
+  const [data, setData] = useState<GameDayData | null>(cache[key] ?? null);
+  useEffect(() => {
+    if (cache[key]) {
+      setData(cache[key]);
+      return;
+    }
+    const load = SOURCES[key];
+    if (!load) {
+      setData(null);
+      return;
+    }
+    let alive = true;
+    load().then((m) => {
+      cache[key] = m.default as GameDayData;
+      if (alive) setData(cache[key]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return data;
+}
+
+/** Same normalisation as scripts/build-game-day.mjs. */
+export const normName = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+/** App names that Basketball-Reference spells differently. */
+const ALIASES: Record<string, string> = {
+  'armon gilliam': 'armen gilliam',
+};
+
+export interface PlayerProfile {
+  player: Player;
+  /** Estimated OVR, or the one the user typed from their 2K. */
+  ovr: number;
+  ovrFromUser: boolean;
+  pts: number;
+  ftp: number;
+  fta: number;
+  scores: Record<Skill, number>;
+  /** Strengths, best first. */
+  strengths: Skill[];
+  poorFreeThrows: boolean;
+  /** No stats that season (injured, did not play...). */
+  noData: boolean;
+}
+
+export function profileOf(player: Player, data: GameDayData, ovrOverrides: Record<string, number>): PlayerProfile {
+  const byName = normName(player.name);
+  const row =
+    data.players[byName] ?? data.players[ALIASES[byName] ?? ''] ?? data.players[player.id.replace(/-/g, ' ')];
+  const scores = Object.fromEntries(SKILLS.map((k, i) => [k, row ? row[4 + i] : 0])) as Record<Skill, number>;
+  // "Scorer" only for real go-to scorers (20+ points a game).
+  const strengths = SKILLS.filter((k) => scores[k] >= STRENGTH_MIN && (k !== 'score' || (row?.[1] ?? 0) >= 20)).sort(
+    (a, b) => (b === 'score' ? 1 : 0) - (a === 'score' ? 1 : 0) || scores[b] - scores[a]
+  );
+  const user = ovrOverrides[player.id];
+  return {
+    player,
+    ovr: user ?? row?.[0] ?? 60,
+    ovrFromUser: user !== undefined,
+    pts: row?.[1] ?? 0,
+    ftp: row?.[2] ?? 0,
+    fta: row?.[3] ?? 0,
+    scores,
+    strengths,
+    poorFreeThrows: Boolean(row && row[3] >= 1.5 && row[2] < POOR_FT),
+    noData: !row,
+  };
+}
+
+const POS_RANK: Record<Player['pos'], number> = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
+
+/**
+ * The team's starting five in your save: its 2K starters still on the team, completed with the
+ * best remaining players (by OVR) when trades or absences took some away. Ordered PG → C.
+ */
+export function startingFive(
+  snap: TeamRosterSnapshot | undefined,
+  data: GameDayData,
+  ovrOverrides: Record<string, number>
+): PlayerProfile[] {
+  if (!snap) return [];
+  const all = snap.activePlayers.map((e) => profileOf(e.player, data, ovrOverrides));
+  // Starters who did not play that season in real life (retired, injured) sit out.
+  const five = all.filter((p) => p.player.isStarter && !p.noData).slice(0, 5);
+  const rest = all.filter((p) => !five.includes(p)).sort((a, b) => Number(a.noData) - Number(b.noData) || b.ovr - a.ovr);
+  while (five.length < 5 && rest.length) {
+    // Prefer someone for the missing position.
+    const missing = (['PG', 'SG', 'SF', 'PF', 'C'] as const).find((pos) => !five.some((p) => p.player.pos === pos));
+    const idx = Math.max(0, rest.findIndex((p) => p.player.pos === missing));
+    five.push(rest.splice(idx, 1)[0]);
+  }
+  return five.sort((a, b) => POS_RANK[a.player.pos] - POS_RANK[b.player.pos]);
+}
+
+export const teamOvr = (five: PlayerProfile[]) =>
+  five.length ? Math.round(five.reduce((s, p) => s + p.ovr, 0) / five.length) : 0;
+
+export const teamDna = (five: PlayerProfile[]) =>
+  Object.fromEntries(
+    DNA_SKILLS.map((k) => [k, five.length ? Math.round(five.reduce((s, p) => s + p.scores[k], 0) / five.length) : 0])
+  ) as Record<Skill, number>;
+
+const lastName = (p: PlayerProfile) => p.player.name.split(' ').slice(1).join(' ') || p.player.name;
+
+export interface GameKey {
+  icon: string;
+  /** English source text with {vars}, translated with t(). */
+  text: string;
+  vars: Record<string, string | number>;
+}
+
+/** Talking points for the game, from the two starting fives (best first, at most 4). */
+export function gameKeys(mine: PlayerProfile[], theirs: PlayerProfile[]): GameKey[] {
+  if (mine.length < 5 || theirs.length < 5) return [];
+  const keys: GameKey[] = [];
+  const best = (list: PlayerProfile[], k: Skill) => [...list].sort((a, b) => b.scores[k] - a.scores[k])[0];
+
+  // Their inside threat.
+  const inside = best(theirs, 'paint');
+  if (inside.scores.paint >= 85) {
+    const myBig = best(mine, 'blk');
+    keys.push({
+      icon: '🛡️',
+      text: '{name} lives in the paint: wall him off with {mine} and send help.',
+      vars: { name: lastName(inside), mine: lastName(myBig) },
+    });
+  }
+  // Their shooter → your best perimeter defender.
+  const shooter = [...theirs].sort((a, b) => Math.max(b.scores.three, b.scores.mid) - Math.max(a.scores.three, a.scores.mid))[0];
+  if (Math.max(shooter.scores.three, shooter.scores.mid) >= 85) {
+    const stopper = [...mine]
+      .filter((p) => p.player.pos !== 'C')
+      .sort((a, b) => b.scores.def + b.scores.stl - (a.scores.def + a.scores.stl))[0];
+    keys.push({
+      icon: '🎯',
+      text: shooter.scores.three >= shooter.scores.mid
+        ? '{name} is their shooter: put {mine} on him and close out on threes.'
+        : '{name} kills you from mid-range: put {mine} on him.',
+      vars: { name: lastName(shooter), mine: lastName(stopper) },
+    });
+  }
+  // Biggest OVR edge for you, position by position.
+  const edges = mine.map((p, i) => ({ p, q: theirs[i], d: p.ovr - theirs[i].ovr })).sort((a, b) => b.d - a.d);
+  if (edges[0].d >= 5) {
+    keys.push({
+      icon: '🔥',
+      text: 'Attack the {pos} matchup: {mine} ({a}) against {name} ({b}).',
+      vars: { pos: edges[0].p.player.pos, mine: lastName(edges[0].p), a: edges[0].p.ovr, name: lastName(edges[0].q), b: edges[0].q.ovr },
+    });
+  }
+  // Rebounding battle.
+  const myReb = best(mine, 'reb');
+  const theirReb = best(theirs, 'reb');
+  if (theirReb.scores.reb >= 85 && keys.length < 4) {
+    keys.push({
+      icon: '💪',
+      text: myReb.scores.reb >= 85
+        ? '{mine} vs {name} is the rebounding battle: box out on every shot.'
+        : '{name} owns the boards: box out and crash with your forwards.',
+      vars: { mine: lastName(myReb), name: lastName(theirReb) },
+    });
+  }
+  // Free throws.
+  const hack = theirs.filter((p) => p.poorFreeThrows).sort((a, b) => a.ftp - b.ftp)[0];
+  if (hack && keys.length < 4) {
+    keys.push({
+      icon: '🧠',
+      text: '{name} shoots {pct}% from the line: foul him late in close games.',
+      vars: { name: lastName(hack), pct: Math.round(hack.ftp * 100) },
+    });
+  }
+  const mineBad = mine.filter((p) => p.poorFreeThrows).sort((a, b) => a.ftp - b.ftp)[0];
+  if (mineBad && keys.length < 4) {
+    keys.push({
+      icon: '⚠️',
+      text: '{name} shoots {pct}% from the line: take him out in tight finishes.',
+      vars: { name: lastName(mineBad), pct: Math.round(mineBad.ftp * 100) },
+    });
+  }
+  return keys.slice(0, 4);
+}
+
+/* ------------------------------------------------------------------ */
+/* Saved choices: your schedule (games by day) and OVRs typed from 2K  */
+/* ------------------------------------------------------------------ */
+
+export interface Game {
+  rival: string;
+  away?: boolean;
+  /** Result once played: W (win) or L (loss). */
+  result?: 'W' | 'L';
+  /** Final score, when noted: [your points, rival's points]. */
+  score?: [number, number];
+}
+
+interface Saved {
+  /** Your games by day (YYYY-MM-DD). */
+  games: Record<string, Game>;
+  /** OVR typed by the user from their 2K, by player id. */
+  ovr: Record<string, number>;
+}
+
+const EMPTY: Saved = { games: {}, ovr: {} };
+const storeKey = (era: EraId) => `ui-game-day-${era}`;
+const listeners = new Set<() => void>();
+const snapshots: Record<string, Saved> = {};
+
+function read(era: EraId): Saved {
+  if (snapshots[era]) return snapshots[era];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(storeKey(era)) ?? 'null') as
+      | (Partial<Saved> & { rivals?: Record<string, string> })
+      | null;
+    const games: Record<string, Game> = { ...(parsed?.games ?? {}) };
+    // First version saved only a rival per day: keep those as home games.
+    for (const [day, rival] of Object.entries(parsed?.rivals ?? {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !games[day]) games[day] = { rival };
+    }
+    snapshots[era] = { games, ovr: parsed?.ovr ?? {} };
+  } catch {
+    snapshots[era] = EMPTY;
+  }
+  return snapshots[era];
+}
+
+function write(era: EraId, next: Saved) {
+  snapshots[era] = next;
+  try {
+    localStorage.setItem(storeKey(era), JSON.stringify(next));
+  } catch {
+    /* ignore */
+  }
+  listeners.forEach((l) => l());
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => listeners.delete(l);
+};
+
+export function useGameDaySaved(era: EraId) {
+  const saved = useSyncExternalStore(subscribe, () => read(era), () => EMPTY);
+  return {
+    saved,
+    setGame: (day: string, game: Game | null) => {
+      const games = { ...read(era).games };
+      if (game) games[day] = game;
+      else delete games[day];
+      write(era, { ...read(era), games });
+    },
+    setOvr: (playerId: string, value: number | null) => {
+      const ovr = { ...read(era).ovr };
+      if (value === null) delete ovr[playerId];
+      else ovr[playerId] = Math.max(40, Math.min(99, Math.round(value)));
+      write(era, { ...read(era), ovr });
+    },
+  };
+}
+
+/** Games of the season, by day, sorted. */
+export function seasonGames(games: Record<string, Game>, from: string, to: string) {
+  return Object.entries(games)
+    .filter(([d]) => d >= from && d <= to)
+    .sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** Wins and losses from the results you noted. */
+export function record(list: [string, Game][]) {
+  return {
+    w: list.filter(([, g]) => g.result === 'W').length,
+    l: list.filter(([, g]) => g.result === 'L').length,
+  };
+}

@@ -1,3 +1,4 @@
+import { GameDayCard } from './GameDay';
 import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ERA, PLAYER_MAP } from '../data/era';
@@ -29,6 +30,8 @@ interface AgendaViewProps {
   onDecide: (item: AgendaItem, status: TradeDecisionStatus) => void;
   /** Open the move in its own section (Trades, Signings, Retirements). */
   onOpenItem: (item: AgendaItem) => void;
+  /** Open the full Game Day preview. */
+  onOpenGameDay?: () => void;
 }
 
 export const KIND_ICON = { trade: ArrowLeftRight, signing: PenLine, retirement: UserMinus } as const;
@@ -88,7 +91,7 @@ export function useItemText() {
  * Agenda: the user says what day their MyNBA save is on and gets the real moves as tasks:
  * overdue, due today, the next 7 days and later on. Lives next to the Historical Timeline.
  */
-export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaViewProps) {
+export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay }: AgendaViewProps) {
   const { t, lang, showAllMoves, seasonLabel } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   const season = state.activeSeason;
@@ -330,6 +333,11 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
             </span>
           </p>
         </div>
+      )}
+
+      {/* Game Day: your next game, during the regular season and the playoffs */}
+      {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
+        <GameDayCard state={state} onOpen={onOpenGameDay} />
       )}
 
       {savedDay && overdue.length === 0 && today.length === 0 && (
