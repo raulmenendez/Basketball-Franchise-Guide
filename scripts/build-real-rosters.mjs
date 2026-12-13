@@ -125,6 +125,36 @@ async function fetchPages(titles) {
   return out;
 }
 
+/** Articles with a basketball biography infobox that link to `title` (players of that team-season). */
+async function playersLinkingTo(title) {
+  const file = join(CACHE, `links_${title.replace(/[^\p{L}\p{N}]+/gu, '_')}.json`);
+  if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  if (OFFLINE) return [];
+  const found = [];
+  let cont = {};
+  for (;;) {
+    const params = new URLSearchParams({
+      action: 'query', generator: 'backlinks', gbltitle: title, gblnamespace: '0', gbllimit: '500',
+      prop: 'templates', tltemplates: 'Template:Infobox basketball biography', tllimit: '500',
+      format: 'json', formatversion: '2', ...cont,
+    });
+    let json;
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetch(`${API}?${params}`, { headers: { 'User-Agent': USER_AGENT } });
+      if (res.ok) { json = await res.json(); if (!json.error) break; }
+      if (attempt > 8) throw new Error(`Wikipedia API: HTTP ${res.status}`);
+      await sleep((Number(res.headers.get('retry-after')) || 5 * (attempt + 1)) * 1000);
+    }
+    for (const pg of json.query?.pages ?? []) if (pg.templates?.length) found.push(pg.title);
+    if (!json.continue) break;
+    cont = json.continue;
+  }
+  const unique = [...new Set(found)];
+  writeFileSync(file, JSON.stringify(unique));
+  await sleep(300);
+  return unique;
+}
+
 // ---------------------------------------------------------------- Wikitext helpers
 
 /** Splits on `sep` only outside [[...]] and {{...}}. */
@@ -333,6 +363,11 @@ for (const p of plan) {
 }
 
 const wanted = new Set();
+const fallback = plan.filter((p) => p.info && !p.info.stats);
+console.log(`Team-seasons without a GS table: ${fallback.length} (looking up the players that link to them)`);
+for (const p of fallback) {
+  p.info.candidates = [...new Set([...p.info.candidates, ...(await playersLinkingTo(p.title))])];
+}
 for (const p of plan) {
   if (!p.info) continue;
   if (p.info.stats) p.info.stats.forEach((s) => wanted.add(s.title));
@@ -356,9 +391,11 @@ for (const p of plan) {
     }));
   } else if (p.info) {
     list = [];
+    const seen = new Set();
     for (const t of p.info.candidates) {
       const pl = players[t];
-      if (!pl?.isNbaPlayer) continue;
+      if (!pl?.isNbaPlayer || seen.has(playerPages[t].title)) continue;
+      seen.add(playerPages[t].title);
       for (const r of pl.rows.filter((r) => r.team === p.title && r.g)) {
         list.push({ name: playerPages[t].title.replace(/\s*\(.*\)$/, ''), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
       }
