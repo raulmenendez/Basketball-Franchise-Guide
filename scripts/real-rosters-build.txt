@@ -1,13 +1,5 @@
 Team-season articles: 743
-  fetched 29/29
-Player articles: 2470
-  fetched 11/11
-  no player data: 1983–84 Denver Nuggets season
-  no player data: 1983–84 New York Knicks season
-  no player data: 1983–84 Washington Bullets season
-  no player data: 1984–85 Washington Bullets season
-  no player data: 1985–86 Denver Nuggets season
-  no player data: 1985–86 Washington Bullets season
-  no player data: 1987–88 Denver Nuggets season
-  no player data: 1988–89 Denver Nuggets season
-From stats tables: 587 · from player careers: 148 · without data: 8
+Team-seasons without a GS table: 156 (looking up the players that link to them)
+Player articles: 2538
+  fetched 50/68  fetched 68/68
+From stats tables: 587 · from player careers: 156 · without data: 0
