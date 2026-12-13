@@ -34,6 +34,9 @@ import {
   teamOvr,
   useGameDayData,
   useGameDaySaved,
+  photoOf,
+  photoPage,
+  StarPhoto,
 } from '../utils/gameDay';
 import { computeLeagueRosters } from '../utils/rosterEngine';
 import { TeamCrest } from './TeamCrest';
@@ -835,9 +838,23 @@ const initials = (p: PlayerProfile) =>
 const firstName = (p: PlayerProfile) => (p.player.name.includes(' ') ? p.player.name.split(' ')[0] : '');
 
 /** Round badge with the player's initials in his team's colour. */
-function StarAvatar({ p, teamId, size }: { p: PlayerProfile; teamId: string; size: number }) {
+function StarAvatar({ p, teamId, size, photo }: { p: PlayerProfile; teamId: string; size: number; photo?: StarPhoto }) {
   const { getLook } = useTeamLook();
   const look = getLook(teamId);
+  const [broken, setBroken] = useState(false);
+  if (photo && !broken) {
+    return (
+      <img
+        src={photo.thumb}
+        alt={p.player.name}
+        title={`${p.player.name} (${photo.year}) · ${photo.author} · ${photo.license}`}
+        loading="lazy"
+        onError={() => setBroken(true)}
+        className="rounded-full object-cover shrink-0"
+        style={{ width: size, height: size, objectPosition: '50% 15%', background: look?.primary ?? '#334155', boxShadow: `0 0 0 2px ${look?.primary ?? '#334155'}` }}
+      />
+    );
+  }
   return (
     <div
       className="rounded-full inline-flex items-center justify-center font-extrabold shrink-0"
@@ -875,6 +892,30 @@ function useDuelTip() {
   };
 }
 
+/** Author and licence of the photos shown (their licences ask for it). */
+function PhotoCredits({ d, season, short }: { d: StarDuel; season: SeasonId; short?: boolean }) {
+  const { t } = usePrefs();
+  const shown = [d.mine, d.theirs]
+    .map((p) => ({ p, photo: photoOf(p, season) }))
+    .filter((x): x is { p: PlayerProfile; photo: StarPhoto } => Boolean(x.photo));
+  if (!shown.length) return null;
+  return (
+    <p className={`text-slate-500 leading-snug ${short ? 'text-[10px] mt-1 px-0.5' : 'text-[11px] mt-1'}`}>
+      {t('Photos')}:{' '}
+      {shown.map(({ p, photo }, i) => (
+        <span key={p.player.id}>
+          {i > 0 && ' · '}
+          <a href={photoPage(photo)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+            {short ? lastName(p) : `${lastName(p)} (${photo.year})`}
+          </a>{' '}
+          {photo.author}, {photo.license}
+        </span>
+      ))}
+      {!short && ', Wikimedia Commons'}
+    </p>
+  );
+}
+
 /** Full face-off of both stars, skill by skill (Game Day page). */
 function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId }) {
   const { t } = usePrefs();
@@ -897,10 +938,10 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
     <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Star duel')}>
       <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 mb-2.5">⭐ {t('Star duel')}</h2>
       <div className="flex items-center gap-2.5 mb-2">
-        <StarAvatar p={d.mine} teamId={myTeam} size={48} />
+        <StarAvatar p={d.mine} teamId={myTeam} size={48} photo={photoOf(d.mine, season)} />
         {side(d.mine)}
         {side(d.theirs, true)}
-        <StarAvatar p={d.theirs} teamId={rival} size={48} />
+        <StarAvatar p={d.theirs} teamId={rival} size={48} photo={photoOf(d.theirs, season)} />
       </div>
       <div className="space-y-1.5">
         {d.rows.map(({ skill, a, b }) => (
@@ -917,12 +958,13 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
       <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
         {t('The best player of each starting five. Percentile against the real {season} league.', { season })}
       </p>
+      <PhotoCredits d={d} season={season} />
     </section>
   );
 }
 
 /** Compact duel for the Agenda card. */
-function StarDuelStrip({ d, myTeam, rival }: { d: StarDuel; myTeam: string; rival: string }) {
+function StarDuelStrip({ d, myTeam, rival, season }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const ca = getLook(myTeam)?.primary ?? '#334155';
@@ -942,7 +984,7 @@ function StarDuelStrip({ d, myTeam, rival }: { d: StarDuel; myTeam: string; riva
         style={{ background: `linear-gradient(90deg, ${ca}22, transparent 45%, transparent 55%, ${cb}22)` }}
         aria-label={t('Star duel')}
       >
-        <StarAvatar p={d.mine} teamId={myTeam} size={34} />
+        <StarAvatar p={d.mine} teamId={myTeam} size={34} photo={photoOf(d.mine, season)} />
         {side(d.mine)}
         <div className="text-center text-[10px] font-extrabold uppercase leading-tight text-brand-ink shrink-0">
           ⭐
@@ -950,8 +992,9 @@ function StarDuelStrip({ d, myTeam, rival }: { d: StarDuel; myTeam: string; riva
           {t('Duel')}
         </div>
         {side(d.theirs, true)}
-        <StarAvatar p={d.theirs} teamId={rival} size={34} />
+        <StarAvatar p={d.theirs} teamId={rival} size={34} photo={photoOf(d.theirs, season)} />
       </div>
+      <PhotoCredits d={d} season={season} short />
     </div>
   );
 }
@@ -1032,7 +1075,7 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
           </button>
         }
       />
-      {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} />}
+      {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} />}
       {m.keys[0] && (
         <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
           <KeyLine k={m.keys[0]} />
