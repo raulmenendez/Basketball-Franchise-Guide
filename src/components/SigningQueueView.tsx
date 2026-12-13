@@ -162,10 +162,10 @@ export function SigningQueueView({
                   as="div"
                   className=""
                   disabled={(state.signingDecisions?.[sg.id] ?? 'pending') !== 'pending'}
-                  rightLabel={t('Done')}
-                  leftLabel={t('Skip')}
-                  onSwipeRight={() => swipeDecide(sg.id, 'executed', t('{name} signs with {team}', { name: nameOf(sg.playerId), team: teamFullName(sg.toTeamId, sg.season) }))}
-                  onSwipeLeft={() => swipeDecide(sg.id, 'skipped', t('{name} signs with {team}', { name: nameOf(sg.playerId), team: teamFullName(sg.toTeamId, sg.season) }))}
+                  doneLabel={t('Done')}
+                  skipLabel={t('Skip')}
+                  onDone={() => swipeDecide(sg.id, 'executed', t('{name} signs with {team}', { name: nameOf(sg.playerId), team: teamFullName(sg.toTeamId, sg.season) }))}
+                  onSkip={() => swipeDecide(sg.id, 'skipped', t('{name} signs with {team}', { name: nameOf(sg.playerId), team: teamFullName(sg.toTeamId, sg.season) }))}
                 >
                 <SigningCard
                   signing={sg}

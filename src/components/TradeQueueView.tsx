@@ -204,10 +204,10 @@ export function TradeQueueView({
               as="div"
               className=""
               disabled={(state.decisions[trade.id] ?? 'pending') !== 'pending'}
-              rightLabel={t('Done')}
-              leftLabel={t('Skip')}
-              onSwipeRight={() => swipeDecide(trade.id, 'executed', tradeTitle(trade.title))}
-              onSwipeLeft={() => swipeDecide(trade.id, 'skipped', tradeTitle(trade.title))}
+              doneLabel={t('Done')}
+              skipLabel={t('Skip')}
+              onDone={() => swipeDecide(trade.id, 'executed', tradeTitle(trade.title))}
+              onSkip={() => swipeDecide(trade.id, 'skipped', tradeTitle(trade.title))}
             >
               <TradeCard
                 trade={trade}
