@@ -309,14 +309,23 @@ export function SeasonNav({
  * Desktop strip under the header with the season nav and the % vs the real NBA; it stays fixed. On phones and tablets the nav lives in the
  * header. Season progress bar hidden for now (Raúl, 13-dic); it still shows in the pill's sheet.
  */
-export function SeasonStrip({ state, onSelectSeason, children }: SeasonNavProps & { children?: ReactNode }) {
+export function SeasonStrip({
+  state,
+  onSelectSeason,
+  children,
+  side,
+}: SeasonNavProps & { children?: ReactNode; side?: ReactNode }) {
   const { t } = usePrefs();
   return (
     <section aria-label={t('Simulation Season')} className="hidden lg:block sticky top-16 z-20 bg-white border-b border-slate-200">
-      <div className="max-w-[1440px] mx-auto h-[52px] flex items-center gap-6 px-6">
-        <SeasonNav state={state} onSelectSeason={onSelectSeason} tone="light" className="-ml-2 shrink-0" />
-        {/* Fixed on every section: how close your league is to the real NBA */}
-        {children}
+      <div className="max-w-[1440px] mx-auto h-[52px] flex items-stretch">
+        <div className="flex-1 min-w-0 flex items-center gap-6 pl-6 pr-8">
+          <SeasonNav state={state} onSelectSeason={onSelectSeason} tone="light" className="-ml-2 shrink-0" />
+          {/* Fixed on every section: how close your league is to the real NBA */}
+          {children}
+        </div>
+        {/* Lines up with the Agenda column below */}
+        {side !== undefined && <div className="w-[360px] xl:w-[420px] shrink-0 border-l border-slate-200 px-5">{side}</div>}
       </div>
     </section>
   );

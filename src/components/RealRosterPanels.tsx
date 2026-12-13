@@ -291,7 +291,7 @@ export function RealityMeter({ pct, pending, onOpenGaps, starters, startersOf, r
 }
 
 /** One-line version of the meter for the desktop season strip. */
-export function RealityStripMeter({ pct, pending, onOpenGaps, starters, startersOf, rotation, rotationOf, seasonText }: RealityMeterProps) {
+export function RealityStripMeter({ pct, starters, startersOf, rotation, rotationOf, seasonText }: Omit<RealityMeterProps, 'pending' | 'onOpenGaps'>) {
   const { t } = usePrefs();
   const tone = pct >= 85 ? 'bg-emerald-700' : pct >= 65 ? 'bg-amber-700' : 'bg-red-700';
   const text = pct >= 85 ? 'text-emerald-700' : pct >= 65 ? 'text-amber-700' : 'text-red-700';
@@ -309,21 +309,30 @@ export function RealityStripMeter({ pct, pending, onOpenGaps, starters, starters
         </div>
       </div>
       <div className={`font-display text-2xl font-bold tabular-nums shrink-0 ${text}`}>{pct}%</div>
-      <span className="self-stretch w-px bg-slate-200" aria-hidden="true" />
-      <button
-        type="button"
-        onClick={onOpenGaps}
-        className={`shrink-0 inline-flex items-center gap-0.5 text-xs font-semibold whitespace-nowrap cursor-pointer ${pending ? 'text-red-700 hover:text-red-800' : 'text-emerald-700 hover:text-emerald-800'}`}
-      >
+    </div>
+  );
+}
+
+/** «N players away · See what’s missing», above the Agenda column in the season strip. */
+export function RealityStripGaps({ pending, onOpenGaps }: Pick<RealityMeterProps, 'pending' | 'onOpenGaps'>) {
+  const { t } = usePrefs();
+  return (
+    <button
+      type="button"
+      onClick={onOpenGaps}
+      className={`w-full h-full flex items-center justify-between gap-2 text-xs font-semibold text-left cursor-pointer ${pending ? 'text-red-700 hover:text-red-800' : 'text-emerald-700 hover:text-emerald-800'}`}
+    >
+      <span className="truncate">
         {pending === 0
           ? t('Every real player on his real team')
           : pending === 1
             ? t('1 player away from his real team')
             : t('{n} players away from their real team', { n: pending })}
-        <span className="text-slate-400 px-1" aria-hidden="true">·</span>
+      </span>
+      <span className="shrink-0 inline-flex items-center gap-0.5 whitespace-nowrap">
         {pending ? t('See what’s missing') : t('Details')}
         <ChevronRight className="w-3.5 h-3.5" />
-      </button>
-    </div>
+      </span>
+    </button>
   );
 }

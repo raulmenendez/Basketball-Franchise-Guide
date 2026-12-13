@@ -8,7 +8,7 @@ import {
   CustomTradeSeed,
 } from './components/CustomTradeModal';
 import { LeagueRostersView } from './components/LeagueRostersView';
-import { RealityStripMeter } from './components/RealRosterPanels';
+import { RealityStripGaps, RealityStripMeter } from './components/RealRosterPanels';
 import { realSeasonFor } from './utils/realRosters';
 import { FreeAgentPool } from './components/FreeAgentPool';
 import { NextUpStrip } from './components/NextUp';
@@ -602,17 +602,22 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         onImportJson={handleImportJson}
         onResetLedger={() => setResetConfirmOpen(true)}
       />
-      <SeasonStrip state={state} onSelectSeason={handleSelectSeason}>
-        {leagueReality && (
-          <RealityStripMeter
-            {...leagueReality}
-            seasonText={seasonShort(realSeasonFor(state.activeSeason))}
-            onOpenGaps={() => {
-              setActiveTab('rosters');
-              setGapsRequest((n) => n + 1);
-            }}
-          />
-        )}
+      <SeasonStrip
+        state={state}
+        onSelectSeason={handleSelectSeason}
+        side={
+          leagueReality && (
+            <RealityStripGaps
+              pending={leagueReality.pending}
+              onOpenGaps={() => {
+                setActiveTab('rosters');
+                setGapsRequest((n) => n + 1);
+              }}
+            />
+          )
+        }
+      >
+        {leagueReality && <RealityStripMeter {...leagueReality} seasonText={seasonShort(realSeasonFor(state.activeSeason))} />}
       </SeasonStrip>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
