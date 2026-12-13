@@ -63,7 +63,7 @@ export function MoveCard({ date, displayDate, edgeColor, status, onDecide, tags,
 
   return (
     <article
-      className={`flex gap-2.5 bg-white border border-slate-200 border-l-4 rounded-xl p-2.5 sm:p-3 transition-opacity ${
+      className={`flex gap-2.5 bg-white border-0 border-l-4 rounded-xl p-2.5 sm:p-3 transition-opacity ${
         status === 'skipped' ? 'opacity-75' : ''
       }`}
       style={edgeColor ? { borderLeftColor: edgeColor } : undefined}
@@ -110,7 +110,7 @@ export function MoveCard({ date, displayDate, edgeColor, status, onDecide, tags,
             <button
               type="button"
               onClick={() => onDecide('pending')}
-              className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium cursor-pointer hover:border-slate-400"
+              className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-transparent bg-transparent hover:bg-slate-100 text-slate-900 text-[13px] font-medium cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               {t('Restore Pending')}
@@ -128,7 +128,7 @@ export function MoveCard({ date, displayDate, edgeColor, status, onDecide, tags,
               <button
                 type="button"
                 onClick={() => onDecide('skipped')}
-                className="min-h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium cursor-pointer hover:border-slate-400"
+                className="min-h-9 px-3 rounded-lg border border-transparent bg-transparent hover:bg-slate-100 text-slate-900 text-[13px] font-medium cursor-pointer"
               >
                 {t('Skip')}
               </button>
@@ -140,7 +140,7 @@ export function MoveCard({ date, displayDate, edgeColor, status, onDecide, tags,
             aria-expanded={moreOpen}
             aria-label={moreOpen ? t('Hide details') : t('Show details')}
             title={moreOpen ? t('Hide details') : t('Show details')}
-            className={`${decided ? 'ml-auto ' : ''}min-h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 cursor-pointer hover:border-slate-400`}
+            className={`${decided ? 'ml-auto ' : ''}min-h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-600 hover:bg-slate-100 cursor-pointer`}
           >
             {moreOpen ? <ChevronUp className="w-4 h-4" /> : <MoreHorizontal className="w-4 h-4" />}
           </button>

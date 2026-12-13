@@ -68,7 +68,7 @@ export function RetirementCard({
         </>
       }
     >
-      <div className="mt-2 rounded-lg border border-slate-200 px-2 py-1.5 flex items-center gap-2 text-[13px] leading-snug">
+      <div className="mt-2 py-1.5 flex items-center gap-2 text-[13px] leading-snug">
         <TeamCrest teamId={displayTeamId} size="sm" season={retirement.season} />
         <div className="min-w-0 text-slate-600">
           {t('Historical final team:')}{' '}
