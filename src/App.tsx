@@ -181,7 +181,13 @@ function loadInitialState(): LeagueLedgerState {
 
 export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab } = {}) {
   const [state, setState] = useState<LeagueLedgerState>(loadInitialState);
-  const [activeTab, setActiveTab] = useState<ActiveTab>(initialTab);
+  // On desktop the Agenda already sits in the right-hand column, so the app opens on
+  // Traspasos with that column beside it instead of a lone, narrow Agenda page.
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
+    initialTab === 'history' && typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches
+      ? 'queue'
+      : initialTab
+  );
   // Agenda page (header button): by date, or the Historical Timeline by season.
   const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
   const openAgenda = (mode: AgendaMode) => {
