@@ -14,6 +14,8 @@ import {
 import { usePrefs } from '../i18n/PreferencesContext';
 import { SeasonInPreparation } from './SeasonInPreparation';
 import { TradeCard } from './TradeCard';
+import { SwipeRow } from './SwipeRow';
+import { UndoBar, useUndo } from './UndoBar';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
 
@@ -34,6 +36,12 @@ export function TradeQueueView({
 }: TradeQueueViewProps) {
   const { fullName } = useTeamLook();
   const { t, eraNote, tradeTitle, showAllMoves } = usePrefs();
+  const undo = useUndo();
+  /** Decision taken by swiping a card, with an undo bar. */
+  const swipeDecide = (id: string, status: TradeDecisionStatus, title: string) => {
+    onSetDecision(id, status);
+    undo.show({ title, status, undo: () => onSetDecision(id, 'pending') });
+  };
   const [searchQuery, setSearchQuery] = useState('');
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
@@ -191,13 +199,23 @@ export function TradeQueueView({
       {scope === 'season' && !isSeasonReady(ERA, state.activeSeason) ? null : filteredTrades.length > 0 ? (
         <div className="space-y-4">
           {filteredTrades.map((trade) => (
-            <TradeCard
+            <SwipeRow
               key={trade.id}
-              trade={trade}
-              status={state.decisions[trade.id] ?? 'pending'}
-              onSetDecision={onSetDecision}
-              onCustomizeTrade={onCustomizeTrade}
-            />
+              as="div"
+              className=""
+              disabled={(state.decisions[trade.id] ?? 'pending') !== 'pending'}
+              rightLabel={t('Done')}
+              leftLabel={t('Skip')}
+              onSwipeRight={() => swipeDecide(trade.id, 'executed', tradeTitle(trade.title))}
+              onSwipeLeft={() => swipeDecide(trade.id, 'skipped', tradeTitle(trade.title))}
+            >
+              <TradeCard
+                trade={trade}
+                status={state.decisions[trade.id] ?? 'pending'}
+                onSetDecision={onSetDecision}
+                onCustomizeTrade={onCustomizeTrade}
+              />
+            </SwipeRow>
           ))}
         </div>
       ) : (
@@ -225,6 +243,7 @@ export function TradeQueueView({
           </div>
         </div>
       )}
+      <UndoBar entry={undo.entry} onClose={undo.clear} />
     </div>
   );
 }

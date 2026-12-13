@@ -3,7 +3,7 @@ import { useTeamLook } from '../teamLook';
 import { useMemo, useState } from 'react';
 import { isSeasonReady } from '../data/eras';
 import { ERA, HISTORICAL_RETIREMENTS } from '../data/era';
-import { TEAM_MAP } from '../data/era';
+import { PLAYER_MAP, TEAM_MAP } from '../data/era';
 import {
   LeagueLedgerState,
   RetirementTier,
@@ -11,6 +11,8 @@ import {
 } from '../types/nba';
 import { computeLeagueRosters, resolvePlayer } from '../utils/rosterEngine';
 import { RetirementCard } from './RetirementCard';
+import { SwipeRow } from './SwipeRow';
+import { UndoBar, useUndo } from './UndoBar';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { SeasonInPreparation } from './SeasonInPreparation';
 import { KeyMovesToggle } from './KeyMovesToggle';
@@ -32,6 +34,13 @@ export function RetirementQueueView({
   const { fullName } = useTeamLook();
   const [searchQuery, setSearchQuery] = useState('');
   const { t, showAllMoves } = usePrefs();
+  const undo = useUndo();
+  /** Decision taken by swiping a card, with an undo bar. */
+  const swipeDecide = (id: string, status: TradeDecisionStatus, title: string) => {
+    onSetRetirementDecision(id, status);
+    undo.show({ title, status, undo: () => onSetRetirementDecision(id, 'pending') });
+  };
+  const nameOf = (playerId: string) => resolvePlayer(playerId, state.customPlayers)?.name ?? PLAYER_MAP[playerId]?.name ?? playerId;
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
   const [tierFilter, setTierFilter] = useState<'all' | RetirementTier>('all');
@@ -198,14 +207,24 @@ export function RetirementQueueView({
       {scope === 'season' && !isSeasonReady(ERA, state.activeSeason) ? null : filteredRetirements.length > 0 ? (
         <div className="space-y-4">
           {filteredRetirements.map((ret) => (
-            <RetirementCard
+            <SwipeRow
               key={ret.id}
+              as="div"
+              className=""
+              disabled={(state.retirementDecisions?.[ret.id] ?? 'pending') !== 'pending'}
+              rightLabel={t('Done')}
+              leftLabel={t('Skip')}
+              onSwipeRight={() => swipeDecide(ret.id, 'executed', t('{name} retires', { name: nameOf(ret.playerId) }))}
+              onSwipeLeft={() => swipeDecide(ret.id, 'skipped', t('{name} retires', { name: nameOf(ret.playerId) }))}
+            >
+            <RetirementCard
               retirement={ret}
               status={state.retirementDecisions?.[ret.id] ?? 'pending'}
               liveTeamId={playerLiveTeamMap[ret.playerId]}
               customPlayers={state.customPlayers}
               onSetDecision={onSetRetirementDecision}
             />
+            </SwipeRow>
           ))}
         </div>
       ) : (
@@ -235,6 +254,7 @@ export function RetirementQueueView({
           </div>
         </div>
       )}
+      <UndoBar entry={undo.entry} onClose={undo.clear} />
     </div>
   );
 }

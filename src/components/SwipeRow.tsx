@@ -10,6 +10,10 @@ interface SwipeRowProps {
   leftLabel: string;
   className: string;
   children: ReactNode;
+  /** Wrapper element: an item of a list, or a plain block. */
+  as?: 'li' | 'div';
+  /** No swiping, e.g. for a card already decided. */
+  disabled?: boolean;
 }
 
 /** Past this share of the row's width the swipe counts. */
@@ -20,7 +24,7 @@ const THRESHOLD = 0.35;
  * Vertical scrolling still works (touch-action: pan-y) and a tap after a
  * swipe is swallowed so the row's own buttons don't fire.
  */
-export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, className, children }: SwipeRowProps) {
+export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, className, children, as = 'li', disabled = false }: SwipeRowProps) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const dragging = useRef(false);
   const swallowClick = useRef(false);
@@ -35,6 +39,7 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
   };
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    if (disabled) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     start.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
     width.current = e.currentTarget.getBoundingClientRect().width || 1;
@@ -53,6 +58,7 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
       if (Math.abs(mx) < 10) return;
       dragging.current = true;
       e.currentTarget.setPointerCapture(e.pointerId);
+      window.getSelection()?.removeAllRanges(); // a mouse drag would select text
     }
     setDx(mx);
   };
@@ -70,6 +76,9 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
       window.setTimeout(() => {
         if (dir > 0) onSwipeRight();
         else onSwipeLeft();
+        // A card that stays in the list (now done or skipped) slides back in.
+        setLeaving(0);
+        setDx(0);
       }, 180);
       start.current = null;
       dragging.current = false;
@@ -78,12 +87,13 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
     }
   };
 
+  const Wrapper = as;
   const past = Math.abs(dx) / width.current >= THRESHOLD;
   const offset = leaving ? `${leaving * 110}%` : `${dx}px`;
   const animate = leaving || !dragging.current;
 
   return (
-    <li className="relative rounded-xl overflow-hidden">
+    <Wrapper className="relative rounded-xl overflow-hidden">
       {/* What the swipe does, revealed behind the card */}
       {(dx !== 0 || leaving !== 0) && (
         <div
@@ -121,11 +131,12 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
           transform: `translateX(${offset})`,
           transition: animate ? 'transform 180ms ease-out' : 'none',
           touchAction: 'pan-y',
+          userSelect: dx !== 0 ? 'none' : undefined,
         }}
         className={`relative ${className}`}
       >
         {children}
       </div>
-    </li>
+    </Wrapper>
   );
 }

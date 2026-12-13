@@ -20,6 +20,7 @@ import {
 } from '../utils/agenda';
 import { resolvePlayer } from '../utils/rosterEngine';
 import { SwipeRow } from './SwipeRow';
+import { UndoBar, useUndo } from './UndoBar';
 
 interface AgendaViewProps {
   state: LeagueLedgerState;
@@ -100,25 +101,13 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [showAllLater, setShowAllLater] = useState(false);
-  const [lastDecision, setLastDecision] = useState<{ item: AgendaItem; status: TradeDecisionStatus } | null>(null);
-
-  // The undo bar goes away by itself after a few seconds.
-  useEffect(() => {
-    if (!lastDecision) return;
-    const id = window.setTimeout(() => setLastDecision(null), 5000);
-    return () => window.clearTimeout(id);
-  }, [lastDecision]);
+  const undo = useUndo();
 
   const decide = (item: AgendaItem, status: TradeDecisionStatus) => {
     onDecide(item, status);
-    setLastDecision({ item, status });
+    undo.show({ title: text(item, state).title, status, undo: () => onDecide(item, 'pending') });
   };
 
-  const undo = () => {
-    if (!lastDecision) return;
-    onDecide(lastDecision.item, 'pending');
-    setLastDecision(null);
-  };
   const text = useItemText();
 
   const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -401,25 +390,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
       )}
       {items.length === 0 && <p className="mt-4 text-sm text-slate-600">{t('No historical moves this season.')}</p>}
 
-      {lastDecision && (
-        <div
-          role="status"
-          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-5 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[420px] z-50 flex items-center gap-3 rounded-xl bg-[#0f172a] text-[#fff] pl-4 pr-1.5 py-1.5 shadow-lg"
-        >
-          <span className="flex-1 min-w-0 text-[13px] truncate">
-            {lastDecision.status === 'executed' ? t('Marked as done') : t('Marked as skipped')}
-            {' · '}
-            <span className="text-[#cbd5e1]">{text(lastDecision.item, state).title}</span>
-          </span>
-          <button
-            type="button"
-            onClick={undo}
-            className="min-h-10 px-3 rounded-lg text-[13px] font-bold text-brand-orange hover:bg-[#fff]/10 cursor-pointer"
-          >
-            {t('Undo')}
-          </button>
-        </div>
-      )}
+      <UndoBar entry={undo.entry} onClose={undo.clear} />
 
       {pickerOpen && (
         <DayPickerSheet
