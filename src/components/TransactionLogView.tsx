@@ -378,7 +378,7 @@ export function TransactionLogView({
             {t('No transactions logged yet')}
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
-            {t('Mark historical deals or retirements in your queues, retire a player manually from League Rosters, or create a custom trade to begin tracking your league’s history.')}
+            {t('Mark historical deals or retirements in your lists, retire a player manually from League Rosters, or create a custom trade to begin tracking your league’s history.')}
           </p>
           <div className="mt-5">
             <button
