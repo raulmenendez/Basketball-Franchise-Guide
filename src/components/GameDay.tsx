@@ -509,6 +509,27 @@ function RecordEditor({ record: rec, manual, fromGames, onSave }: {
 /** The calendar can be folded to leave the screen to the preview (remembered). */
 const CAL_OPEN_KEY = 'ui-game-day-calendar-open';
 
+/** Open/folded state of a Game Day section, remembered on this device. */
+function useFold(key: string, initial = true) {
+  const [open, setOpen] = useState(() => {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? initial : v !== '0';
+    } catch {
+      return initial;
+    }
+  });
+  const toggle = () => {
+    try {
+      localStorage.setItem(key, open ? '0' : '1');
+    } catch {
+      /* ignore */
+    }
+    setOpen(!open);
+  };
+  return [open, toggle] as const;
+}
+
 /** Paste many games at once (e.g. copied from the 2K calendar), one per line. */
 function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDone: () => void }) {
   const { t } = usePrefs();
@@ -1193,6 +1214,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
     />
   );
 
+  const [dnaOpen, toggleDna] = useFold('ui-game-day-dna-open');
   const calendar = <ScheduleCalendar m={m} selected={m.focus} onSelect={pick} onEdit={setEditDay} />;
 
   if (!m.rival || !m.focus || !m.game) {
@@ -1240,8 +1262,21 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
 
       {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} />}
 
-      <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Starting five DNA')}>
-        <h2 className={sectionTitle}>{t('Starting five DNA')}</h2>
+      <section className={`rounded-2xl border border-slate-200 bg-white px-3.5 mb-3 ${dnaOpen ? 'py-3' : 'py-1.5'}`} aria-label={t('Starting five DNA')}>
+        <button type="button" onClick={toggleDna} aria-expanded={dnaOpen} className="w-full flex items-center gap-2 min-h-8 cursor-pointer text-left">
+          <h2 className={`${sectionTitle} flex-1`}>{t('Starting five DNA')}</h2>
+          {!dnaOpen && (
+            <span className="text-[12px] text-slate-600 whitespace-nowrap">
+              {t('{a}-{b} in categories', { a: DNA_SKILLS.filter((k) => dnaMine[k] > dnaTheirs[k]).length, b: DNA_SKILLS.filter((k) => dnaTheirs[k] > dnaMine[k]).length })}
+            </span>
+          )}
+          <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-slate-700 shrink-0">
+            {dnaOpen ? t('Fold') : t('Open')}
+            <ChevronDown className={`w-4 h-4 transition-transform ${dnaOpen ? 'rotate-180' : ''}`} />
+          </span>
+        </button>
+        {dnaOpen && (
+        <>
         <ul className="mt-1.5">
           {DNA_SKILLS.map((k) => {
             const a = dnaMine[k];
@@ -1265,6 +1300,8 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           {t('Percentile against the real league in {season} (0–99), average of the starters. Source: Basketball-Reference.', { season: seasonShort(m.season) })}
           {!m.data.zones && <> {t('Paint and mid-range are estimated: there is no shot-zone data before 1996-97.')}</>}
         </p>
+        </>
+        )}
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white px-3.5 pt-3 pb-1 mb-3" aria-label={t('Matchups by position')}>
