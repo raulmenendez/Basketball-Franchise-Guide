@@ -17,6 +17,10 @@ import {
   gameDayAvailable,
   gameKeys,
   parseSchedule,
+  starDuel,
+  StarDuel,
+  DANGER_TIP,
+  EDGE_TIP,
   headToHead,
   useRealSchedule,
   HeadToHead,
@@ -120,6 +124,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     mine,
     theirs,
     keys: useMemo(() => gameKeys(mine, theirs), [mine, theirs]),
+    duel: useMemo(() => starDuel(mine, theirs), [mine, theirs]),
   };
 }
 
@@ -797,6 +802,145 @@ function Upcoming({ list }: { list: [string, Game][] }) {
   );
 }
 
+
+const initials = (p: PlayerProfile) =>
+  p.player.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+const firstName = (p: PlayerProfile) => (p.player.name.includes(' ') ? p.player.name.split(' ')[0] : '');
+
+/** Round badge with the player's initials in his team's colour. */
+function StarAvatar({ p, teamId, size }: { p: PlayerProfile; teamId: string; size: number }) {
+  const { getLook } = useTeamLook();
+  const look = getLook(teamId);
+  return (
+    <div
+      className="rounded-full inline-flex items-center justify-center font-extrabold shrink-0"
+      style={{ width: size, height: size, background: look?.primary ?? '#334155', color: '#fff', fontSize: Math.round(size * 0.36), boxShadow: `0 0 0 2px ${look?.secondary ?? '#fff'}55` }}
+      aria-hidden
+    >
+      {initials(p)}
+    </div>
+  );
+}
+
+/** Mirrored percentile bar of the duel: the winner of the row in his team colour. */
+function DuelBar({ v, other, color, right }: { v: number; other: number; color: string; right?: boolean }) {
+  return (
+    <div className={`flex-1 h-2 rounded-full bg-slate-100 flex ${right ? 'justify-start' : 'justify-end'}`}>
+      <div className="h-2 rounded-full" style={{ width: `${Math.max(2, v)}%`, background: v >= other ? color : 'var(--color-slate-300)' }} />
+    </div>
+  );
+}
+
+/** The duel tip: who wins it, and what to do about each star. */
+function useDuelTip() {
+  const { t } = usePrefs();
+  return (d: StarDuel) => {
+    const [w, l] = d.wins;
+    const head =
+      w === l
+        ? t('Even duel {w}-{l}.', { w, l })
+        : t('Edge {name} {w}-{l}.', { name: lastName(w > l ? d.mine : d.theirs), w: Math.max(w, l), l: Math.min(w, l) });
+    const tips = [
+      d.danger && t(DANGER_TIP[d.danger], { name: lastName(d.theirs) }),
+      d.edge && t(EDGE_TIP[d.edge], { name: lastName(d.mine) }),
+    ].filter(Boolean);
+    return [head, ...tips].join(' ');
+  };
+}
+
+/** Full face-off of both stars, skill by skill (Game Day page). */
+function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId }) {
+  const { t } = usePrefs();
+  const { getLook } = useTeamLook();
+  const tip = useDuelTip();
+  const ca = getLook(myTeam)?.primary ?? '#334155';
+  const cb = getLook(rival)?.primary ?? '#334155';
+  const side = (p: PlayerProfile, right?: boolean) => (
+    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
+      <div className="text-[11.5px] text-slate-500 truncate">
+        {[firstName(p), p.player.pos].filter(Boolean).join(' · ')}
+      </div>
+      <div className={`flex items-center gap-1.5 ${right ? 'justify-end' : ''}`}>
+        {right && <Ovr p={p} />}
+        <b className="text-[16px] text-slate-900 truncate">{lastName(p)}</b>
+        {!right && <Ovr p={p} />}
+      </div>
+      <div className="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+        {t('{pts} pts', { pts: p.pts.toFixed(1) })} · {p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: p.reb.toFixed(1) }) : t('{n} ast', { n: p.ast.toFixed(1) })}
+      </div>
+    </div>
+  );
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Star duel')}>
+      <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 mb-2.5">⭐ {t('Star duel')}</h2>
+      <div className="flex items-center gap-2.5 mb-2">
+        <StarAvatar p={d.mine} teamId={myTeam} size={48} />
+        {side(d.mine)}
+        {side(d.theirs, true)}
+        <StarAvatar p={d.theirs} teamId={rival} size={48} />
+      </div>
+      <div className="space-y-1.5">
+        {d.rows.map(({ skill, a, b }) => (
+          <div key={skill} className="flex items-center gap-2 text-[13px]">
+            <b className={`w-6 text-right tabular-nums ${a > b ? 'text-slate-900' : 'text-slate-400'}`}>{a}</b>
+            <DuelBar v={a} other={b} color={ca} />
+            <div className="w-[88px] text-center text-slate-700 truncate">{t(SKILL_CHIP[skill])}</div>
+            <DuelBar v={b} other={a} color={cb} right />
+            <b className={`w-6 tabular-nums ${b > a ? 'text-slate-900' : 'text-slate-400'}`}>{b}</b>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[13px] text-slate-700 leading-snug">{tip(d)}</div>
+      <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
+        {t('Best OVR of each starting five. Percentile against the real {season} league.', { season })}
+      </p>
+    </section>
+  );
+}
+
+/** Compact duel for the Agenda card. */
+function StarDuelStrip({ d, myTeam, rival }: { d: StarDuel; myTeam: string; rival: string }) {
+  const { t } = usePrefs();
+  const { getLook } = useTeamLook();
+  const ca = getLook(myTeam)?.primary ?? '#334155';
+  const cb = getLook(rival)?.primary ?? '#334155';
+  const side = (p: PlayerProfile, right?: boolean) => (
+    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
+      <div className="text-[14px] font-bold text-slate-900 truncate">
+        {right && <span className="text-[12px] font-semibold text-slate-500 tabular-nums">{p.ovr} </span>}
+        {lastName(p)}
+        {!right && <span className="text-[12px] font-semibold text-slate-500 tabular-nums"> {p.ovr}</span>}
+      </div>
+      <div className="text-[11px] text-slate-500 tabular-nums">{t('{pts} pts', { pts: p.pts.toFixed(1) })}</div>
+    </div>
+  );
+  return (
+    <div className="px-3 pt-2.5 pb-1">
+      <div
+        className="flex items-center gap-2 rounded-xl px-2.5 py-2"
+        style={{ background: `linear-gradient(90deg, ${ca}22, transparent 45%, transparent 55%, ${cb}22)` }}
+        aria-label={t('Star duel')}
+      >
+        <StarAvatar p={d.mine} teamId={myTeam} size={34} />
+        {side(d.mine)}
+        <div className="text-center text-[10px] font-extrabold uppercase leading-tight text-brand-ink shrink-0">
+          ⭐
+          <br />
+          {t('Duel')}
+        </div>
+        {side(d.theirs, true)}
+        <StarAvatar p={d.theirs} teamId={rival} size={34} />
+      </div>
+    </div>
+  );
+}
+
 export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpen: () => void }) {
   const { t } = usePrefs();
   const m = useMatchup(state);
@@ -873,6 +1017,7 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
           </button>
         }
       />
+      {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} />}
       <ul>
         {m.mine.map((p, i) => {
           const q = m.theirs[i];
@@ -1086,6 +1231,8 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           }
         />
       </section>
+
+      {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} />}
 
       <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Starting five DNA')}>
         <h2 className={sectionTitle}>{t('Starting five DNA')}</h2>
