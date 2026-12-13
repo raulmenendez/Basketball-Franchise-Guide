@@ -10,7 +10,7 @@
  *   node scripts/build-game-day.mjs pergame.csv adv.csv shooting.csv
  *
  * Output: src/data/gameDay/{era}-{season}.json
- *   players[normalizedName] = [ovr, ptsPerGame, ftPercent, ftaPerGame, ...scores]
+ *   players[normalizedName] = [ovr, ptsPerGame, ftPercent, ftaPerGame, ...scores, rebPerGame, astPerGame]
  *   previous[normalizedName] = [seasonId, ...same row]: players who did not play that season,
  *   from their last season played (up to LOOK_BACK seasons before).
  *   scores = percentiles (0–99) against the league that season (players with 15+ min/game), in
@@ -113,6 +113,8 @@ function buildSeason(year) {
         pts: n(r.pts_per_game),
         ftp: n(r.ft_percent),
         fta: n(r.fta_per_game),
+        rpg: n(r.trb_per_game),
+        apg: n(r.ast_per_game),
         raw: {
           paint,
           mid,
@@ -141,7 +143,7 @@ function buildSeason(year) {
   const out = {};
   for (const p of players) {
     if (p.mpg < 5) continue;
-    out[normName(p.name)] = [p.ovr, p.pts, Math.round(p.ftp * 1000) / 1000, p.fta, ...SKILLS.map((k) => pct(k, p.raw[k]))];
+    out[normName(p.name)] = [p.ovr, p.pts, Math.round(p.ftp * 1000) / 1000, p.fta, ...SKILLS.map((k) => pct(k, p.raw[k])), p.rpg, p.apg];
   }
   return { out, hasZones };
 }

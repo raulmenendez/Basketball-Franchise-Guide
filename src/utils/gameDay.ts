@@ -172,6 +172,9 @@ export interface PlayerProfile {
   pts: number;
   ftp: number;
   fta: number;
+  /** Rebounds and assists per game (real season averages). */
+  reb: number;
+  ast: number;
   scores: Record<Skill, number>;
   /** Strengths, best first. */
   strengths: Skill[];
@@ -202,6 +205,8 @@ export function profileOf(player: Player, data: GameDayData, ovrOverrides: Recor
     pts: row?.[1] ?? 0,
     ftp: row?.[2] ?? 0,
     fta: row?.[3] ?? 0,
+    reb: row?.[4 + SKILLS.length] ?? 0,
+    ast: row?.[5 + SKILLS.length] ?? 0,
     scores,
     strengths,
     poorFreeThrows: Boolean(row && row[3] >= 1.5 && row[2] < POOR_FT),
@@ -209,6 +214,77 @@ export function profileOf(player: Player, data: GameDayData, ovrOverrides: Recor
     fromSeason: older?.[0],
   };
 }
+
+/* ------------------------------------------------------------------ */
+/* Star duel: the best player of each starting five, face to face      */
+/* ------------------------------------------------------------------ */
+
+/** The team's star: best OVR among the starters (points break ties). */
+export function starOf(five: PlayerProfile[]): PlayerProfile | undefined {
+  return [...five].filter((p) => !p.noData).sort((a, b) => b.ovr - a.ovr || b.pts - a.pts)[0];
+}
+
+/** Skills compared in the duel, in display order. */
+export const DUEL_SKILLS: Skill[] = ['score', 'paint', 'mid', 'three', 'reb', 'ast', 'blk', 'stl', 'def'];
+
+export interface StarDuel {
+  mine: PlayerProfile;
+  theirs: PlayerProfile;
+  /** Skills where at least one of the two shows something (both under 5 are left out). */
+  rows: { skill: Skill; a: number; b: number }[];
+  /** Skills won by each (a gap of 5 or less is a draw). */
+  wins: [number, number];
+  /** The rival star's biggest edge over yours, to plan for it. */
+  danger?: Skill;
+  /** Your star's biggest edge, to attack with it. */
+  edge?: Skill;
+}
+
+export function starDuel(mine: PlayerProfile[], theirs: PlayerProfile[]): StarDuel | null {
+  const a = starOf(mine);
+  const b = starOf(theirs);
+  if (!a || !b) return null;
+  const rows = DUEL_SKILLS.map((skill) => ({ skill, a: a.scores[skill], b: b.scores[skill] })).filter((r) => r.a >= 5 || r.b >= 5);
+  const gap = (r: { a: number; b: number }) => r.a - r.b;
+  const byGap = [...rows].sort((x, y) => gap(x) - gap(y));
+  const danger = byGap[0] && gap(byGap[0]) <= -15 ? byGap[0].skill : undefined;
+  const top = byGap[byGap.length - 1];
+  const edge = top && gap(top) >= 15 ? top.skill : undefined;
+  return {
+    mine: a,
+    theirs: b,
+    rows,
+    wins: [rows.filter((r) => gap(r) > 5).length, rows.filter((r) => gap(r) < -5).length],
+    danger,
+    edge,
+  };
+}
+
+/** What to do about the rival star's best edge. */
+export const DANGER_TIP: Record<Skill, string> = {
+  score: '{name} is their scorer: put your best defender on him.',
+  paint: '{name} rules the paint: deny him the post and send help.',
+  mid: '{name} lives in the mid-range: take away the pull-up jumper.',
+  three: '{name} punishes from three: close out on every shot.',
+  reb: '{name} owns the glass: box out on every shot.',
+  ast: '{name} runs their offense: trap him to cut off the pass.',
+  blk: '{name} protects the rim: pull him out with mid-range shots.',
+  stl: '{name} jumps passing lanes: move the ball with care.',
+  def: '{name} defends hard: move the ball, no long one-on-ones.',
+};
+
+/** How to use your star's best edge. */
+export const EDGE_TIP: Record<Skill, string> = {
+  score: 'Feed {name}: he outscores his rival.',
+  paint: 'Attack the rim with {name}.',
+  mid: 'Get {name} his mid-range shots.',
+  three: 'Find {name} open from three.',
+  reb: '{name} can win the boards: crash the glass.',
+  ast: 'Run the offense through {name}.',
+  blk: '{name} owns the rim on defense.',
+  stl: '{name} can force turnovers: press the ball.',
+  def: 'Put {name} on their best scorer.',
+};
 
 const POS_RANK: Record<Player['pos'], number> = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
 
