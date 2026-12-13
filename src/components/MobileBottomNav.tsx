@@ -41,6 +41,7 @@ const ICONS: Record<ActiveTab, typeof ArrowLeftRight> = {
   log: ClipboardList,
   timeline: Compass,
   history: History,
+  gameDay: CalendarDays,
 };
 
 /** The Agenda, raised in the middle of the bar: the reference point the other sections hang from. */
@@ -85,7 +86,7 @@ export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileB
     >
       <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_64px_repeat(3,minmax(0,1fr))] h-16 max-w-2xl mx-auto">
         {items.slice(0, 3).map((item) => tabButton(item))}
-        <AgendaButton active={activeTab === 'history'} badge={badges.history} onClick={() => onSelectTab('history')} />
+        <AgendaButton active={activeTab === 'history' || activeTab === 'gameDay'} badge={badges.history} onClick={() => onSelectTab('history')} />
         {items.slice(3).map((item) => tabButton(item))}
       </div>
     </nav>

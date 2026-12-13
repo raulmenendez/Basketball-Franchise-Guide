@@ -16,10 +16,11 @@ interface AgendaPageProps {
   onDecide: (item: AgendaItem, status: TradeDecisionStatus) => void;
   onOpenItem: (item: AgendaItem) => void;
   onOpenSeason: (season: SeasonId) => void;
+  onOpenGameDay?: () => void;
 }
 
 /** Agenda (by date, for the active season) and the Historical Timeline (by season), one tap apart. */
-export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason }: AgendaPageProps) {
+export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onOpenGameDay }: AgendaPageProps) {
   const { t, seasonShort } = usePrefs();
   const tab = (m: AgendaMode, label: string) => (
     <button
@@ -51,7 +52,7 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
         {tab('seasons', t('By season'))}
       </div>
       {mode === 'date' ? (
-        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} />
+        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} />
       ) : (
         <HistoryTimeline state={state} onOpenSeason={onOpenSeason} />
       )}

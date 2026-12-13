@@ -26,6 +26,7 @@ import { TimelineView } from './components/TimelineView';
 import { AgendaMode, AgendaPage } from './components/AgendaPage';
 import type { AgendaItem } from './utils/agenda';
 import { ActiveTab, TopBar } from './components/TopBar';
+import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
@@ -748,8 +749,10 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
                 handleSelectSeason(season);
                 setActiveTab('queue');
               }}
+              onOpenGameDay={() => setActiveTab('gameDay')}
             />
           )}
+          {activeTab === 'gameDay' && <GameDayPage state={state} onBack={() => openAgenda('date')} />}
           {activeTab === 'timeline' && (
             <TimelineView
               state={state}
@@ -777,6 +780,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
                   handleSelectSeason(season);
                   setActiveTab('queue');
                 }}
+                onOpenGameDay={() => setActiveTab('gameDay')}
               />
             </div>
           </aside>
