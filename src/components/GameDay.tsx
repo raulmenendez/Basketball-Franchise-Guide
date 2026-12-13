@@ -105,6 +105,22 @@ function MiniCrest({ teamId, away, faded }: { teamId: string; away?: boolean; fa
   );
 }
 
+/** Top players of a starting five: OVR 85 or more (estimated, or the one typed from 2K). */
+const STAR_OVR = 85;
+function Star({ p }: { p: PlayerProfile }) {
+  const { t } = usePrefs();
+  if (p.ovr < STAR_OVR) return null;
+  return (
+    <span
+      className="absolute -top-2 -right-2 text-[13px] leading-none text-amber-500 dark:text-amber-300 drop-shadow-[0_0_1px_rgba(0,0,0,0.35)] pointer-events-none"
+      title={t('Star: OVR {n} or more', { n: STAR_OVR })}
+      aria-label={t('Star')}
+    >
+      ★
+    </span>
+  );
+}
+
 const lastName = (p: PlayerProfile) => p.player.name.split(' ').slice(1).join(' ') || p.player.name;
 
 const CHIP: Record<Skill, string> = {
@@ -150,15 +166,22 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   const cls = `inline-flex items-center justify-center min-w-7 h-[22px] px-1 rounded-md text-[13px] font-extrabold tabular-nums shrink-0 ${
     p.ovr >= 90 ? 'bg-[#111827] text-[#fbbf24]' : p.ovr >= 80 ? 'bg-slate-200 text-slate-900' : 'bg-slate-100 text-slate-800'
   } ${p.ovrFromUser ? 'ring-1 ring-brand-orange' : ''}`;
-  if (!onEdit) return <span className={cls}>{p.ovr}</span>;
+  if (!onEdit)
+    return (
+      <span className={`relative ${cls}`}>
+        {p.ovr}
+        <Star p={p} />
+      </span>
+    );
   return (
     <button
       type="button"
       onClick={onEdit}
-      className={`${cls} cursor-pointer`}
+      className={`relative ${cls} cursor-pointer`}
       title={p.ovrFromUser ? t('OVR from your 2K · tap to change') : t('Estimated OVR · tap to type the one in your 2K')}
     >
       {p.ovr}
+      <Star p={p} />
     </button>
   );
 }
@@ -847,7 +870,10 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
         </ul>
         <p className="text-[11px] text-slate-400 pb-2 leading-snug flex items-start gap-1">
           <Pencil className="w-3 h-3 mt-0.5 shrink-0" />
-          {t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')}
+          <span>
+            {t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')}{' '}
+            <span className="text-amber-500 dark:text-amber-300">★</span> {t('= star, OVR {n} or more.', { n: STAR_OVR })}
+          </span>
         </p>
       </section>
 
