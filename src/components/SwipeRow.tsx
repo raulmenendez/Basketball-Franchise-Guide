@@ -2,12 +2,12 @@ import { useRef, useState, type ReactNode, type PointerEvent } from 'react';
 import { Check, SkipForward } from 'lucide-react';
 
 interface SwipeRowProps {
-  /** Right swipe. */
-  onSwipeRight: () => void;
   /** Left swipe. */
-  onSwipeLeft: () => void;
-  rightLabel: string;
-  leftLabel: string;
+  onDone: () => void;
+  /** Right swipe. */
+  onSkip: () => void;
+  doneLabel: string;
+  skipLabel: string;
   className: string;
   children: ReactNode;
   /** Wrapper element: an item of a list, or a plain block. */
@@ -20,11 +20,11 @@ interface SwipeRowProps {
 const THRESHOLD = 0.35;
 
 /**
- * A list row that can be swiped: right for done, left for skip.
+ * A list row that can be swiped: left for done, right for skip.
  * Vertical scrolling still works (touch-action: pan-y) and a tap after a
  * swipe is swallowed so the row's own buttons don't fire.
  */
-export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, className, children, as = 'li', disabled = false }: SwipeRowProps) {
+export function SwipeRow({ onDone, onSkip, doneLabel, skipLabel, className, children, as = 'li', disabled = false }: SwipeRowProps) {
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
   const dragging = useRef(false);
   const swallowClick = useRef(false);
@@ -74,8 +74,8 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
       const dir = share > 0 ? 1 : -1;
       setLeaving(dir);
       window.setTimeout(() => {
-        if (dir > 0) onSwipeRight();
-        else onSwipeLeft();
+        if (dir < 0) onDone();
+        else onSkip();
         // A card that stays in the list (now done or skipped) slides back in.
         setLeaving(0);
         setDx(0);
@@ -99,18 +99,18 @@ export function SwipeRow({ onSwipeRight, onSwipeLeft, rightLabel, leftLabel, cla
         <div
           aria-hidden="true"
           className={`absolute inset-0 flex items-center px-5 text-[13px] font-bold text-[#fff] ${
-            (leaving || dx) > 0 ? 'justify-start bg-[#059669]' : 'justify-end bg-[#64748b]'
+            (leaving || dx) < 0 ? 'justify-end bg-[#059669]' : 'justify-start bg-[#64748b]'
           }`}
         >
-          {(leaving || dx) > 0 ? (
+          {(leaving || dx) < 0 ? (
             <span className={`inline-flex items-center gap-1.5 transition-transform ${past || leaving ? 'scale-110' : 'opacity-80'}`}>
+              {doneLabel}
               <Check className="w-5 h-5" strokeWidth={2.5} />
-              {rightLabel}
             </span>
           ) : (
             <span className={`inline-flex items-center gap-1.5 transition-transform ${past || leaving ? 'scale-110' : 'opacity-80'}`}>
-              {leftLabel}
               <SkipForward className="w-5 h-5" />
+              {skipLabel}
             </span>
           )}
         </div>

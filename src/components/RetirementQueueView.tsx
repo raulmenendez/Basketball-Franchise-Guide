@@ -212,10 +212,10 @@ export function RetirementQueueView({
               as="div"
               className=""
               disabled={(state.retirementDecisions?.[ret.id] ?? 'pending') !== 'pending'}
-              rightLabel={t('Done')}
-              leftLabel={t('Skip')}
-              onSwipeRight={() => swipeDecide(ret.id, 'executed', t('{name} retires', { name: nameOf(ret.playerId) }))}
-              onSwipeLeft={() => swipeDecide(ret.id, 'skipped', t('{name} retires', { name: nameOf(ret.playerId) }))}
+              doneLabel={t('Done')}
+              skipLabel={t('Skip')}
+              onDone={() => swipeDecide(ret.id, 'executed', t('{name} retires', { name: nameOf(ret.playerId) }))}
+              onSkip={() => swipeDecide(ret.id, 'skipped', t('{name} retires', { name: nameOf(ret.playerId) }))}
             >
             <RetirementCard
               retirement={ret}

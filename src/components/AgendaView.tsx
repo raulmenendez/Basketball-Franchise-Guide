@@ -229,10 +229,10 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
       <SwipeRow
         key={item.id}
         className={cardClass}
-        rightLabel={t('Done')}
-        leftLabel={t('Skip')}
-        onSwipeRight={() => decide(item, 'executed')}
-        onSwipeLeft={() => decide(item, 'skipped')}
+        doneLabel={t('Done')}
+        skipLabel={t('Skip')}
+        onDone={() => decide(item, 'executed')}
+        onSkip={() => decide(item, 'skipped')}
       >
         {body}
       </SwipeRow>
