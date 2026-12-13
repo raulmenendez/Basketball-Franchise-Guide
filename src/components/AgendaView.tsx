@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, UserMinus, X } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ERA, PLAYER_MAP } from '../data/era';
 import { isSeasonReady } from '../data/eras';
@@ -215,6 +215,16 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
                 {t('Skip')}
               </button>
             </div>
+          )}
+          {tone === 'done' && (
+            <button
+              type="button"
+              onClick={() => onDecide(item, 'pending')}
+              className="mt-2 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium cursor-pointer hover:border-slate-400"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {t('Restore Pending')}
+            </button>
           )}
         </div>
       </>
