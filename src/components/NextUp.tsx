@@ -1,11 +1,11 @@
-import { CalendarDays, Check, ChevronRight, ChevronUp, Play } from 'lucide-react';
+import { Check, ChevronUp } from 'lucide-react';
 import { useEffect, useMemo } from 'react';
 import { ERA } from '../data/era';
 import { isSeasonReady } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, TradeDecisionStatus } from '../types/nba';
 import { addDays, agendaDateOf, AgendaItem, agendaItems, isDecided, seasonWindow } from '../utils/agenda';
-import { KIND_COLOR, KIND_ICON, KIND_LABEL, useItemText } from './AgendaView';
+import { KIND_LABEL, useItemText } from './AgendaView';
 import { UndoBar, useUndo } from './UndoBar';
 
 interface NextUpProps {
@@ -45,7 +45,7 @@ function useDates() {
 const DOCK = '96px';
 
 /**
- * Phones and tablets: the next Agenda task, docked above the bottom bar in every section, so the
+ * Phones and portrait tablets: the next Agenda task, docked above the bottom bar in every section, so the
  * Agenda is never more than a glance away. Tap it to open the Agenda; ✓ marks it done in MyNBA.
  */
 export function NextUpStrip({ state, onDecide, onOpenAgenda }: NextUpProps) {
@@ -123,159 +123,5 @@ export function NextUpStrip({ state, onDecide, onOpenAgenda }: NextUpProps) {
       </div>
       <UndoBar entry={undo.entry} onClose={undo.clear} />
     </>
-  );
-}
-
-/** Desktop rows shown in the rail before «Open the full agenda». */
-const RAIL_DUE = 6;
-const RAIL_NEXT = 3;
-
-/**
- * Desktop: the Agenda as a column on the right of every section, with what is due and what comes
- * next, so the list of tasks stays in view while you work in Trades, Rosters…
- */
-export function AgendaRail({ state, onDecide, onOpenItem, onOpenAgenda }: NextUpProps) {
-  const { t, lang, seasonShort } = usePrefs();
-  const fmt = useDates();
-  const text = useItemText();
-  const undo = useUndo();
-  const { ready, savedDay, day, due, upcoming } = useNextUp(state);
-  if (!ready) return null;
-
-  const nextStop = upcoming[0];
-
-  const row = (item: AgendaItem, tone: 'late' | 'today' | 'next') => {
-    const Icon = KIND_ICON[item.kind];
-    const iso = item.date.slice(0, 10);
-    const { title } = text(item, state);
-    const edge = tone === 'late' ? 'border-l-red-600' : tone === 'today' ? 'border-l-brand-orange' : 'border-l-slate-300';
-    const actionable = tone !== 'next' || !savedDay;
-    return (
-      <li key={item.id} className={`flex items-center gap-2 border-l-[3px] ${edge} rounded-lg bg-slate-50 pl-2 pr-1.5 py-1.5`}>
-        <span className="w-8 shrink-0 text-center leading-none" aria-hidden="true">
-          <span className="block font-condensed text-base font-bold text-slate-900">{fmt(iso, { day: 'numeric' })}</span>
-          <span className="block text-[10px] font-semibold uppercase text-slate-500">{fmt(iso, { month: 'short' })}</span>
-        </span>
-        <button
-          type="button"
-          onClick={() => onOpenItem(item)}
-          className="flex-1 min-w-0 text-left cursor-pointer group"
-          title={title}
-        >
-          <span className={`flex items-center gap-1 text-[11px] font-semibold ${KIND_COLOR[item.kind]}`}>
-            <Icon className="w-3 h-3" aria-hidden="true" />
-            {KIND_LABEL[lang === 'es' ? 'es' : 'en'][item.kind]}
-          </span>
-          <span className="block text-[13px] font-semibold leading-snug text-slate-900 truncate group-hover:underline">{title}</span>
-        </button>
-        {actionable && (
-          <button
-            type="button"
-            onClick={() => {
-              onDecide(item, 'executed');
-              undo.show({ title, status: 'executed', undo: () => onDecide(item, 'pending') });
-            }}
-            aria-label={`${t('Done in MyNBA')}: ${title}`}
-            title={t('Done in MyNBA')}
-            className="w-8 h-8 shrink-0 rounded-lg bg-brand-navy text-[#fff] dark:bg-brand-cream dark:text-brand-navy inline-flex items-center justify-center cursor-pointer hover:brightness-110"
-          >
-            <Check className="w-4 h-4" strokeWidth={2.5} />
-          </button>
-        )}
-      </li>
-    );
-  };
-
-  const heading = (label: string, count: number | null, color: string) => (
-    <h3 className={`flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider ${color} mt-3 mb-1.5`}>
-      {label}
-      {count !== null && <span className="tabular-nums">· {count}</span>}
-    </h3>
-  );
-
-  const overdue = savedDay ? due.filter((i) => i.date.slice(0, 10) < day) : [];
-  const today = savedDay ? due.filter((i) => i.date.slice(0, 10) === day) : [];
-  const shownDue = (savedDay ? [...overdue, ...today] : due).slice(0, RAIL_DUE);
-  const moreDue = (savedDay ? overdue.length + today.length : due.length) - shownDue.length;
-
-  return (
-    <aside
-      aria-label={t('Season agenda')}
-      className="hidden lg:flex flex-col w-80 xl:w-[360px] shrink-0 sticky top-[84px] self-start max-h-[calc(100vh-100px)] mt-8 mr-8 rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden"
-    >
-      <button
-        type="button"
-        onClick={onOpenAgenda}
-        className="text-left bg-brand-navy text-[#fff] px-4 py-3 cursor-pointer hover:brightness-110 dark:bg-[#1b2d4d]"
-      >
-        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
-          <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
-          {savedDay ? `${t('Agenda')} · ${t('Your save is on')}` : `${t('Agenda')} · ${seasonShort(state.activeSeason)}`}
-        </span>
-        {savedDay ? (
-          <span className="block font-condensed text-2xl font-bold uppercase tracking-wide mt-0.5">
-            {fmt(savedDay, { day: 'numeric', month: 'short', year: 'numeric' })}
-          </span>
-        ) : (
-          <span className="block font-display text-[15px] font-bold leading-snug mt-0.5">{t('What day is your MyNBA save on?')}</span>
-        )}
-        {savedDay && nextStop && (
-          <span className="mt-2 flex items-center gap-1.5 rounded-lg bg-brand-orange/20 px-2.5 py-1.5 text-[12.5px]">
-            <Play className="w-3 h-3 shrink-0 text-brand-orange" aria-hidden="true" />
-            {t('When you are done, sim to {date}.', { date: fmt(nextStop.date, { day: 'numeric', month: 'short' }) })}
-          </span>
-        )}
-        {!savedDay && (
-          <span className="mt-2 inline-flex items-center gap-1.5 min-h-8 px-3 rounded-lg bg-brand-orange text-brand-navy text-[13px] font-bold">
-            <CalendarDays className="w-3.5 h-3.5" aria-hidden="true" />
-            {t('Pick the day')}
-          </span>
-        )}
-      </button>
-
-      <div className="flex-1 min-h-0 overflow-y-auto px-3 pb-3">
-        {savedDay && due.length === 0 && (
-          <p className="mt-3 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-2 text-[12.5px] text-emerald-800">
-            {t('Up to date with real life on this day.')}
-          </p>
-        )}
-        {savedDay ? (
-          <>
-            {overdue.length > 0 && heading(t('Overdue'), overdue.length, 'text-red-600')}
-            {overdue.length > 0 && <ul className="space-y-1.5">{shownDue.filter((i) => overdue.includes(i)).map((i) => row(i, 'late'))}</ul>}
-            {today.length > 0 && shownDue.some((i) => today.includes(i)) && heading(t('Today'), today.length, 'text-brand-orange')}
-            {today.length > 0 && <ul className="space-y-1.5">{shownDue.filter((i) => today.includes(i)).map((i) => row(i, 'today'))}</ul>}
-          </>
-        ) : (
-          due.length > 0 && (
-            <>
-              {heading(t('First moves'), due.length, 'text-slate-600')}
-              <ul className="space-y-1.5">{shownDue.map((i) => row(i, 'next'))}</ul>
-            </>
-          )
-        )}
-        {moreDue > 0 && (
-          <button type="button" onClick={onOpenAgenda} className="mt-1.5 text-[12px] font-semibold text-slate-600 hover:text-slate-900 cursor-pointer">
-            {t('and {n} more', { n: moreDue })}
-          </button>
-        )}
-        {savedDay && upcoming.length > 0 && (
-          <>
-            {heading(t('Next'), null, 'text-slate-500')}
-            <ul className="space-y-1.5">{upcoming.slice(0, RAIL_NEXT).map((i) => row(i, 'next'))}</ul>
-          </>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={onOpenAgenda}
-        className="flex items-center justify-between gap-2 px-4 py-3 border-t border-slate-200 text-[13px] font-semibold text-slate-900 hover:bg-slate-50 cursor-pointer"
-      >
-        {t('Open the full agenda')}
-        <ChevronRight className="w-4 h-4" aria-hidden="true" />
-      </button>
-      <UndoBar entry={undo.entry} onClose={undo.clear} />
-    </aside>
   );
 }

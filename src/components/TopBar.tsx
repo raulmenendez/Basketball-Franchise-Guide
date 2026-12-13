@@ -312,7 +312,7 @@ export function TopBar({
                   ? `${t('Season agenda')}, ${t('Set the day your save is on')}`
                   : t('Season agenda')
             }
-            className={`hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+            className={`hidden items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
               agendaOpen ? 'bg-brand-orange text-brand-navy border-brand-orange' : 'bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream'
             }`}
           >

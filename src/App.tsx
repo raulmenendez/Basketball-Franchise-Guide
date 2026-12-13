@@ -1,5 +1,6 @@
 import { TeamLookProvider } from './teamLook';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMediaQuery, WIDE_QUERY } from './hooks/useMediaQuery';
 import { BackToTop } from './components/BackToTop';
 import {
   buildSeedFromHistoricalTrade,
@@ -8,7 +9,7 @@ import {
 } from './components/CustomTradeModal';
 import { LeagueRostersView } from './components/LeagueRostersView';
 import { FreeAgentPool } from './components/FreeAgentPool';
-import { AgendaRail, NextUpStrip } from './components/NextUp';
+import { NextUpStrip } from './components/NextUp';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -181,18 +182,24 @@ function loadInitialState(): LeagueLedgerState {
 
 export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab } = {}) {
   const [state, setState] = useState<LeagueLedgerState>(loadInitialState);
-  // On desktop the Agenda already sits in the right-hand column, so the app opens on
-  // Traspasos with that column beside it instead of a lone, narrow Agenda page.
+  // PCs and landscape tablets: the full Agenda is a fixed column beside every section, so there is
+  // no separate Agenda page there and the app opens on Traspasos.
+  const isWide = useMediaQuery(WIDE_QUERY);
   const [activeTab, setActiveTab] = useState<ActiveTab>(() =>
-    initialTab === 'history' && typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches
+    initialTab === 'history' && typeof window !== 'undefined' && window.matchMedia?.(WIDE_QUERY).matches
       ? 'queue'
       : initialTab
   );
+  useEffect(() => {
+    if (isWide && activeTab === 'history') setActiveTab('queue');
+  }, [isWide, activeTab]);
+  const agendaColumnRef = useRef<HTMLElement>(null);
   // Agenda page (header button): by date, or the Historical Timeline by season.
   const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
   const openAgenda = (mode: AgendaMode) => {
     setAgendaMode(mode);
-    setActiveTab('history');
+    if (window.matchMedia?.(WIDE_QUERY).matches) agendaColumnRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    else setActiveTab('history');
   };
   const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>('ALL');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -728,19 +735,31 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
           )}
         </main>
 
-        {/* Desktop: the Agenda stays in view on the right of every other section */}
-        {activeTab !== 'history' && (
-          <AgendaRail
-            state={state}
-            onDecide={handleAgendaDecision}
-            onOpenItem={handleOpenAgendaItem}
-            onOpenAgenda={() => openAgenda('date')}
-          />
+        {/* PCs and landscape tablets: the full Agenda, fixed on the right of every section */}
+        {isWide && (
+          <aside
+            ref={agendaColumnRef}
+            aria-label={t('Season agenda')}
+            className="w-[360px] xl:w-[420px] shrink-0 sticky top-16 self-start h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-l border-slate-200 bg-slate-50/60 px-5 pt-5 pb-8"
+          >
+            <AgendaPage
+              mode={agendaMode}
+              onModeChange={setAgendaMode}
+              state={state}
+              onSetDay={handleSetAgendaDay}
+              onDecide={handleAgendaDecision}
+              onOpenItem={handleOpenAgendaItem}
+              onOpenSeason={(season) => {
+                handleSelectSeason(season);
+                setActiveTab('queue');
+              }}
+            />
+          </aside>
         )}
       </div>
 
       {/* Phones and tablets: the next Agenda task, docked above the bottom bar */}
-      {activeTab !== 'history' && (
+      {activeTab !== 'history' && !isWide && (
         <NextUpStrip
           state={state}
           onDecide={handleAgendaDecision}
