@@ -325,7 +325,7 @@ export function SeasonStrip({
           {children}
         </div>
         {/* Lines up with the Agenda column below */}
-        {side !== undefined && <div className="w-[360px] xl:w-[420px] shrink-0 border-l border-slate-200 px-5">{side}</div>}
+        {side !== undefined && <div className="w-[var(--agenda-w,360px)] xl:w-[var(--agenda-w,420px)] shrink-0 border-l border-slate-200 px-5">{side}</div>}
       </div>
     </section>
   );

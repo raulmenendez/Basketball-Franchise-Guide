@@ -729,6 +729,8 @@ export const ES: Record<string, string> = {
   "I am on {date}": "Voy por el {date}",
   "Clear the day (count the whole season)": "Quitar el día (contar toda la temporada)",
   "Season agenda": "Agenda de la temporada",
+  "Resize the agenda": "Cambiar el ancho de la agenda",
+  "Drag to resize · double-click to reset": "Arrastra para cambiar el ancho · doble clic para restablecer",
   "By date": "Por fecha",
   "By season": "Por temporadas",
   "Today": "Hoy",

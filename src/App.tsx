@@ -12,6 +12,7 @@ import { RealityStripGaps, RealityStripMeter } from './components/RealRosterPane
 import { realSeasonFor } from './utils/realRosters';
 import { FreeAgentPool } from './components/FreeAgentPool';
 import { NextUpStrip } from './components/NextUp';
+import { AgendaResizer } from './components/AgendaResizer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -759,8 +760,9 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         {isWide && (
           <aside
             aria-label={t('Season agenda')}
-            className="w-[360px] xl:w-[420px] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
+            className="relative w-[var(--agenda-w,360px)] xl:w-[var(--agenda-w,420px)] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
           >
+            <AgendaResizer />
             <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-8">
               <AgendaPage
                 mode={agendaMode}
