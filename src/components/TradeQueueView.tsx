@@ -197,7 +197,7 @@ export function TradeQueueView({
       ) : null}
       {/* Trade Cards List */}
       {scope === 'season' && !isSeasonReady(ERA, state.activeSeason) ? null : filteredTrades.length > 0 ? (
-        <div className="space-y-4">
+        <div className="space-y-2">
           {filteredTrades.map((trade) => (
             <SwipeRow
               key={trade.id}

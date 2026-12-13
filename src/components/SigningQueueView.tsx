@@ -155,7 +155,7 @@ export function SigningQueueView({
         <>
 
           {filtered.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-2">
               {filtered.map((sg) => (
                 <SwipeRow
                   key={sg.id}
