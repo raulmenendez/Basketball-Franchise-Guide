@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -89,13 +89,15 @@ function useDateFmt() {
 }
 
 /** Small team badge for the calendar and the upcoming list. */
-function MiniCrest({ teamId, away, faded }: { teamId: string; away?: boolean; faded?: boolean }) {
+function MiniCrest({ teamId, away, faded, small }: { teamId: string; away?: boolean; faded?: boolean; small?: boolean }) {
   const { getLook } = useTeamLook();
   const look = getLook(teamId);
   if (!look) return null;
   return (
     <span
-      className={`inline-flex items-center justify-center h-4 min-w-[30px] px-0.5 rounded-[4px] text-[8.5px] font-extrabold leading-none text-[#fff] ${faded ? 'opacity-50' : ''}`}
+      className={`inline-flex items-center justify-center rounded-[4px] font-extrabold leading-none text-[#fff] ${
+        small ? 'h-[13px] min-w-[26px] px-px text-[7.5px]' : 'h-4 min-w-[30px] px-0.5 text-[8.5px]'
+      } ${faded ? 'opacity-50' : ''}`}
       style={{ backgroundColor: look.primary, boxShadow: `inset 0 -2px 0 ${look.secondary}` }}
       title={`${look.city} ${look.name}`}
     >
@@ -395,6 +397,9 @@ const addMonths = (ym: string, n: number) => {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 };
 
+/** The calendar can be folded to leave the screen to the preview (remembered). */
+const CAL_OPEN_KEY = 'ui-game-day-calendar-open';
+
 function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   m: ReturnType<typeof useMatchup>;
   selected: string | null;
@@ -419,35 +424,78 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   const gameLabel = useGameLabel();
   const selGame = selected ? m.allGames[selected] : undefined;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(CAL_OPEN_KEY) !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      localStorage.setItem(CAL_OPEN_KEY, open ? '0' : '1');
+    } catch {
+      /* ignore */
+    }
+  };
+  const ahead = m.games.filter(([d]) => d >= m.day).slice(0, 10);
   const weekdays = [1, 2, 3, 4, 5, 6, 7].map((d) =>
     fmt(`2024-01-0${d}`, { weekday: 'narrow' }).toUpperCase()
   );
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-3 pb-2 mb-3" aria-label={t('Your schedule')}>
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">{t('Your schedule')}</h2>
-        <span className="text-[12px] text-slate-500">
-          {t('{n} games noted', { n: m.games.length })}
+    <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-2 pb-2 mb-3" aria-label={t('Your schedule')}>
+      <button type="button" onClick={toggle} aria-expanded={open} className="w-full flex items-center gap-2 min-h-8 cursor-pointer text-left">
+        <CalendarDays className="w-4 h-4 text-slate-500 shrink-0" />
+        <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">{t('Your schedule')}</h2>
+        <span className="ml-auto text-[12px] text-slate-500 whitespace-nowrap">
+          {t('{n} games', { n: m.games.length })}
           {rec.w + rec.l > 0 && (
             <> · <b className="text-slate-900 tabular-nums">{rec.w}-{rec.l}</b></>
           )}
         </span>
-      </div>
-      <div className="flex items-center justify-between mb-1.5">
-        <button type="button" disabled={month <= first} onClick={() => setMonth(addMonths(month, -1))} aria-label={t('Previous month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
+        <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-slate-700 shrink-0">
+          {open ? t('Fold') : t('Open')}
+          <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+
+      {/* Folded: just the next games, to jump between previews */}
+      {!open && ahead.length > 0 && (
+        <ul className="flex gap-1.5 overflow-x-auto pt-1.5 pb-0.5">
+          {ahead.map(([d, g]) => (
+            <li key={d} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => onSelect(d)}
+                aria-pressed={d === selected}
+                className={`flex flex-col items-center gap-0.5 rounded-lg px-1.5 py-1 cursor-pointer ${d === selected ? 'bg-brand-navy text-[#fff]' : 'hover:bg-slate-100 text-slate-500'}`}
+              >
+                <MiniCrest teamId={g.rival} away={g.away} />
+                <span className="text-[10px] tabular-nums whitespace-nowrap">{fmt(d, { day: 'numeric', month: 'short' })}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {open && (
+      <>
+      <div className="flex items-center justify-between mt-1 mb-1">
+        <button type="button" disabled={month <= first} onClick={() => setMonth(addMonths(month, -1))} aria-label={t('Previous month')} className="w-8 h-8 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <span className="font-condensed text-[17px] font-bold uppercase tracking-wide text-slate-900">
+        <span className="font-condensed text-[15px] font-bold uppercase tracking-wide text-slate-900">
           {fmt(`${month}-15`, { month: 'long', year: 'numeric' })}
         </span>
-        <button type="button" disabled={month >= last} onClick={() => setMonth(addMonths(month, 1))} aria-label={t('Next month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
+        <button type="button" disabled={month >= last} onClick={() => setMonth(addMonths(month, 1))} aria-label={t('Next month')} className="w-8 h-8 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
         {weekdays.map((w, i) => (
-          <div key={i} className="text-[11px] font-bold text-slate-500 pb-1">{w}</div>
+          <div key={i} className="text-[10px] font-bold text-slate-500 pb-0.5">{w}</div>
         ))}
         {Array.from({ length: lead }, (_, i) => <div key={`l${i}`} />)}
         {Array.from({ length: days }, (_, i) => {
@@ -465,14 +513,14 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
               onClick={() => (g ? onSelect(d) : onEdit(d))}
               aria-label={fmt(d, { day: 'numeric', month: 'long' })}
               aria-pressed={isSel}
-              className={`h-[60px] rounded-lg flex flex-col items-center pt-1 gap-0.5 cursor-pointer disabled:cursor-default disabled:opacity-30 ${
+              className={`h-[42px] rounded-md flex flex-col items-center pt-0.5 gap-px cursor-pointer disabled:cursor-default disabled:opacity-30 ${
                 isSel ? 'bg-brand-navy text-[#fff]' : 'hover:bg-slate-100'
               } ${isToday && !isSel ? 'ring-2 ring-brand-orange ring-inset' : ''}`}
             >
-              <span className={`text-[13px] font-semibold tabular-nums ${past && !isSel ? 'text-slate-400' : ''}`}>{i + 1}</span>
-              {g && <MiniCrest teamId={g.rival} away={g.away} faded={past && !isSel} />}
+              <span className={`text-[12px] leading-[14px] font-semibold tabular-nums ${past && !isSel ? 'text-slate-400' : ''}`}>{i + 1}</span>
+              {g && <MiniCrest teamId={g.rival} away={g.away} faded={past && !isSel} small />}
               {g?.result && (
-                <span className={`text-[9px] font-extrabold leading-none ${g.result === 'W' ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'} ${isSel ? 'text-[#fff]' : ''}`}>
+                <span className={`text-[8px] font-extrabold leading-none ${g.result === 'W' ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'} ${isSel ? 'text-[#fff]' : ''}`}>
                   {g.result === 'W' ? t('W') : t('L')}
                 </span>
               )}
@@ -480,6 +528,8 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
           );
         })}
       </div>
+      </>
+      )}
       {selected && selGame && (
         <div className="flex items-center gap-2 mt-2 rounded-xl bg-slate-50 border border-slate-200 pl-2.5 pr-1.5 py-1.5">
           <MiniCrest teamId={selGame.rival} away={selGame.away} />
@@ -506,9 +556,11 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
           </button>
         </div>
       )}
-      <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
-        {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}
-      </p>
+      {open && (
+        <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
+          {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}
+        </p>
+      )}
     </section>
   );
 }
