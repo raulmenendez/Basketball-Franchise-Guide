@@ -1,5 +1,4 @@
 Team-season articles: 743
 Team-seasons without a GS table: 156 (looking up the players that link to them)
 Player articles: 2545
-  fetched 7/7
 From stats tables: 587 · from player careers: 156 · without data: 0
