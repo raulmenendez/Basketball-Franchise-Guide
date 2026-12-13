@@ -221,7 +221,7 @@ function section(text, headingRe) {
   const m = text.match(headingRe);
   if (!m) return null;
   const rest = text.slice(m.index + m[0].length);
-  const level = m[0].trim().match(/^=+/)[0].length;
+  const level = m[0].trim().match(/^=+/)?.[0].length ?? 6;
   const next = rest.search(new RegExp(`\\n={1,${level}}[^=]`));
   return next < 0 ? rest : rest.slice(0, next);
 }
