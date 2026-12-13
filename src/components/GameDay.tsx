@@ -1,12 +1,14 @@
-import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { CalendarDays, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
+import { seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
+  Game,
   GameKey,
   PlayerProfile,
   SKILL_CHIP,
@@ -14,7 +16,8 @@ import {
   Skill,
   gameDayAvailable,
   gameKeys,
-  gameSlot,
+  record,
+  seasonGames,
   startingFive,
   teamDna,
   teamOvr,
@@ -28,13 +31,25 @@ import { TeamCrest } from './TeamCrest';
 /* Shared data                                                         */
 /* ------------------------------------------------------------------ */
 
-function useMatchup(state: LeagueLedgerState) {
+/**
+ * Your schedule and the game in focus: `focusDay` when given, else the game on the day your
+ * save is on, else the next one you noted.
+ */
+function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
-  const { saved, setRival, setOvr } = useGameDaySaved(ERA.id);
-  const slot = gameSlot(state);
-  const rival = saved.rivals[slot] && saved.rivals[slot] !== myTeam ? saved.rivals[slot] : null;
+  const { saved, setGame, setOvr } = useGameDaySaved(ERA.id);
+  const milestones = useMemo(() => seasonMilestones(season), [season]);
+  const from = milestones.find((m) => m.key === 'season')!.date;
+  const to = milestones.find((m) => m.key === 'finals')!.date;
+  const day = state.agendaDates?.[season] ?? from;
+  const games = useMemo(() => seasonGames(saved.games, from, to), [saved.games, from, to]);
+  const nextDay = games.find(([d]) => d >= day)?.[0] ?? null;
+  const focus = focusDay && saved.games[focusDay] ? focusDay : nextDay;
+  const game = focus ? saved.games[focus] : undefined;
+  const rival = game && game.rival !== myTeam ? game.rival : null;
+
   const rosters = useMemo(() => (data ? computeLeagueRosters(state) : {}), [data, state]);
   const mine = useMemo(
     () => (data && myTeam ? startingFive(rosters[myTeam], data, saved.ovr) : []),
@@ -49,13 +64,45 @@ function useMatchup(state: LeagueLedgerState) {
     data,
     myTeam,
     openMyTeamPicker: openPicker,
+    from,
+    to,
+    day,
+    games,
+    allGames: saved.games,
+    focus,
+    game,
     rival,
-    setRival: (id: string | null) => setRival(slot, id),
+    upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
+    setGame,
     setOvr,
     mine,
     theirs,
     keys: useMemo(() => gameKeys(mine, theirs), [mine, theirs]),
   };
+}
+
+function useDateFmt() {
+  const { lang } = usePrefs();
+  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  return (iso: string, opts: Intl.DateTimeFormatOptions) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(locale, opts).replace('.', '');
+}
+
+/** Small team badge for the calendar and the upcoming list. */
+function MiniCrest({ teamId, away, faded }: { teamId: string; away?: boolean; faded?: boolean }) {
+  const { getLook } = useTeamLook();
+  const look = getLook(teamId);
+  if (!look) return null;
+  return (
+    <span
+      className={`inline-flex items-center justify-center h-4 min-w-[30px] px-0.5 rounded-[4px] text-[8.5px] font-extrabold leading-none text-[#fff] ${faded ? 'opacity-50' : ''}`}
+      style={{ backgroundColor: look.primary, boxShadow: `inset 0 -2px 0 ${look.secondary}` }}
+      title={`${look.city} ${look.name}`}
+    >
+      {away ? '@' : ''}
+      {look.abbr}
+    </span>
+  );
 }
 
 const lastName = (p: PlayerProfile) => p.player.name.split(' ').slice(1).join(' ') || p.player.name;
@@ -111,13 +158,13 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-function MatchHeader({ myTeam, rival, mine, theirs, label, onChangeRival }: {
+function MatchHeader({ myTeam, rival, mine, theirs, label, action }: {
   myTeam: string;
   rival: string;
   mine: PlayerProfile[];
   theirs: PlayerProfile[];
   label: string;
-  onChangeRival?: () => void;
+  action?: React.ReactNode;
 }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
@@ -126,12 +173,8 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, onChangeRival }: {
   return (
     <div className="bg-brand-navy text-[#fff]">
       <div className="flex items-center gap-2 px-3.5 pt-2.5">
-        <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-brand-orange">🏀 {label}</span>
-        {onChangeRival && (
-          <button type="button" onClick={onChangeRival} className="ml-auto text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
-            {t('Change rival')}
-          </button>
-        )}
+        <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-brand-orange truncate">🏀 {label}</span>
+        {action && <span className="ml-auto shrink-0">{action}</span>}
       </div>
       <div className="flex items-center gap-2.5 px-3.5 py-3">
         <TeamCrest teamId={myTeam} size="lg" />
@@ -150,15 +193,28 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, onChangeRival }: {
   );
 }
 
-function RivalPicker({ season, myTeam, current, onChoose, onClose }: {
+/** Label for the game in focus: "Today · home" / "Sat 14 Dec · away". */
+function useGameLabel() {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  return (day: string, game: Game, today: string) =>
+    `${day === today ? t('Today') : fmt(day, { weekday: 'short', day: 'numeric', month: 'short' })} · ${game.away ? t('Away') : t('Home')}`;
+}
+
+/** Sheet to note (or change) the game of a day: rival, home or away, and the result. */
+function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
+  day: string;
+  game?: Game;
   season: SeasonId;
   myTeam: string;
-  current: string | null;
-  onChoose: (id: string) => void;
+  onSave: (game: Game | null) => void;
   onClose: () => void;
 }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
+  const fmt = useDateFmt();
+  const [away, setAway] = useState(game?.away ?? false);
+  const [result, setResult] = useState<Game['result']>(game?.result);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -168,29 +224,46 @@ function RivalPicker({ season, myTeam, current, onChoose, onClose }: {
     .map((tm) => ({ id: tm.id, look: getLook(tm.id) }))
     .filter((tm) => tm.look)
     .sort((a, b) => a.look!.city.localeCompare(b.look!.city));
+  const save = (rival: string) => onSave({ rival, ...(away ? { away: true } : {}), ...(result ? { result } : {}) });
+  const seg = (on: boolean) =>
+    `flex-1 min-h-9 rounded-lg text-[13px] cursor-pointer ${on ? 'bg-white text-slate-900 font-semibold shadow-sm' : 'text-slate-500 font-medium'}`;
+
   return (
-    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Who do you play?')}>
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Game of the day')}>
       <button type="button" className="absolute inset-0 bg-[#050a14]/55 cursor-default" aria-label={t('Close')} onClick={onClose} />
       <div className="relative w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl px-4 sm:px-6 pt-2 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
         <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
         <div className="flex items-start justify-between gap-3 mb-3">
           <div>
-            <div className="font-condensed text-xs font-bold uppercase tracking-[0.16em] text-slate-500">Game Day</div>
+            <div className="font-condensed text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+              {fmt(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+            </div>
             <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">{t('Who do you play?')}</h2>
           </div>
           <button type="button" onClick={onClose} className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
             <X className="w-5 h-5" />
           </button>
         </div>
+        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 mb-3">
+          <div className="flex p-[3px] rounded-xl bg-slate-100" role="group" aria-label={t('Home or away')}>
+            <button type="button" aria-pressed={!away} onClick={() => setAway(false)} className={seg(!away)}>{t('Home')}</button>
+            <button type="button" aria-pressed={away} onClick={() => setAway(true)} className={seg(away)}>{t('Away')}</button>
+          </div>
+          <div className="flex p-[3px] rounded-xl bg-slate-100" role="group" aria-label={t('Result')}>
+            <button type="button" aria-pressed={!result} onClick={() => setResult(undefined)} className={seg(!result)}>{t('Not played')}</button>
+            <button type="button" aria-pressed={result === 'W'} onClick={() => setResult('W')} className={seg(result === 'W')}>{t('Win')}</button>
+            <button type="button" aria-pressed={result === 'L'} onClick={() => setResult('L')} className={seg(result === 'L')}>{t('Loss')}</button>
+          </div>
+        </div>
         <ul className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
           {teams.map(({ id, look }) => (
             <li key={id}>
               <button
                 type="button"
-                onClick={() => onChoose(id)}
-                aria-pressed={id === current}
+                onClick={() => save(id)}
+                aria-pressed={id === game?.rival}
                 className={`w-full flex items-center gap-2 min-h-11 px-2 py-1.5 rounded-lg border text-left cursor-pointer transition-colors ${
-                  id === current ? 'border-brand-orange bg-slate-50 ring-2 ring-brand-orange/30' : 'border-slate-200 hover:border-slate-400'
+                  id === game?.rival ? 'border-brand-orange bg-slate-50 ring-2 ring-brand-orange/30' : 'border-slate-200 hover:border-slate-400'
                 }`}
               >
                 <TeamCrest teamId={id} size="sm" />
@@ -202,8 +275,120 @@ function RivalPicker({ season, myTeam, current, onChoose, onClose }: {
             </li>
           ))}
         </ul>
+        <div className="flex gap-2 mt-3">
+          {game && (
+            <>
+              <button type="button" onClick={() => save(game.rival)} className="flex-1 min-h-11 rounded-lg bg-brand-navy text-[#fff] text-sm font-bold cursor-pointer">
+                {t('Save')}
+              </button>
+              <button type="button" onClick={() => onSave(null)} className="min-h-11 px-4 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 cursor-pointer">
+                {t('Remove game')}
+              </button>
+            </>
+          )}
+        </div>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Regular-season calendar                                             */
+/* ------------------------------------------------------------------ */
+
+const monthOf = (iso: string) => iso.slice(0, 7);
+const addMonths = (ym: string, n: number) => {
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+};
+
+function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
+  m: ReturnType<typeof useMatchup>;
+  selected: string | null;
+  onSelect: (day: string) => void;
+  onEdit: (day: string) => void;
+}) {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  const first = monthOf(m.from);
+  const last = monthOf(m.to);
+  const clamp = (ym: string) => (ym < first ? first : ym > last ? last : ym);
+  const [month, setMonth] = useState(() => clamp(monthOf(selected ?? m.day)));
+  useEffect(() => {
+    if (selected) setMonth(clamp(monthOf(selected)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
+
+  const [y, mo] = month.split('-').map(Number);
+  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Monday first
+  const rec = record(m.games);
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((d) =>
+    fmt(`2024-01-0${d}`, { weekday: 'narrow' }).toUpperCase()
+  );
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-3 pb-2 mb-3" aria-label={t('Your schedule')}>
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">{t('Your schedule')}</h2>
+        <span className="text-[12px] text-slate-500">
+          {t('{n} games noted', { n: m.games.length })}
+          {rec.w + rec.l > 0 && (
+            <> · <b className="text-slate-900 tabular-nums">{rec.w}-{rec.l}</b></>
+          )}
+        </span>
+      </div>
+      <div className="flex items-center justify-between mb-1.5">
+        <button type="button" disabled={month <= first} onClick={() => setMonth(addMonths(month, -1))} aria-label={t('Previous month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <span className="font-condensed text-[17px] font-bold uppercase tracking-wide text-slate-900">
+          {fmt(`${month}-15`, { month: 'long', year: 'numeric' })}
+        </span>
+        <button type="button" disabled={month >= last} onClick={() => setMonth(addMonths(month, 1))} aria-label={t('Next month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="grid grid-cols-7 gap-0.5 text-center">
+        {weekdays.map((w, i) => (
+          <div key={i} className="text-[11px] font-bold text-slate-500 pb-1">{w}</div>
+        ))}
+        {Array.from({ length: lead }, (_, i) => <div key={`l${i}`} />)}
+        {Array.from({ length: days }, (_, i) => {
+          const d = `${month}-${String(i + 1).padStart(2, '0')}`;
+          const g = m.allGames[d];
+          const inSeason = d >= m.from && d <= m.to;
+          const past = d < m.day;
+          const isSel = d === selected;
+          const isToday = d === m.day;
+          return (
+            <button
+              key={d}
+              type="button"
+              disabled={!inSeason}
+              onClick={() => (g ? onSelect(d) : onEdit(d))}
+              aria-label={fmt(d, { day: 'numeric', month: 'long' })}
+              aria-pressed={isSel}
+              className={`h-[54px] rounded-lg flex flex-col items-center pt-1 gap-0.5 cursor-pointer disabled:cursor-default disabled:opacity-30 ${
+                isSel ? 'bg-brand-navy text-[#fff]' : 'hover:bg-slate-100'
+              } ${isToday && !isSel ? 'ring-2 ring-brand-orange ring-inset' : ''}`}
+            >
+              <span className={`text-[13px] font-semibold tabular-nums ${past && !isSel ? 'text-slate-400' : ''}`}>{i + 1}</span>
+              {g && <MiniCrest teamId={g.rival} away={g.away} faded={past && !isSel} />}
+              {g?.result && (
+                <span className={`text-[9px] font-extrabold leading-none ${g.result === 'W' ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'} ${isSel ? 'text-[#fff]' : ''}`}>
+                  {g.result === 'W' ? t('W') : t('L')}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
+        {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}
+      </p>
+    </section>
   );
 }
 
@@ -221,52 +406,103 @@ const KeyLine = ({ k }: { k: GameKey }) => {
 /* A · Card in the Agenda                                              */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* A · Card in the Agenda                                              */
+/* ------------------------------------------------------------------ */
+
+function Upcoming({ list }: { list: [string, Game][] }) {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  if (!list.length) return null;
+  return (
+    <div className="px-3 py-2 border-t border-slate-100">
+      <div className="text-[11px] font-semibold text-slate-500 mb-1">{t('Next rivals')}</div>
+      <ul className="flex gap-2.5 overflow-x-auto">
+        {list.map(([d, g]) => (
+          <li key={d} className="flex flex-col items-center gap-0.5 shrink-0">
+            <MiniCrest teamId={g.rival} away={g.away} />
+            <span className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap">{fmt(d, { day: 'numeric', month: 'short' })}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpen: () => void }) {
   const { t } = usePrefs();
   const m = useMatchup(state);
-  const [picking, setPicking] = useState(false);
+  const gameLabel = useGameLabel();
+  const [editing, setEditing] = useState(false);
   if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
 
-  const picker = picking && m.myTeam && (
-    <RivalPicker
+  const editor = editing && m.myTeam && (
+    <GameEditor
+      day={m.day}
+      game={m.allGames[m.day]}
       season={m.season}
       myTeam={m.myTeam}
-      current={m.rival}
-      onChoose={(id) => {
-        m.setRival(id);
-        setPicking(false);
+      onSave={(g) => {
+        m.setGame(m.day, g);
+        setEditing(false);
       }}
-      onClose={() => setPicking(false)}
+      onClose={() => setEditing(false)}
     />
   );
 
-  // Not ready yet: pick your team, then the rival.
-  if (!m.myTeam || !m.rival) {
+  // Not ready yet: pick your team, then note your games.
+  if (!m.myTeam || !m.rival || !m.focus || !m.game) {
     return (
-      <section className="mt-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 flex items-center gap-2.5" aria-label="Game Day">
-        <span className="w-8 h-8 rounded-full bg-brand-navy text-[15px] inline-flex items-center justify-center shrink-0" aria-hidden="true">🏀</span>
-        <p className="flex-1 min-w-0 text-[13px] leading-snug text-slate-900">
-          <b>Game Day</b>
-          <br />
-          <span className="text-slate-600">
-            {m.myTeam ? t('Who do you play next? See both starting fives and their strengths.') : t('Pick your team to preview your games.')}
-          </span>
-        </p>
-        <button
-          type="button"
-          onClick={() => (m.myTeam ? setPicking(true) : m.openMyTeamPicker())}
-          className="min-h-9 px-3 rounded-lg bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer shrink-0"
-        >
-          {m.myTeam ? t('Pick rival') : t('Your team')}
-        </button>
-        {picker}
+      <section className="mt-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5" aria-label="Game Day">
+        <div className="flex items-center gap-2.5">
+          <span className="w-8 h-8 rounded-full bg-brand-navy text-[15px] inline-flex items-center justify-center shrink-0" aria-hidden="true">🏀</span>
+          <p className="flex-1 min-w-0 text-[13px] leading-snug text-slate-900">
+            <b>Game Day</b>
+            <br />
+            <span className="text-slate-600">
+              {m.myTeam
+                ? t('Note your games in the calendar to see your next rival: both starting fives and their strengths.')
+                : t('Pick your team to preview your games.')}
+            </span>
+          </p>
+        </div>
+        <div className="flex gap-2 mt-2">
+          {m.myTeam ? (
+            <>
+              <button type="button" onClick={() => setEditing(true)} className="flex-1 min-h-9 px-3 rounded-lg bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer">
+                {t("Today's game")}
+              </button>
+              <button type="button" onClick={onOpen} className="flex-1 min-h-9 px-3 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-900 cursor-pointer inline-flex items-center justify-center gap-1.5">
+                <CalendarDays className="w-4 h-4" />
+                {t('Calendar')}
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={m.openMyTeamPicker} className="min-h-9 px-3 rounded-lg bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer">
+              {t('Your team')}
+            </button>
+          )}
+        </div>
+        {editor}
       </section>
     );
   }
 
   return (
     <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
-      <MatchHeader myTeam={m.myTeam} rival={m.rival} mine={m.mine} theirs={m.theirs} label="Game Day" onChangeRival={() => setPicking(true)} />
+      <MatchHeader
+        myTeam={m.myTeam}
+        rival={m.rival}
+        mine={m.mine}
+        theirs={m.theirs}
+        label={`Game Day · ${gameLabel(m.focus, m.game, m.day)}`}
+        action={
+          <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
+            <CalendarDays className="w-3.5 h-3.5" />
+            {t('Calendar')}
+          </button>
+        }
+      />
       <ul>
         {m.mine.map((p, i) => {
           const q = m.theirs[i];
@@ -297,19 +533,20 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
           <KeyLine k={m.keys[0]} />
         </div>
       )}
+      <Upcoming list={m.upcoming} />
       <div className="px-3 py-2.5 border-t border-slate-100">
         <button type="button" onClick={onOpen} className="w-full min-h-10 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer inline-flex items-center justify-center gap-1">
           {t('Full preview')}
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
-      {picker}
+      {editor}
     </section>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* B · Full preview page                                               */
+/* B · Full preview page, with your schedule                           */
 /* ------------------------------------------------------------------ */
 
 function OvrEditor({ p, onSave, onClose }: { p: PlayerProfile; onSave: (v: number | null) => void; onClose: () => void }) {
@@ -370,11 +607,20 @@ function Duel({ p, q, onSetOvr }: { p: PlayerProfile; q: PlayerProfile; onSetOvr
   );
 }
 
+
 export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBack: () => void }) {
   const { t, seasonShort } = usePrefs();
   const { getLook } = useTeamLook();
-  const m = useMatchup(state);
-  const [picking, setPicking] = useState(false);
+  const [selected, setSelected] = useState<string | null>(null);
+  const m = useMatchup(state, selected);
+  const gameLabel = useGameLabel();
+  const [editDay, setEditDay] = useState<string | null>(null);
+  const previewRef = useRef<HTMLElement>(null);
+  // Picking a game in the calendar brings its preview into view.
+  const pick = (day: string) => {
+    setSelected(day);
+    requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   const available = gameDayAvailable(ERA.id, m.season);
 
   const back = (
@@ -392,7 +638,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
     </header>
   );
 
-  if (!available || !m.data || !m.myTeam || !m.rival) {
+  if (!available || !m.data || !m.myTeam) {
     return (
       <div className="max-w-2xl lg:mx-auto">
         {back}
@@ -400,22 +646,44 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[14px] text-slate-700">
           {!available
             ? t('Game Day is only ready for the first season of the Jordan Era (1991-92) for now.')
-            : !m.myTeam
-              ? t('Pick your team to preview your games.')
-              : t('Who do you play next? See both starting fives and their strengths.')}
+            : t('Pick your team to preview your games.')}
           {available && (
-            <button
-              type="button"
-              onClick={() => (m.myTeam ? setPicking(true) : m.openMyTeamPicker())}
-              className="mt-3 flex min-h-10 px-4 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer items-center"
-            >
-              {m.myTeam ? t('Pick rival') : t('Your team')}
+            <button type="button" onClick={m.openMyTeamPicker} className="mt-3 flex min-h-10 px-4 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer items-center">
+              {t('Your team')}
             </button>
           )}
         </div>
-        {picking && m.myTeam && (
-          <RivalPicker season={m.season} myTeam={m.myTeam} current={m.rival} onChoose={(id) => { m.setRival(id); setPicking(false); }} onClose={() => setPicking(false)} />
-        )}
+      </div>
+    );
+  }
+
+  const editor = editDay && (
+    <GameEditor
+      day={editDay}
+      game={m.allGames[editDay]}
+      season={m.season}
+      myTeam={m.myTeam}
+      onSave={(g) => {
+        m.setGame(editDay, g);
+        setSelected(g ? editDay : null);
+        setEditDay(null);
+      }}
+      onClose={() => setEditDay(null)}
+    />
+  );
+
+  const calendar = <ScheduleCalendar m={m} selected={m.focus} onSelect={pick} onEdit={setEditDay} />;
+
+  if (!m.rival || !m.focus || !m.game) {
+    return (
+      <div className="max-w-2xl lg:mx-auto">
+        {back}
+        {title}
+        {calendar}
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[14px] text-slate-700 mb-6">
+          {t('Tap a day in the calendar to note your game. The preview of your next game shows up here.')}
+        </div>
+        {editor}
       </div>
     );
   }
@@ -425,13 +693,26 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
   const myColor = getLook(m.myTeam)?.primary ?? '#64748b';
   const theirColor = getLook(m.rival)?.primary ?? '#94a3b8';
   const sectionTitle = 'font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500';
+  const focus = m.focus;
 
   return (
     <div className="max-w-2xl lg:mx-auto">
       {back}
       {title}
-      <section className="rounded-2xl overflow-hidden border border-slate-200 mb-3">
-        <MatchHeader myTeam={m.myTeam} rival={m.rival} mine={m.mine} theirs={m.theirs} label={t('Game preview')} onChangeRival={() => setPicking(true)} />
+      {calendar}
+      <section ref={previewRef} className="rounded-2xl overflow-hidden border border-slate-200 mb-3 scroll-mt-20" aria-label={t('Game preview')}>
+        <MatchHeader
+          myTeam={m.myTeam}
+          rival={m.rival}
+          mine={m.mine}
+          theirs={m.theirs}
+          label={`${gameLabel(focus, m.game, m.day)}${m.game.result ? ` · ${m.game.result === 'W' ? t('Win') : t('Loss')}` : ''}`}
+          action={
+            <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
+              {t('Edit')}
+            </button>
+          }
+        />
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Starting five DNA')}>
@@ -480,10 +761,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           ))}
         </section>
       )}
-
-      {picking && (
-        <RivalPicker season={m.season} myTeam={m.myTeam} current={m.rival} onChoose={(id) => { m.setRival(id); setPicking(false); }} onClose={() => setPicking(false)} />
-      )}
+      {editor}
     </div>
   );
 }

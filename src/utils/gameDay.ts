@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { EraId } from '../data/eras';
-import { LeagueLedgerState, Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
+import { Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
 
 /**
  * Game Day: a preview of your next game, your starting five against the rival's, with an
@@ -133,7 +133,7 @@ const POS_RANK: Record<Player['pos'], number> = { PG: 0, SG: 1, SF: 2, PF: 3, C:
 
 /**
  * The team's starting five in your save: its 2K starters still on the team, completed with the
- * best remaining players (by OVR) when trades took some away. Ordered PG → C.
+ * best remaining players (by OVR) when trades or absences took some away. Ordered PG → C.
  */
 export function startingFive(
   snap: TeamRosterSnapshot | undefined,
@@ -142,8 +142,9 @@ export function startingFive(
 ): PlayerProfile[] {
   if (!snap) return [];
   const all = snap.activePlayers.map((e) => profileOf(e.player, data, ovrOverrides));
-  const five = all.filter((p) => p.player.isStarter).slice(0, 5);
-  const rest = all.filter((p) => !five.includes(p)).sort((a, b) => b.ovr - a.ovr);
+  // Starters who did not play that season in real life (retired, injured) sit out.
+  const five = all.filter((p) => p.player.isStarter && !p.noData).slice(0, 5);
+  const rest = all.filter((p) => !five.includes(p)).sort((a, b) => Number(a.noData) - Number(b.noData) || b.ovr - a.ovr);
   while (five.length < 5 && rest.length) {
     // Prefer someone for the missing position.
     const missing = (['PG', 'SG', 'SF', 'PF', 'C'] as const).find((pos) => !five.some((p) => p.player.pos === pos));
@@ -242,17 +243,24 @@ export function gameKeys(mine: PlayerProfile[], theirs: PlayerProfile[]): GameKe
 }
 
 /* ------------------------------------------------------------------ */
-/* Saved choices: the rival for each day, and OVRs typed from the game */
+/* Saved choices: your schedule (games by day) and OVRs typed from 2K  */
 /* ------------------------------------------------------------------ */
 
+export interface Game {
+  rival: string;
+  away?: boolean;
+  /** Result once played: W (win) or L (loss). */
+  result?: 'W' | 'L';
+}
+
 interface Saved {
-  /** Rival team id by save day (YYYY-MM-DD) or by season id when no day is set. */
-  rivals: Record<string, string>;
+  /** Your games by day (YYYY-MM-DD). */
+  games: Record<string, Game>;
   /** OVR typed by the user from their 2K, by player id. */
   ovr: Record<string, number>;
 }
 
-const EMPTY: Saved = { rivals: {}, ovr: {} };
+const EMPTY: Saved = { games: {}, ovr: {} };
 const storeKey = (era: EraId) => `ui-game-day-${era}`;
 const listeners = new Set<() => void>();
 const snapshots: Record<string, Saved> = {};
@@ -260,8 +268,15 @@ const snapshots: Record<string, Saved> = {};
 function read(era: EraId): Saved {
   if (snapshots[era]) return snapshots[era];
   try {
-    const parsed = JSON.parse(localStorage.getItem(storeKey(era)) ?? 'null') as Partial<Saved> | null;
-    snapshots[era] = { rivals: parsed?.rivals ?? {}, ovr: parsed?.ovr ?? {} };
+    const parsed = JSON.parse(localStorage.getItem(storeKey(era)) ?? 'null') as
+      | (Partial<Saved> & { rivals?: Record<string, string> })
+      | null;
+    const games: Record<string, Game> = { ...(parsed?.games ?? {}) };
+    // First version saved only a rival per day: keep those as home games.
+    for (const [day, rival] of Object.entries(parsed?.rivals ?? {})) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !games[day]) games[day] = { rival };
+    }
+    snapshots[era] = { games, ovr: parsed?.ovr ?? {} };
   } catch {
     snapshots[era] = EMPTY;
   }
@@ -283,18 +298,15 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-/** Key for the current game: the save day, or the season when no day is set. */
-export const gameSlot = (state: LeagueLedgerState) => state.agendaDates?.[state.activeSeason] ?? state.activeSeason;
-
 export function useGameDaySaved(era: EraId) {
   const saved = useSyncExternalStore(subscribe, () => read(era), () => EMPTY);
   return {
     saved,
-    setRival: (slot: string, teamId: string | null) => {
-      const rivals = { ...read(era).rivals };
-      if (teamId) rivals[slot] = teamId;
-      else delete rivals[slot];
-      write(era, { ...read(era), rivals });
+    setGame: (day: string, game: Game | null) => {
+      const games = { ...read(era).games };
+      if (game) games[day] = game;
+      else delete games[day];
+      write(era, { ...read(era), games });
     },
     setOvr: (playerId: string, value: number | null) => {
       const ovr = { ...read(era).ovr };
@@ -302,5 +314,20 @@ export function useGameDaySaved(era: EraId) {
       else ovr[playerId] = Math.max(40, Math.min(99, Math.round(value)));
       write(era, { ...read(era), ovr });
     },
+  };
+}
+
+/** Games of the season, by day, sorted. */
+export function seasonGames(games: Record<string, Game>, from: string, to: string) {
+  return Object.entries(games)
+    .filter(([d]) => d >= from && d <= to)
+    .sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** Wins and losses from the results you noted. */
+export function record(list: [string, Game][]) {
+  return {
+    w: list.filter(([, g]) => g.result === 'W').length,
+    l: list.filter(([, g]) => g.result === 'L').length,
   };
 }
