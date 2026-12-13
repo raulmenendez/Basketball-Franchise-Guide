@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -197,11 +197,15 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action }: {
 function useGameLabel() {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  return (day: string, game: Game, today: string) =>
-    `${day === today ? t('Today') : fmt(day, { weekday: 'short', day: 'numeric', month: 'short' })} · ${game.away ? t('Away') : t('Home')}`;
+  return (day: string, game: Game, today: string, short = false) => {
+    const when = day === today ? t('Today') : fmt(day, short ? { day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric', month: 'short' });
+    const res = game.result ? (game.result === 'W' ? t('W') : t('L')) : '';
+    const score = game.score ? `${game.score[0]}-${game.score[1]} ${res}` : game.result ? (game.result === 'W' ? t('Win') : t('Loss')) : '';
+    return [when, game.away ? t('Away') : t('Home'), score].filter(Boolean).join(' · ');
+  };
 }
 
-/** Sheet to note (or change) the game of a day: rival, home or away, and the result. */
+/** Sheet to note (or change) the game of a day: rival, home or away, and the final result. */
 function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
   day: string;
   game?: Game;
@@ -213,8 +217,12 @@ function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const fmt = useDateFmt();
+  const [rival, setRival] = useState<string | null>(game?.rival ?? null);
   const [away, setAway] = useState(game?.away ?? false);
   const [result, setResult] = useState<Game['result']>(game?.result);
+  const [mine, setMine] = useState(game?.score ? String(game.score[0]) : '');
+  const [theirs, setTheirs] = useState(game?.score ? String(game.score[1]) : '');
+  const [confirmDelete, setConfirmDelete] = useState(false);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -224,67 +232,123 @@ function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
     .map((tm) => ({ id: tm.id, look: getLook(tm.id) }))
     .filter((tm) => tm.look)
     .sort((a, b) => a.look!.city.localeCompare(b.look!.city));
-  const save = (rival: string) => onSave({ rival, ...(away ? { away: true } : {}), ...(result ? { result } : {}) });
+
+  // A full score decides the result by itself.
+  const a = Number(mine);
+  const b = Number(theirs);
+  const hasScore = mine !== '' && theirs !== '' && a >= 0 && b >= 0 && a !== b;
+  const shownResult = hasScore ? (a > b ? 'W' : 'L') : result;
+  const save = () => {
+    if (!rival) return;
+    onSave({
+      rival,
+      ...(away ? { away: true } : {}),
+      ...(shownResult ? { result: shownResult } : {}),
+      ...(hasScore ? { score: [a, b] as [number, number] } : {}),
+    });
+  };
   const seg = (on: boolean) =>
-    `flex-1 min-h-9 rounded-lg text-[13px] cursor-pointer ${on ? 'bg-white text-slate-900 font-semibold shadow-sm' : 'text-slate-500 font-medium'}`;
+    `flex-1 min-h-10 rounded-lg text-[13.5px] cursor-pointer ${on ? 'bg-white text-slate-900 font-semibold shadow-sm' : 'text-slate-500 font-medium'}`;
+  const label = 'font-condensed text-xs font-bold uppercase tracking-[0.14em] text-slate-500 mb-1.5';
+  const me = getLook(myTeam);
+  const them = rival ? getLook(rival) : null;
+  const scoreInput = (value: string, set: (v: string) => void, aria: string) => (
+    <input
+      type="number"
+      inputMode="numeric"
+      min={0}
+      max={250}
+      value={value}
+      onChange={(e) => set(e.target.value)}
+      aria-label={aria}
+      placeholder="–"
+      className="w-16 h-10 rounded-lg border border-slate-300 bg-white text-center text-[17px] font-bold tabular-nums text-slate-900"
+    />
+  );
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Game of the day')}>
       <button type="button" className="absolute inset-0 bg-[#050a14]/55 cursor-default" aria-label={t('Close')} onClick={onClose} />
-      <div className="relative w-full sm:max-w-2xl max-h-[90vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl px-4 sm:px-6 pt-2 sm:pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
-        <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div>
-            <div className="font-condensed text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
-              {fmt(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+      <div className="relative w-full sm:max-w-2xl max-h-[92vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl">
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 pt-2 sm:pt-5 pb-3">
+          <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
+          <div className="flex items-start justify-between gap-3 mb-3">
+            <div>
+              <div className="font-condensed text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
+                {fmt(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
+              </div>
+              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+                {game ? t('Edit game') : t('Who do you play?')}
+              </h2>
             </div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">{t('Who do you play?')}</h2>
+            <button type="button" onClick={onClose} className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
+              <X className="w-5 h-5" />
+            </button>
           </div>
-          <button type="button" onClick={onClose} className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-2 mb-3">
-          <div className="flex p-[3px] rounded-xl bg-slate-100" role="group" aria-label={t('Home or away')}>
-            <button type="button" aria-pressed={!away} onClick={() => setAway(false)} className={seg(!away)}>{t('Home')}</button>
-            <button type="button" aria-pressed={away} onClick={() => setAway(true)} className={seg(away)}>{t('Away')}</button>
+
+          <h3 className={label}>{t('Where do you play?')}</h3>
+          <div className="flex p-[3px] rounded-xl bg-slate-100 mb-4" role="group" aria-label={t('Home or away')}>
+            <button type="button" aria-pressed={!away} onClick={() => setAway(false)} className={seg(!away)}>🏠 {t('Home')}</button>
+            <button type="button" aria-pressed={away} onClick={() => setAway(true)} className={seg(away)}>✈️ {t('Away')}</button>
+          </div>
+
+          <h3 className={label}>{t('Rival')}</h3>
+          <ul className="grid grid-cols-2 sm:grid-cols-3 gap-1.5 mb-4">
+            {teams.map(({ id, look }) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => setRival(id)}
+                  aria-pressed={id === rival}
+                  className={`w-full flex items-center gap-2 min-h-11 px-2 py-1.5 rounded-lg border text-left cursor-pointer transition-colors ${
+                    id === rival ? 'border-brand-orange bg-slate-50 ring-2 ring-brand-orange/40' : 'border-slate-200 hover:border-slate-400'
+                  }`}
+                >
+                  <TeamCrest teamId={id} size="sm" />
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-[11px] text-slate-500 truncate">{look!.city}</span>
+                    <span className="block text-[13.5px] font-semibold text-slate-900 truncate">{look!.name}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <h3 className={label}>{t('Final result (optional)')}</h3>
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <span className="text-[13px] font-semibold text-slate-700 truncate max-w-[30%] text-right">{me?.name}</span>
+            {scoreInput(mine, setMine, t('Your points'))}
+            <span className="text-slate-400 font-bold">–</span>
+            {scoreInput(theirs, setTheirs, t('Rival points'))}
+            <span className="text-[13px] font-semibold text-slate-700 truncate max-w-[30%]">{them?.name ?? t('Rival')}</span>
           </div>
           <div className="flex p-[3px] rounded-xl bg-slate-100" role="group" aria-label={t('Result')}>
-            <button type="button" aria-pressed={!result} onClick={() => setResult(undefined)} className={seg(!result)}>{t('Not played')}</button>
-            <button type="button" aria-pressed={result === 'W'} onClick={() => setResult('W')} className={seg(result === 'W')}>{t('Win')}</button>
-            <button type="button" aria-pressed={result === 'L'} onClick={() => setResult('L')} className={seg(result === 'L')}>{t('Loss')}</button>
+            <button type="button" disabled={hasScore} aria-pressed={!shownResult} onClick={() => setResult(undefined)} className={`${seg(!shownResult)} ${hasScore && shownResult ? 'opacity-50' : ''}`}>{t('Not played')}</button>
+            <button type="button" disabled={hasScore} aria-pressed={shownResult === 'W'} onClick={() => setResult('W')} className={`${seg(shownResult === 'W')} ${hasScore && shownResult !== 'W' ? 'opacity-50' : ''}`}>{t('Win')}</button>
+            <button type="button" disabled={hasScore} aria-pressed={shownResult === 'L'} onClick={() => setResult('L')} className={`${seg(shownResult === 'L')} ${hasScore && shownResult !== 'L' ? 'opacity-50' : ''}`}>{t('Loss')}</button>
           </div>
+          <p className="text-[11.5px] text-slate-500 mt-1.5">{t('With the score, the win or loss is set by itself.')}</p>
         </div>
-        <ul className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
-          {teams.map(({ id, look }) => (
-            <li key={id}>
-              <button
-                type="button"
-                onClick={() => save(id)}
-                aria-pressed={id === game?.rival}
-                className={`w-full flex items-center gap-2 min-h-11 px-2 py-1.5 rounded-lg border text-left cursor-pointer transition-colors ${
-                  id === game?.rival ? 'border-brand-orange bg-slate-50 ring-2 ring-brand-orange/30' : 'border-slate-200 hover:border-slate-400'
-                }`}
-              >
-                <TeamCrest teamId={id} size="sm" />
-                <span className="min-w-0 leading-tight">
-                  <span className="block text-[11px] text-slate-500 truncate">{look!.city}</span>
-                  <span className="block text-[13.5px] font-semibold text-slate-900 truncate">{look!.name}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex gap-2 mt-3">
+
+        <div className="border-t border-slate-200 px-4 sm:px-6 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex gap-2">
+          <button
+            type="button"
+            disabled={!rival}
+            onClick={save}
+            className="flex-1 min-h-11 rounded-lg bg-brand-navy text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+          >
+            {rival ? t('Save game') : t('Pick the rival')}
+          </button>
           {game && (
-            <>
-              <button type="button" onClick={() => save(game.rival)} className="flex-1 min-h-11 rounded-lg bg-brand-navy text-[#fff] text-sm font-bold cursor-pointer">
-                {t('Save')}
-              </button>
-              <button type="button" onClick={() => onSave(null)} className="min-h-11 px-4 rounded-lg border border-slate-200 text-sm font-semibold text-slate-600 cursor-pointer">
-                {t('Remove game')}
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => (confirmDelete ? onSave(null) : setConfirmDelete(true))}
+              className={`min-h-11 px-4 rounded-lg border text-sm font-semibold cursor-pointer ${
+                confirmDelete ? 'border-rose-600 bg-rose-600 text-[#fff]' : 'border-slate-200 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              {confirmDelete ? t('Yes, delete') : t('Delete game')}
+            </button>
           )}
         </div>
       </div>
@@ -324,6 +388,9 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
   const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Monday first
   const rec = record(m.games);
+  const gameLabel = useGameLabel();
+  const selGame = selected ? m.allGames[selected] : undefined;
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const weekdays = [1, 2, 3, 4, 5, 6, 7].map((d) =>
     fmt(`2024-01-0${d}`, { weekday: 'narrow' }).toUpperCase()
   );
@@ -370,7 +437,7 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
               onClick={() => (g ? onSelect(d) : onEdit(d))}
               aria-label={fmt(d, { day: 'numeric', month: 'long' })}
               aria-pressed={isSel}
-              className={`h-[54px] rounded-lg flex flex-col items-center pt-1 gap-0.5 cursor-pointer disabled:cursor-default disabled:opacity-30 ${
+              className={`h-[60px] rounded-lg flex flex-col items-center pt-1 gap-0.5 cursor-pointer disabled:cursor-default disabled:opacity-30 ${
                 isSel ? 'bg-brand-navy text-[#fff]' : 'hover:bg-slate-100'
               } ${isToday && !isSel ? 'ring-2 ring-brand-orange ring-inset' : ''}`}
             >
@@ -385,6 +452,32 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
           );
         })}
       </div>
+      {selected && selGame && (
+        <div className="flex items-center gap-2 mt-2 rounded-xl bg-slate-50 border border-slate-200 pl-2.5 pr-1.5 py-1.5">
+          <MiniCrest teamId={selGame.rival} away={selGame.away} />
+          <span className="flex-1 min-w-0 text-[12.5px] leading-tight text-slate-700">{gameLabel(selected, selGame, m.day, true)}</span>
+          <button type="button" onClick={() => onEdit(selected)} aria-label={t('Edit game')} title={t('Edit game')} className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-900 cursor-pointer inline-flex items-center justify-center shrink-0">
+            <Pencil className="w-4 h-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (confirmDelete === selected) {
+                m.setGame(selected, null);
+                setConfirmDelete(null);
+              } else setConfirmDelete(selected);
+            }}
+            aria-label={confirmDelete === selected ? t('Yes, delete') : t('Delete game')}
+            title={t('Delete game')}
+            className={`h-9 rounded-md text-[12.5px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1 shrink-0 ${
+              confirmDelete === selected ? 'px-2.5 bg-rose-600 text-[#fff]' : 'w-9 border border-slate-200 bg-white text-rose-700 dark:text-rose-300'
+            }`}
+          >
+            <Trash2 className="w-4 h-4" />
+            {confirmDelete === selected && t('Yes, delete')}
+          </button>
+        </div>
+      )}
       <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
         {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}
       </p>
@@ -706,7 +799,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           rival={m.rival}
           mine={m.mine}
           theirs={m.theirs}
-          label={`${gameLabel(focus, m.game, m.day)}${m.game.result ? ` · ${m.game.result === 'W' ? t('Win') : t('Loss')}` : ''}`}
+          label={gameLabel(focus, m.game, m.day)}
           action={
             <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
               {t('Edit')}
