@@ -72,7 +72,7 @@ function SectionNav({ current }: { current: EraSetupSection | null }) {
 
       <div
         aria-hidden={!showBar}
-        className={`fixed left-0 right-0 top-[60px] lg:top-[117px] lg:left-[max(0px,calc((100vw-1440px)/2))] lg:right-[calc(max(0px,calc((100vw-1440px)/2))+360px)] xl:right-[calc(max(0px,calc((100vw-1440px)/2))+420px)] z-20 transition-all duration-200 ${
+        className={`fixed left-0 right-0 top-[60px] lg:top-[117px] lg:left-[max(0px,calc((100vw-1440px)/2))] lg:right-[calc(max(0px,calc((100vw-1440px)/2))+var(--agenda-w,360px))] xl:right-[calc(max(0px,calc((100vw-1440px)/2))+var(--agenda-w,420px))] z-20 transition-all duration-200 ${
           showBar ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2 pointer-events-none'
         }`}
       >

@@ -8,10 +8,11 @@ import {
   CustomTradeSeed,
 } from './components/CustomTradeModal';
 import { LeagueRostersView } from './components/LeagueRostersView';
-import { RealityStripMeter } from './components/RealRosterPanels';
+import { RealityStripGaps, RealityStripMeter } from './components/RealRosterPanels';
 import { realSeasonFor } from './utils/realRosters';
 import { FreeAgentPool } from './components/FreeAgentPool';
 import { NextUpStrip } from './components/NextUp';
+import { AgendaResizer } from './components/AgendaResizer';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { UpdatePrompt } from './components/UpdatePrompt';
@@ -602,17 +603,22 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         onImportJson={handleImportJson}
         onResetLedger={() => setResetConfirmOpen(true)}
       />
-      <SeasonStrip state={state} onSelectSeason={handleSelectSeason}>
-        {leagueReality && (
-          <RealityStripMeter
-            {...leagueReality}
-            seasonText={seasonShort(realSeasonFor(state.activeSeason))}
-            onOpenGaps={() => {
-              setActiveTab('rosters');
-              setGapsRequest((n) => n + 1);
-            }}
-          />
-        )}
+      <SeasonStrip
+        state={state}
+        onSelectSeason={handleSelectSeason}
+        side={
+          leagueReality && (
+            <RealityStripGaps
+              pending={leagueReality.pending}
+              onOpenGaps={() => {
+                setActiveTab('rosters');
+                setGapsRequest((n) => n + 1);
+              }}
+            />
+          )
+        }
+      >
+        {leagueReality && <RealityStripMeter {...leagueReality} seasonText={seasonShort(realSeasonFor(state.activeSeason))} />}
       </SeasonStrip>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
@@ -754,8 +760,9 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         {isWide && (
           <aside
             aria-label={t('Season agenda')}
-            className="w-[360px] xl:w-[420px] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
+            className="relative w-[var(--agenda-w,360px)] xl:w-[var(--agenda-w,420px)] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
           >
+            <AgendaResizer />
             <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-8">
               <AgendaPage
                 mode={agendaMode}
