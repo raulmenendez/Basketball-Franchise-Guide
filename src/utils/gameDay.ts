@@ -331,6 +331,15 @@ export function useGameDaySaved(era: EraId) {
   const saved = useSyncExternalStore(subscribe, () => read(era), () => EMPTY);
   return {
     saved,
+    /** Adds many games at once; keeps the result already noted when the rival is the same. */
+    importGames: (list: [string, Game][]) => {
+      const games = { ...read(era).games };
+      for (const [day, g] of list) {
+        const old = games[day];
+        games[day] = old && old.rival === g.rival ? { ...old, away: g.away } : g;
+      }
+      write(era, { ...read(era), games });
+    },
     setGame: (day: string, game: Game | null) => {
       const games = { ...read(era).games };
       if (game) games[day] = game;
@@ -357,6 +366,28 @@ export function seasonGames(games: Record<string, Game>, from: string, to: strin
   return Object.entries(games)
     .filter(([d]) => d >= from && d <= to)
     .sort(([a], [b]) => a.localeCompare(b));
+}
+
+/**
+ * Reads a pasted schedule, one game per line: `1992-01-21 PHX` (home) or
+ * `1992-01-22 @CHA` (away). Blank lines and lines starting with # are skipped.
+ */
+export function parseSchedule(text: string, teamIds: Set<string>, from: string, to: string) {
+  const games: [string, Game][] = [];
+  const bad: string[] = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const m = line.match(/^(\d{4}-\d{2}-\d{2})\s+(vs\.?\s+|@\s*)?([A-Za-z]{2,3})\b/i);
+    const day = m?.[1];
+    const rival = m?.[3].toUpperCase();
+    if (!m || !day || !rival || !teamIds.has(rival) || day < from || day > to) {
+      bad.push(line);
+      continue;
+    }
+    games.push([day, { rival, away: (m[2] ?? '').trim().startsWith('@') || undefined }]);
+  }
+  return { games, bad };
 }
 
 /** Wins and losses from the results you noted. */

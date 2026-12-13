@@ -16,6 +16,7 @@ import {
   Skill,
   gameDayAvailable,
   gameKeys,
+  parseSchedule,
   record,
   totalRecord,
   seasonGames,
@@ -40,7 +41,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
-  const { saved, setGame, setOvr, setRecord } = useGameDaySaved(ERA.id);
+  const { saved, setGame, setOvr, setRecord, importGames } = useGameDaySaved(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
   const to = milestones.find((m) => m.key === 'finals')!.date;
@@ -75,6 +76,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     rival,
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame,
+    importGames,
     setOvr,
     /** Your W-L: typed by hand plus the results noted since, else from the results you noted. */
     record: totalRecord(saved.records[season], record(games)),
@@ -443,6 +445,57 @@ function RecordEditor({ record: rec, manual, fromGames, onSave }: {
 /** The calendar can be folded to leave the screen to the preview (remembered). */
 const CAL_OPEN_KEY = 'ui-game-day-calendar-open';
 
+/** Paste many games at once (e.g. copied from the 2K calendar), one per line. */
+function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDone: () => void }) {
+  const { t } = usePrefs();
+  const [text, setText] = useState('');
+  const [msg, setMsg] = useState<{ n: number; bad: string[] } | null>(null);
+  const ids = useMemo(() => new Set(TEAMS.map((tm) => tm.id).filter((id) => id !== m.myTeam)), [m.myTeam]);
+  const run = () => {
+    const { games, bad } = parseSchedule(text, ids, m.from, m.to);
+    if (games.length) m.importGames(games);
+    setMsg({ n: games.length, bad });
+    if (games.length && !bad.length) {
+      setText('');
+      setTimeout(onDone, 1200);
+    }
+  };
+  return (
+    <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+      <div className="text-[12.5px] text-slate-700 mb-1">{t('One game per line: date and rival, with @ when you play away.')}</div>
+      <div className="text-[11.5px] text-slate-500 mb-2 font-mono">1992-01-21 PHX<br />1992-01-22 @CHA</div>
+      <textarea
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        rows={6}
+        spellCheck={false}
+        className="w-full rounded-md border border-slate-300 bg-white p-2 text-[13px] font-mono text-slate-900"
+        aria-label={t('Paste a schedule')}
+      />
+      <div className="flex items-center gap-2 mt-2">
+        <button
+          type="button"
+          disabled={!text.trim()}
+          onClick={run}
+          className="h-9 px-3 rounded-md bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer disabled:opacity-40"
+        >
+          {t('Import')}
+        </button>
+        {msg && (
+          <span className="text-[12px] text-slate-700">
+            {t('{n} games added', { n: msg.n })}
+            {msg.bad.length > 0 && ` · ${t('{n} lines not understood', { n: msg.bad.length })}`}
+          </span>
+        )}
+      </div>
+      {msg && msg.bad.length > 0 && (
+        <div className="mt-1.5 text-[11.5px] text-rose-700 font-mono break-all">{msg.bad.slice(0, 5).join(' · ')}</div>
+      )}
+      <div className="text-[11px] text-slate-500 mt-1.5">{t('Results you already noted are kept.')}</div>
+    </div>
+  );
+}
+
 function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   m: ReturnType<typeof useMatchup>;
   selected: string | null;
@@ -465,6 +518,7 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Monday first
   const rec = m.record;
   const [editingRecord, setEditingRecord] = useState(false);
+  const [importing, setImporting] = useState(false);
   const gameLabel = useGameLabel();
   const selGame = selected ? m.allGames[selected] : undefined;
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -620,9 +674,13 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
       )}
       {open && (
         <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
-          {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}
+          {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}{' '}
+          <button type="button" onClick={() => setImporting(!importing)} aria-expanded={importing} className="font-semibold text-slate-700 underline cursor-pointer">
+            {t('Paste a schedule')}
+          </button>
         </p>
       )}
+      {open && importing && <ScheduleImport m={m} onDone={() => setImporting(false)} />}
     </section>
   );
 }
