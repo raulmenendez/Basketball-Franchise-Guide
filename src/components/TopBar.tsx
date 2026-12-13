@@ -245,7 +245,11 @@ export function TopBar({
               </span>
             </span>
           </a>
-          <SeasonNav state={state} onSelectSeason={onSelectSeason} className="lg:hidden sm:ml-2" />
+        </div>
+
+        {/* Phones and tablets: era · season pill centred in the header */}
+        <div className="lg:hidden flex-1 min-w-0 flex justify-center">
+          <SeasonNav state={state} onSelectSeason={onSelectSeason} />
         </div>
 
         {/* Primary navigation (desktop) */}
