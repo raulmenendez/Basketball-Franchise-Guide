@@ -24,12 +24,16 @@ const IDENTITY_CHANGES: IdentityChange[] = [
   // ---- Magic vs. Bird Era (1983–1991) ----
   { teamId: 'LAC', from: '1983-84', primary: '#006BB6', secondary: '#ED174C', abbr: 'SDC' }, // San Diego Clippers
   { teamId: 'LAC', from: '1984-85', primary: '#C8102E', secondary: '#1D428A', city: 'Los Angeles' }, // San Diego → Los Angeles
-  { teamId: 'SAC', from: '1983-84', primary: '#D21033', secondary: '#1D428A', abbr: 'KC' }, // Kansas City Kings
-  { teamId: 'SAC', from: '1985-86', primary: '#D21033', secondary: '#1D428A', city: 'Sacramento' }, // Kansas City → Sacramento
+  // Spurs: silver & black until the 1989 "Fiesta" look (teal, pink, orange)
+  { teamId: 'SAS', from: '1983-84', primary: '#000000', secondary: '#C4CED4' },
+  { teamId: 'SAS', from: '1989-90', primary: '#000000', secondary: '#00B2A9' },
+  // Kings: royal blue & red (blue road jerseys) until purple arrived in 1994
+  { teamId: 'SAC', from: '1983-84', primary: '#1D428A', secondary: '#D21033', abbr: 'KC' }, // Kansas City Kings
+  { teamId: 'SAC', from: '1985-86', primary: '#1D428A', secondary: '#D21033', city: 'Sacramento' }, // Kansas City → Sacramento
 
   // ---- Jordan Era (1991–2002) ----
   // Opening-night 1991–92 looks that differ from the modern defaults
-  { teamId: 'SAC', from: '1991-92', primary: '#D21033', secondary: '#1D428A' }, // red & blue until 1994
+  { teamId: 'SAC', from: '1991-92', primary: '#1D428A', secondary: '#D21033' }, // blue & red until 1994
   { teamId: 'MIL', from: '1991-92', primary: '#00471B', secondary: '#C8102E' }, // green & red until 1993
   { teamId: 'DEN', from: '1991-92', primary: '#1D5DB8', secondary: '#FDB927' }, // rainbow-skyline era until 1993
   { teamId: 'TOR', from: '1995-96', primary: '#5B2B82', secondary: '#CE1141' }, // purple, red & black
@@ -38,6 +42,7 @@ const IDENTITY_CHANGES: IdentityChange[] = [
   { teamId: 'DEN', from: '1993-94', primary: '#0E2240', secondary: '#FEC524' }, // navy, gold & red
   { teamId: 'SAC', from: '1994-95', primary: '#5A2D81', secondary: '#63727A' }, // purple & silver
   { teamId: 'CLE', from: '1994-95', primary: '#00539B', secondary: '#111111' }, // blue, black & orange
+  { teamId: 'ATL', from: '1995-96', primary: '#C8102E', secondary: '#000000' }, // red, black & gold
   { teamId: 'HOU', from: '1995-96', primary: '#002B5C', secondary: '#CE1141' }, // navy, red & silver
   { teamId: 'SEA', from: '1995-96', primary: '#00653A', secondary: '#B5121B' }, // green, red & bronze
   { teamId: 'DET', from: '1996-97', primary: '#006E6E', secondary: '#7A1F2B' }, // teal & burgundy
@@ -52,6 +57,22 @@ const IDENTITY_CHANGES: IdentityChange[] = [
   { teamId: 'VAN', from: '2001-02', primary: '#5D76A9', secondary: '#12173F', city: 'Memphis', abbr: 'MEM' }, // Vancouver → Memphis
 
   // ---- Kobe Era (2002–2010) ----
+  // Opening-night 2002–03 looks that differ from the modern defaults
+  { teamId: 'ATL', from: '2002-03', primary: '#C8102E', secondary: '#000000' }, // red, black & gold until 2007
+  { teamId: 'CLE', from: '2002-03', primary: '#00539B', secondary: '#111111' }, // blue, black & orange until 2003
+  { teamId: 'HOU', from: '2002-03', primary: '#002B5C', secondary: '#CE1141' }, // navy & red pinstripes until 2003
+  { teamId: 'PHI', from: '2002-03', primary: '#111111', secondary: '#C8102E' }, // black, red & gold until 2009
+  { teamId: 'WAS', from: '2002-03', primary: '#002B5C', secondary: '#B88A3C' }, // blue, black & bronze until 2011
+  { teamId: 'TOR', from: '2002-03', primary: '#5B2B82', secondary: '#CE1141' }, // purple, red & black
+  // Rebrands
+  { teamId: 'CLE', from: '2003-04', primary: '#860038', secondary: '#FDBB30' }, // wine & gold
+  { teamId: 'HOU', from: '2003-04', primary: '#CE1141', secondary: '#C4CED4' }, // red & silver
+  { teamId: 'TOR', from: '2003-04', primary: '#CE1141', secondary: '#000000' }, // red takes over from purple
+  { teamId: 'DEN', from: '2003-04', primary: '#4D90CD', secondary: '#FDB927' }, // powder blue & gold
+  { teamId: 'UTA', from: '2004-05', primary: '#002B5C', secondary: '#8DB6DC' }, // navy, ice blue & purple
+  { teamId: 'MIL', from: '2006-07', primary: '#00471B', secondary: '#C8102E' }, // green, red & silver
+  { teamId: 'ATL', from: '2007-08', primary: '#C8102E', secondary: '#002B5C' }, // red & navy
+  { teamId: 'PHI', from: '2009-10', primary: '#006BB6', secondary: '#ED174C' }, // back to red, white & blue
   // Hurricane Katrina: the Hornets played in Oklahoma City for two seasons
   { teamId: 'NOH', from: '2005-06', primary: '#00778B', secondary: '#C8A970', city: 'New Orleans/Oklahoma City' },
   { teamId: 'NOH', from: '2007-08', primary: '#00778B', secondary: '#C8A970', city: 'New Orleans' },
