@@ -66,6 +66,8 @@ function franchise(id, y, era) {
 const TEAM_IDS = ['ATL', 'BOS', 'CHA', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GSW', 'HOU', 'IND', 'LAC', 'LAL', 'MEM', 'MIA',
   'MIL', 'MIN', 'NJN', 'NOH', 'NYK', 'ORL', 'PHI', 'PHX', 'POR', 'SAC', 'SAS', 'SEA', 'TOR', 'UTA', 'VAN', 'WAS'];
 
+/** Compares team-season titles across spellings: "1977-78 …", "1977–78 …", "1999–2000 …". */
+const seasonKey = (title) => title.trim().replace(/^(\d{4})[-–](\d{2}|\d{4})/, (_, y) => `${y}`).replace(/_/g, ' ').toLowerCase();
 const seasonId = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
 // Wikipedia writes the turn of the century in full: "1999–2000 Atlanta Hawks season".
 const seasonTitle = (y, name) => `${y}–${y === 1999 ? 2000 : String((y + 1) % 100).padStart(2, '0')} ${name} season`;
@@ -127,14 +129,14 @@ async function fetchPages(titles) {
 
 /** Articles with a basketball biography infobox that link to `title` (players of that team-season). */
 async function playersLinkingTo(title) {
-  const file = join(CACHE, `links_${title.replace(/[^\p{L}\p{N}]+/gu, '_')}.json`);
+  const file = join(CACHE, `backlinks_${title.replace(/[^\p{L}\p{N}]+/gu, '_')}.json`);
   if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
   if (OFFLINE) return [];
   const found = [];
   let cont = {};
   for (;;) {
     const params = new URLSearchParams({
-      action: 'query', generator: 'backlinks', gbltitle: title, gblnamespace: '0', gbllimit: '500',
+      action: 'query', generator: 'backlinks', gbltitle: title, gblnamespace: '0', gbllimit: '500', gblredirect: '1',
       prop: 'templates', tltemplates: 'Template:Infobox basketball biography', tllimit: '500',
       format: 'json', formatversion: '2', ...cont,
     });
@@ -331,11 +333,11 @@ function parsePlayer(text) {
     for (const chunk of table.split(/\n\|-[^\n]*/)) {
       const cells = [];
       for (const line of chunk.split('\n')) if (line.startsWith('|') && !line.startsWith('|}')) cells.push(...splitTop(line.slice(1), '||').map(cellContent));
-      const year = chunk.match(/\{\{\s*nbay\s*\|\s*(\d{4})/i)?.[1];
-      const team = cells.map((c) => c.match(/\[\[([^|\]]+ season)(?:\|[^\]]*)?\]\]/)?.[1]).find(Boolean);
-      if (!year || !team || cells.length < 5) continue;
-      const i = cells.findIndex((c) => c.includes(team));
-      rows.push({ team: team.trim(), g: num(cells[i + 1]), gs: num(cells[i + 2]) ?? 0, mpg: num(cells[i + 3]) ?? 0 });
+      // The team cell links to the team-season article; the year cell may link to the league season.
+      const teamLink = (c) => c.match(/\[\[(\d{4}[-–]\d{2,4} (?!NBA |ABA )[^|\]]+ season)(?:\|[^\]]*)?\]\]/)?.[1];
+      const i = cells.findIndex(teamLink);
+      if (i < 0 || cells.length < i + 4) continue;
+      rows.push({ team: seasonKey(teamLink(cells[i])), g: num(cells[i + 1]), gs: num(cells[i + 2]) ?? 0, mpg: num(cells[i + 3]) ?? 0 });
     }
   }
   return { pos: posFrom(infoPos), isNbaPlayer, rows };
@@ -396,7 +398,7 @@ for (const p of plan) {
       const pl = players[t];
       if (!pl?.isNbaPlayer || seen.has(playerPages[t].title)) continue;
       seen.add(playerPages[t].title);
-      for (const r of pl.rows.filter((r) => r.team === p.title && r.g)) {
+      for (const r of pl.rows.filter((r) => r.team === seasonKey(p.title) && r.g)) {
         list.push({ name: playerPages[t].title.replace(/\s*\(.*\)$/, ''), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
       }
     }
