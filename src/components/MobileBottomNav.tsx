@@ -10,14 +10,14 @@ interface MobileBottomNavProps {
   badges?: NavBadges;
 }
 
-/** Red count or amber dot on the icon's top-right corner, cut out from the bar. */
+/** Red badge on the icon's top-right corner, cut out from the bar: with the count, or empty when there is no number to give. */
 function IconBadge({ badge }: { badge?: NavBadge }) {
   if (!badge) return null;
   if ('dot' in badge) {
     return (
       <span
         aria-hidden="true"
-        className="absolute -top-0.5 -right-1 w-[9px] h-[9px] rounded-full bg-[#f59e0b] ring-2 ring-white"
+        className="absolute -top-2 left-3 w-[17px] h-[17px] rounded-full bg-[#dc2626] ring-2 ring-white"
       />
     );
   }
