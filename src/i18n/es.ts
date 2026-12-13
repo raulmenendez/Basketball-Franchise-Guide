@@ -473,6 +473,8 @@ export const ES: Record<string, string> = {
   "Type": "Tipo",
   "Undid roster move and recalculated rosters.": "Movimiento deshecho y plantillas recalculadas.",
   "Undo": "Deshacer",
+  "Marked as done": "Hecho",
+  "Marked as skipped": "Omitido",
   "Undo Executed": "Deshacer",
   "Undo Retired": "Deshacer retirada",
   "Undo Signed": "Deshacer fichaje",

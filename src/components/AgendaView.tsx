@@ -19,6 +19,7 @@ import {
   seasonWindow,
 } from '../utils/agenda';
 import { resolvePlayer } from '../utils/rosterEngine';
+import { SwipeRow } from './SwipeRow';
 
 interface AgendaViewProps {
   state: LeagueLedgerState;
@@ -99,6 +100,25 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [showAllLater, setShowAllLater] = useState(false);
+  const [lastDecision, setLastDecision] = useState<{ item: AgendaItem; status: TradeDecisionStatus } | null>(null);
+
+  // The undo bar goes away by itself after a few seconds.
+  useEffect(() => {
+    if (!lastDecision) return;
+    const id = window.setTimeout(() => setLastDecision(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [lastDecision]);
+
+  const decide = (item: AgendaItem, status: TradeDecisionStatus) => {
+    onDecide(item, status);
+    setLastDecision({ item, status });
+  };
+
+  const undo = () => {
+    if (!lastDecision) return;
+    onDecide(lastDecision.item, 'pending');
+    setLastDecision(null);
+  };
   const text = useItemText();
 
   const fmt = (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -144,8 +164,9 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
     const left =
       tone === 'late' ? 'border-l-red-600' : tone === 'today' ? 'border-l-brand-orange' : 'border-l-slate-300';
     const actionable = tone === 'late' || tone === 'today';
-    return (
-      <li key={item.id} className={`flex gap-2.5 bg-white border border-slate-200 border-l-4 ${left} rounded-xl p-2.5 sm:p-3`}>
+    const cardClass = `flex gap-2.5 bg-white border border-slate-200 border-l-4 ${left} rounded-xl p-2.5 sm:p-3`;
+    const body = (
+      <>
         <div className="w-11 shrink-0 text-center pt-0.5" aria-hidden="true">
           <div className="font-condensed text-lg font-bold leading-none text-slate-900">
             {exact ? fmt(iso, { day: 'numeric' }) : '≈'}
@@ -180,7 +201,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
             <div className="flex gap-1.5 mt-2">
               <button
                 type="button"
-                onClick={() => onDecide(item, 'executed')}
+                onClick={() => decide(item, 'executed')}
                 className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-9 rounded-lg bg-brand-navy text-white dark:bg-brand-cream dark:text-brand-navy text-[13px] font-semibold cursor-pointer"
               >
                 <Check className="w-4 h-4" />
@@ -188,7 +209,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
               </button>
               <button
                 type="button"
-                onClick={() => onDecide(item, 'skipped')}
+                onClick={() => decide(item, 'skipped')}
                 className="min-h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium cursor-pointer hover:border-slate-400"
               >
                 {t('Skip')}
@@ -196,7 +217,26 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
             </div>
           )}
         </div>
-      </li>
+      </>
+    );
+    if (tone === 'done') {
+      return (
+        <li key={item.id} className={cardClass}>
+          {body}
+        </li>
+      );
+    }
+    return (
+      <SwipeRow
+        key={item.id}
+        className={cardClass}
+        rightLabel={t('Done')}
+        leftLabel={t('Skip')}
+        onSwipeRight={() => decide(item, 'executed')}
+        onSwipeLeft={() => decide(item, 'skipped')}
+      >
+        {body}
+      </SwipeRow>
     );
   };
 
@@ -350,6 +390,26 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
         </div>
       )}
       {items.length === 0 && <p className="mt-4 text-sm text-slate-600">{t('No historical moves this season.')}</p>}
+
+      {lastDecision && (
+        <div
+          role="status"
+          className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] lg:bottom-5 left-4 right-4 sm:left-1/2 sm:right-auto sm:-translate-x-1/2 sm:w-[420px] z-50 flex items-center gap-3 rounded-xl bg-[#0f172a] text-[#fff] pl-4 pr-1.5 py-1.5 shadow-lg"
+        >
+          <span className="flex-1 min-w-0 text-[13px] truncate">
+            {lastDecision.status === 'executed' ? t('Marked as done') : t('Marked as skipped')}
+            {' · '}
+            <span className="text-[#cbd5e1]">{text(lastDecision.item, state).title}</span>
+          </span>
+          <button
+            type="button"
+            onClick={undo}
+            className="min-h-10 px-3 rounded-lg text-[13px] font-bold text-brand-orange hover:bg-[#fff]/10 cursor-pointer"
+          >
+            {t('Undo')}
+          </button>
+        </div>
+      )}
 
       {pickerOpen && (
         <DayPickerSheet
