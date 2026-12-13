@@ -1,0 +1,41 @@
+name: Build real rosters
+
+# Regenerates src/data/real/*.json from Wikipedia and commits the result to the branch.
+# Run it by hand from the Actions tab, or push a change to the build script on a claude/ branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths:
+      - scripts/build-real-rosters.mjs
+      - .github/workflows/build-real-rosters.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-real-rosters-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: github.ref != 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/cache@v4
+        with:
+          path: scripts/.cache
+          key: wikipedia-${{ github.run_id }}
+          restore-keys: wikipedia-
+      - run: node scripts/build-real-rosters.mjs | tee scripts/real-rosters-build.log
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/real scripts/real-rosters-build.log
+          git diff --cached --quiet || git commit -m "Regenerate real rosters from Wikipedia"
+          git push
