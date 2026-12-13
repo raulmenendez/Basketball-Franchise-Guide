@@ -198,16 +198,26 @@ function splitTop(s, sep) {
 /** Drops a leading `style="…" |` attribute block from a table cell. */
 function cellContent(cell) {
   const parts = splitTop(cell, '|');
-  if (parts.length > 1 && /=|^\s*$/.test(parts[0]) && !/\[\[|\{\{/.test(parts[0])) return parts.slice(1).join('|').trim();
+  const isAttrs = (a) => /^\s*$/.test(a) || /^\s*(style|align|class|bgcolor|scope|data-sort-value|colspan|rowspan|width)\s*=/i.test(a);
+  if (parts.length > 1 && isAttrs(parts[0])) return parts.slice(1).join('|').trim();
   return cell.trim();
 }
 
 /** Parses the first wikitable in `text` into rows of cells (header row first). */
 function parseTable(text) {
-  const start = text.indexOf('{|');
+  // {{NBA roster statistics start}} opens a table whose header row comes from the template.
+  const tpl = text.search(/\{\{\s*NBA roster statistics start/i);
+  const plainStart = text.indexOf('{|');
+  if (tpl >= 0 && (plainStart < 0 || tpl < plainStart)) {
+    const rows = parseTable(`{|\n${text.slice(text.indexOf('}}', tpl) + 2)}`) ?? [];
+    const header = ['Player', 'GP', 'GS', 'MPG', 'FG%', '3P%', 'FT%', 'RPG', 'APG', 'SPG', 'BPG', 'PPG'].map((v) => ({ h: true, v }));
+    return [header, ...rows];
+  }
+  const start = plainStart;
   if (start < 0) return null;
-  let end = text.indexOf('\n|}', start);
-  if (end < 0) end = text.length;
+  const ends = [text.indexOf('\n|}', start), text.slice(start).search(/\{\{\s*(NBA roster statistics end|end)\s*\}\}/i)]
+    .map((e, i) => (e < 0 ? Infinity : i === 1 ? start + e : e));
+  const end = Math.min(text.length, ...ends);
   const body = text.slice(start, end);
   const rows = [];
   for (const chunk of body.split(/\n\|-[^\n]*/).slice(0)) {
