@@ -381,6 +381,11 @@ const RAIL_LABEL: Record<Milestone['key'], string> = {
   finals: 'Finals',
 };
 
+/** Phone labels: «Free agency» crowds «League» next to it on a phone. */
+const RAIL_SHORT: Partial<Record<Milestone['key'], string>> = {
+  freeAgency: 'FA',
+};
+
 /** Six season phases on a line, with a dot for the save's day. */
 function PhaseRail({ milestones, day, fmt }: { milestones: Milestone[]; day: string; fmt: Fmt }) {
   const { t } = usePrefs();
@@ -420,7 +425,14 @@ function PhaseRail({ milestones, day, fmt }: { milestones: Milestone[]; day: str
               }`}
             />
             <div className={`mt-1.5 text-[11px] max-[379px]:text-[9.5px] max-[379px]:tracking-tight font-semibold leading-tight whitespace-nowrap ${reached(m) ? 'text-[#fff]' : 'text-[#94a3b8]'}`}>
-              {t(RAIL_LABEL[m.key])}
+              {RAIL_SHORT[m.key] ? (
+                <>
+                  <span className="sm:hidden">{t(RAIL_SHORT[m.key]!)}</span>
+                  <span className="hidden sm:inline">{t(RAIL_LABEL[m.key])}</span>
+                </>
+              ) : (
+                t(RAIL_LABEL[m.key])
+              )}
             </div>
             <div className="font-mono text-[10px] max-[379px]:text-[9px] text-[#94a3b8] tabular-nums whitespace-nowrap">
               {m.approx ? fmt(m.date, { month: 'short' }) : fmt(m.date, { day: 'numeric', month: 'short' })}

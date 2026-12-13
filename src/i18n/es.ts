@@ -710,6 +710,7 @@ export const ES: Record<string, string> = {
   "After the trade deadline": "Tras el cierre de mercado",
   "Offseason": "Verano",
   "Free agency": "Ag. libre",
+  "FA": "Ag. libre",
   "Deadline": "Cierre",
   "Finals": "Finales",
   "Draft night": "Noche del draft",
