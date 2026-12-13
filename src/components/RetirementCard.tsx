@@ -1,4 +1,4 @@
-import { teamFullName } from '../teamLook';
+import { resolveIdentity, teamFullName } from '../teamLook';
 import {
   CheckCircle2,
   ChevronDown,
@@ -73,6 +73,8 @@ export function RetirementCard({
             ? 'border-slate-200 opacity-80'
             : 'border-slate-200'
       }`}
+      // Top edge in the colour of the team he retires with.
+      style={{ borderTop: `4px solid ${resolveIdentity(displayTeamId, retirement.season)?.primary ?? 'transparent'}` }}
     >
       <div className="p-3.5 sm:p-6">
         {/* Top Metadata Row — Zero-Pill unboxed text with typographic separators */}

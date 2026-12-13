@@ -58,6 +58,20 @@ function isSummerDate(date: string) {
   return month >= 6 && month <= 9;
 }
 
+/** Team that receives the player named first in the trade's title. */
+export function headlineTeamId(trade: HistoricalTrade): string {
+  let best: { team: string; at: number } | null = null;
+  for (const leg of trade.legs) {
+    for (const id of leg.playersIn) {
+      const name = PLAYER_MAP[id]?.name;
+      if (!name) continue;
+      const at = trade.title.indexOf(name);
+      if (at >= 0 && (!best || at < best.at)) best = { team: leg.receivingTeamId, at };
+    }
+  }
+  return best?.team ?? trade.legs[0]?.receivingTeamId ?? trade.teamsInvolved[0];
+}
+
 export function TradeCard({ trade, status, onSetDecision, onCustomizeTrade }: TradeCardProps) {
   const { t, formatEventDate, seasonShort, significance, pick, tradeTitle } = usePrefs();
   const isMobile = useIsMobile();
@@ -84,6 +98,8 @@ export function TradeCard({ trade, status, onSetDecision, onCustomizeTrade }: Tr
             ? 'border-slate-200 opacity-75'
             : 'border-slate-200'
       }`}
+      // Top edge in the colour of the team the headline player goes to.
+      style={{ borderTop: `4px solid ${resolveIdentity(headlineTeamId(trade), trade.season)?.primary ?? 'transparent'}` }}
     >
       <div className="p-3.5 sm:p-6">
         {/* Meta row */}
