@@ -44,7 +44,7 @@ export const ES: Record<string, string> = {
   "Your progress is saved on this device.": "Tu progreso se guarda en este dispositivo.",
   "A guide for MyNBA Eras": "Guía para MyNBA Eras",
   "Simulate your league the way it really happened": "Simula tu liga como pasó de verdad",
-  "It tells you which trades, signings and retirements to make each season so your 2K save follows real NBA history.": "Te dice qué traspasos, fichajes y retiradas hacer en cada temporada para que tu partida en 2K se parezca a la historia real de la NBA.",
+  "It tells you which trades, signings, retirements and drafts to make each season so your MyNBA Era follows real NBA history.": "Te dice qué traspasos, fichajes, retiradas y drafts hacer en cada temporada para que tu MyNBA Era se parezca a la historia real de la NBA.",
   "Reality %": "% de realidad",
   "Choose your era": "Elige tu era",
   "{n} of {total} available": "{n} de {total} disponibles",
