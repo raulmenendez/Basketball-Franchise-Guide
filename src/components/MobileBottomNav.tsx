@@ -69,7 +69,7 @@ function AgendaButton({ active, badge, onClick }: { active: boolean; badge?: Nav
             </span>
           ))}
       </span>
-      <span className={`text-[10.5px] leading-none font-semibold ${active ? 'text-red-700' : 'text-slate-900'}`}>{t('Agenda')}</span>
+      <span className={`text-[10.5px] leading-none font-semibold ${active ? 'text-brand-ink' : 'text-slate-900'}`}>{t('Agenda')}</span>
       {badge && <span className="sr-only">, {badgeLabel(badge, t)}</span>}
     </button>
   );
@@ -102,7 +102,7 @@ export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileB
         onClick={() => onSelectTab(id)}
         aria-current={isActive ? 'page' : undefined}
         className={`relative min-h-[44px] min-w-0 flex flex-col items-center justify-center transition-colors active:scale-[0.97] cursor-pointer ${
-          isActive ? 'text-red-700' : 'text-slate-500 hover:text-slate-900'
+          isActive ? 'text-brand-ink' : 'text-slate-500 hover:text-slate-900'
         }`}
       >
         {isActive && (

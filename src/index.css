@@ -26,6 +26,8 @@
   --color-brand-orange: #e8772e;
   --color-brand-teal: #1f8a8a;
   --color-brand-purple: #5b3a8c;
+  /* Accent as text on the page: warm orange by default, your team's accent when one is chosen. */
+  --color-brand-ink: var(--team-ink-light, #b4501a);
 
   --color-white: #fffdf8;
   --color-black: #050a14;
@@ -50,6 +52,7 @@
 }
 
 .dark {
+  --color-brand-ink: var(--team-ink-dark, #ef8a45);
   --color-white: #17243a;
   --color-black: #000000;
 
@@ -111,9 +114,9 @@
   .retro-stripes {
     background-image: linear-gradient(
       to bottom,
-      var(--color-brand-teal) 0 33.33%,
-      var(--color-brand-purple) 33.33% 66.66%,
-      var(--color-brand-orange) 66.66% 100%
+      var(--stripe-1, var(--color-brand-teal)) 0 33.33%,
+      var(--stripe-2, var(--color-brand-purple)) 33.33% 66.66%,
+      var(--stripe-3, var(--color-brand-orange)) 66.66% 100%
     );
   }
 

@@ -347,7 +347,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem }: AgendaView
       )}
       {today.length > 0 && (
         <>
-          {section(t('Today · {date}', { date: dayMonth(day) }), today.length, 'text-brand-orange', 'bg-brand-orange')}
+          {section(t('Today · {date}', { date: dayMonth(day) }), today.length, 'text-brand-ink', 'bg-brand-orange')}
           <ul className="space-y-2">{today.map((i) => row(i, 'today'))}</ul>
         </>
       )}
@@ -452,7 +452,7 @@ function PhaseRail({ milestones, day, fmt }: { milestones: Milestone[]; day: str
             style={{ width: `calc(83.33% * ${pct / 100})` }}
           />
           <div
-            className="absolute top-0 w-[17px] h-[17px] rounded-full bg-brand-orange border-[3px] border-brand-navy shadow-[0_0_0_3px_rgba(232,119,46,.35)]"
+            className="absolute top-0 w-[17px] h-[17px] rounded-full bg-brand-orange border-[3px] border-brand-navy shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-brand-orange)_35%,transparent)]"
             style={{ left: `calc(8.33% + 83.33% * ${pct / 100} - 8.5px)` }}
           />
         </>

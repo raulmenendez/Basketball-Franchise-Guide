@@ -2,6 +2,7 @@ import { ClipboardList, Compass, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { BackupActions, BackupActionsProps } from './BackupActions';
+import { MyTeamSetting } from '../myTeam';
 import { LanguageToggle, TextSizeToggle, ThemeToggle } from './TopBar';
 
 interface SidebarProps extends Omit<BackupActionsProps, 'onDone'> {
@@ -75,6 +76,7 @@ export function Sidebar({
 
         {/* Phones only: from 640px these live behind the settings icon in the header. */}
         <div className="sm:hidden p-5 border-t border-slate-200 space-y-4">
+          <MyTeamSetting onOpen={onCloseMobile} />
           <div className="flex items-center justify-between gap-2">
             <LanguageToggle tone="light" />
             <TextSizeToggle tone="light" />

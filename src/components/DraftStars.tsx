@@ -101,7 +101,7 @@ function PickRow({ pick, inApp, draftYear, season }: { pick: DraftPick; inApp: b
         {draftTeam ? <TeamCrest teamId={teamId} season={season} real /> : <span className="font-mono text-xs text-slate-500">{pick.team}</span>}
         {otherTeam && (
           <>
-            <span className="text-brand-orange font-bold text-sm" aria-hidden="true">→</span>
+            <span className="text-brand-ink font-bold text-sm" aria-hidden="true">→</span>
             <TeamCrest teamId={debutId} season={debutSeason} real />
           </>
         )}
