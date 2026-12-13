@@ -67,7 +67,8 @@ const TEAM_IDS = ['ATL', 'BOS', 'CHA', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GSW',
   'MIL', 'MIN', 'NJN', 'NOH', 'NYK', 'ORL', 'PHI', 'PHX', 'POR', 'SAC', 'SAS', 'SEA', 'TOR', 'UTA', 'VAN', 'WAS'];
 
 const seasonId = (y) => `${y}-${String((y + 1) % 100).padStart(2, '0')}`;
-const seasonTitle = (y, name) => `${y}–${String((y + 1) % 100).padStart(2, '0')} ${name} season`;
+// Wikipedia writes the turn of the century in full: "1999–2000 Atlanta Hawks season".
+const seasonTitle = (y, name) => `${y}–${y === 1999 ? 2000 : String((y + 1) % 100).padStart(2, '0')} ${name} season`;
 
 // ---------------------------------------------------------------- Wikipedia access (cached)
 
@@ -290,7 +291,8 @@ const SHORT_POS = { PG: 'PG', SG: 'SG', SF: 'SF', PF: 'PF', C: 'C', G: 'SG', F: 
 
 function parsePlayer(text) {
   if (!text) return null;
-  const infoPos = text.match(/\|\s*position\s*=\s*([^\n]*)/)?.[1];
+  // career_position is the playing position; position can be a later job ("Consultant").
+  const infoPos = text.match(/\|\s*career_position\s*=\s*([^\n]*)/)?.[1] ?? text.match(/\|\s*position\s*=\s*([^\n]*)/)?.[1];
   const isNbaPlayer = /\{\{\s*Infobox basketball biography/i.test(text);
   const rows = [];
   const reg = section(text, /\n===+\s*Regular season[^=\n]*===+/i) ?? section(text, /'''Regular season'''/i);
@@ -327,7 +329,7 @@ for (const p of plan) {
   const page = teamPages[p.title];
   p.title = page.title;
   p.info = page.text ? parseTeamSeason(page.text) : null;
-  if (!p.info) console.warn(`  missing article: ${p.title}`);
+  if (!p.info) console.log(`  missing article: ${p.title}`);
 }
 
 const wanted = new Set();
@@ -362,7 +364,7 @@ for (const p of plan) {
       }
     }
     if (list.length >= 5) report.careers++;
-    else { list = null; report.missing++; console.warn(`  no player data: ${p.title}`); }
+    else { list = null; report.missing++; console.log(`  no player data: ${p.title}`); }
   } else report.missing++;
 
   const season = ((out[p.era] ??= {})[seasonId(p.y)] ??= {});
