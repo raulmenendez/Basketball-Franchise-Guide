@@ -1,3 +1,4 @@
+import { MyTeamSetting } from '../myTeam';
 import { AArrowUp, CalendarDays, Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -177,6 +178,7 @@ function SettingsMenu(backup: Omit<BackupActionsProps, 'onDone'>) {
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 z-50 w-64 max-h-[calc(100vh-80px)] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-xl p-3 space-y-3 text-slate-900">
+          <MyTeamSetting onOpen={() => setOpen(false)} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-500">{t('Language')}</span>
             <LanguageToggle tone="light" />

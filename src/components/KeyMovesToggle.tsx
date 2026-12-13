@@ -13,7 +13,7 @@ export function KeyMovesToggle({ hiddenCount }: { hiddenCount: number }) {
       {showAllMoves ? (
         <Eye className="w-4 h-4 shrink-0 text-slate-500" aria-hidden />
       ) : (
-        <Star className="w-4 h-4 shrink-0 text-brand-orange" aria-hidden />
+        <Star className="w-4 h-4 shrink-0 text-brand-ink" aria-hidden />
       )}
       <span className="flex-1 min-w-0">
         {showAllMoves ? (

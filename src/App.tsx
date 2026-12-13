@@ -1,3 +1,4 @@
+import { MyTeamProvider } from './myTeam';
 import { TeamLookProvider } from './teamLook';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery, WIDE_QUERY } from './hooks/useMediaQuery';
@@ -588,6 +589,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
 
   return (
     <TeamLookProvider season={state.activeSeason}>
+    <MyTeamProvider season={state.activeSeason}>
     <div id="top" className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       <TopBar
         activeTab={activeTab}
@@ -857,6 +859,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         </div>
       )}
     </div>
+    </MyTeamProvider>
     </TeamLookProvider>
   );
 }

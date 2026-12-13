@@ -67,7 +67,7 @@ export function TradeCard({ trade, status, onSetDecision, onCustomizeTrade }: Tr
                     type="checkbox"
                     checked={stepsDone[i]}
                     onChange={() => setStepsDone((prev) => prev.map((v, j) => (j === i ? !v : v)))}
-                    className="mt-0.5 w-4.5 h-4.5 shrink-0 accent-[#e8772e] cursor-pointer"
+                    className="mt-0.5 w-4.5 h-4.5 shrink-0 accent-brand-orange cursor-pointer"
                   />
                   <span className={stepsDone[i] ? 'line-through text-slate-400' : ''}>
                     <span className="font-mono text-xs text-slate-500 mr-1">{i + 1}.</span>
