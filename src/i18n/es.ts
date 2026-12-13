@@ -822,4 +822,5 @@ export const ES: Record<string, string> = {
   "Your W-L": "Tu balance",
   "Your team W-L in your save (if you have not noted every game):": "Balance de tu equipo en la partida (si no has apuntado todos los partidos):",
   "Use the noted games ({w}-{l})": "Usar los partidos apuntados ({w}-{l})",
+  "From then on, the results you note in the calendar are added to it.": "A partir de ahí, los resultados que apuntes en el calendario se le suman solos.",
 };

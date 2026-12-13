@@ -275,6 +275,18 @@ interface Saved {
 export interface Record_ {
   w: number;
   l: number;
+  /** W-L of the games you had noted when you typed it: results noted later are added on top. */
+  base?: { w: number; l: number };
+}
+
+/** Your W-L: the one you typed plus the results noted since, else just the noted games. */
+export function totalRecord(manual: Record_ | undefined, noted: { w: number; l: number }) {
+  if (!manual) return noted;
+  if (!manual.base) return { w: manual.w, l: manual.l };
+  return {
+    w: Math.max(0, manual.w + noted.w - manual.base.w),
+    l: Math.max(0, manual.l + noted.l - manual.base.l),
+  };
 }
 
 const EMPTY: Saved = { games: {}, ovr: {}, records: {} };
@@ -325,9 +337,9 @@ export function useGameDaySaved(era: EraId) {
       else delete games[day];
       write(era, { ...read(era), games });
     },
-    setRecord: (season: SeasonId, rec: Record_ | null) => {
+    setRecord: (season: SeasonId, rec: { w: number; l: number } | null, noted: { w: number; l: number }) => {
       const records = { ...read(era).records };
-      if (rec) records[season] = { w: Math.max(0, Math.round(rec.w)), l: Math.max(0, Math.round(rec.l)) };
+      if (rec) records[season] = { w: Math.max(0, Math.round(rec.w)), l: Math.max(0, Math.round(rec.l)), base: { ...noted } };
       else delete records[season];
       write(era, { ...read(era), records });
     },

@@ -17,6 +17,7 @@ import {
   gameDayAvailable,
   gameKeys,
   record,
+  totalRecord,
   seasonGames,
   startingFive,
   teamDna,
@@ -75,10 +76,10 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame,
     setOvr,
-    /** Your W-L: typed by hand if you did, else from the results you noted. */
-    record: saved.records[season] ?? record(games),
+    /** Your W-L: typed by hand plus the results noted since, else from the results you noted. */
+    record: totalRecord(saved.records[season], record(games)),
     manualRecord: Boolean(saved.records[season]),
-    setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec),
+    setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec, record(games)),
     mine,
     theirs,
     keys: useMemo(() => gameKeys(mine, theirs), [mine, theirs]),
@@ -417,6 +418,7 @@ function RecordEditor({ record: rec, manual, fromGames, onSave }: {
   return (
     <div className="mt-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
       <div className="text-[12.5px] text-slate-700 mb-2">{t('Your team W-L in your save (if you have not noted every game):')}</div>
+      <div className="text-[11.5px] text-slate-500 -mt-1 mb-2">{t('From then on, the results you note in the calendar are added to it.')}</div>
       <div className="flex flex-wrap items-center gap-2">
         {input(w, setW, t('W'))}
         {input(l, setL, t('L'))}
