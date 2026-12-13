@@ -828,4 +828,6 @@ export const ES: Record<string, string> = {
   "{n} games added": "{n} partidos añadidos",
   "{n} lines not understood": "{n} líneas sin entender",
   "Results you already noted are kept, unless the line brings one.": "Los resultados que ya apuntaste se mantienen, salvo que la línea traiga otro.",
+  "First season of the era: 2K plays the real schedule.": "Primera temporada de la era: 2K juega el calendario real.",
+  "Load the real schedule": "Cargar el calendario real",
 };

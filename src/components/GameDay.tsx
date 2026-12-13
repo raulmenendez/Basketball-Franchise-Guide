@@ -17,6 +17,8 @@ import {
   gameDayAvailable,
   gameKeys,
   parseSchedule,
+  loadRealSchedule,
+  realScheduleAvailable,
   record,
   totalRecord,
   seasonGames,
@@ -41,7 +43,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
-  const { saved, setGame, setOvr, setRecord, importGames } = useGameDaySaved(ERA.id);
+  const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
   const to = milestones.find((m) => m.key === 'finals')!.date;
@@ -51,6 +53,27 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
   const focus = focusDay && saved.games[focusDay] ? focusDay : nextDay;
   const game = focus ? saved.games[focus] : undefined;
   const rival = game && game.rival !== myTeam ? game.rival : null;
+
+  // First season of an era: 2K plays the real schedule, so it loads on its own (once).
+  const empty = games.length === 0;
+  const seededTeam = saved.seeded[season];
+  useEffect(() => {
+    if (!myTeam || !empty || seededTeam === myTeam || !realScheduleAvailable(ERA.id, season)) return;
+    let alive = true;
+    loadRealSchedule(ERA.id, season, myTeam).then((list) => {
+      if (alive && list) loadSchedule(season, myTeam, list, from, to);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTeam, empty, seededTeam, season, from, to]);
+  const loadReal = async () => {
+    if (!myTeam) return 0;
+    const list = await loadRealSchedule(ERA.id, season, myTeam);
+    if (list) loadSchedule(season, myTeam, list, from, to);
+    return list?.length ?? 0;
+  };
 
   const rosters = useMemo(() => (data ? computeLeagueRosters(state) : {}), [data, state]);
   const mine = useMemo(
@@ -77,6 +100,8 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame,
     importGames,
+    hasRealSchedule: realScheduleAvailable(ERA.id, season),
+    loadReal,
     setOvr,
     /** Your W-L: typed by hand plus the results noted since, else from the results you noted. */
     record: totalRecord(saved.records[season], record(games)),
@@ -492,6 +517,22 @@ function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDon
         <div className="mt-1.5 text-[11.5px] text-rose-700 font-mono break-all">{msg.bad.slice(0, 5).join(' · ')}</div>
       )}
       <div className="text-[11px] text-slate-500 mt-1.5">{t('Results you already noted are kept, unless the line brings one.')}</div>
+      {m.hasRealSchedule && m.myTeam && (
+        <div className="mt-2.5 pt-2.5 border-t border-slate-200">
+          <div className="text-[12px] text-slate-700 mb-1.5">{t('First season of the era: 2K plays the real schedule.')}</div>
+          <button
+            type="button"
+            onClick={async () => {
+              const n = await m.loadReal();
+              setMsg({ n, bad: [] });
+              if (n) setTimeout(onDone, 1200);
+            }}
+            className="h-9 px-3 rounded-md border border-slate-300 bg-white text-[13px] font-semibold text-slate-900 cursor-pointer"
+          >
+            {t('Load the real schedule')}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

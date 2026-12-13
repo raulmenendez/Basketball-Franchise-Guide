@@ -45,8 +45,29 @@ interface GameDayData {
 }
 
 const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
+  'magic:1983-84': () => import('../data/gameDay/magic-1983-84.json'),
   'jordan:1991-92': () => import('../data/gameDay/jordan-1991-92.json'),
+  'kobe:2002-03': () => import('../data/gameDay/kobe-2002-03.json'),
 };
+
+/** Real regular-season schedule of the first season of each era (2K plays it as is). */
+const SCHEDULES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
+  'magic:1983-84': () => import('../data/gameDay/schedule-magic-1983-84.json'),
+  'jordan:1991-92': () => import('../data/gameDay/schedule-jordan-1991-92.json'),
+  'kobe:2002-03': () => import('../data/gameDay/schedule-kobe-2002-03.json'),
+};
+
+export const realScheduleAvailable = (era: EraId, season: SeasonId) => Boolean(SCHEDULES[`${era}:${season}`]);
+
+/** A team's real schedule that season, as games to import (null when there is none). */
+export async function loadRealSchedule(era: EraId, season: SeasonId, teamId: string): Promise<[string, Game][] | null> {
+  const load = SCHEDULES[`${era}:${season}`];
+  if (!load) return null;
+  const mod = (await load()).default as { teams: Record<string, [string, string, number][]> };
+  const list = mod.teams[teamId];
+  if (!list) return null;
+  return list.map(([day, rival, away]) => [day, away ? { rival, away: true } : { rival }]);
+}
 
 export const gameDayAvailable = (era: EraId, season: SeasonId) => Boolean(SOURCES[`${era}:${season}`]);
 
@@ -270,6 +291,8 @@ interface Saved {
   ovr: Record<string, number>;
   /** Your team's W-L typed by hand, by season (when you have not noted every game). */
   records: Record<string, Record_>;
+  /** Team whose real schedule was loaded on its own, by season (so it loads only once). */
+  seeded: Record<string, string>;
 }
 
 export interface Record_ {
@@ -289,7 +312,7 @@ export function totalRecord(manual: Record_ | undefined, noted: { w: number; l: 
   };
 }
 
-const EMPTY: Saved = { games: {}, ovr: {}, records: {} };
+const EMPTY: Saved = { games: {}, ovr: {}, records: {}, seeded: {} };
 const storeKey = (era: EraId) => `ui-game-day-${era}`;
 const listeners = new Set<() => void>();
 const snapshots: Record<string, Saved> = {};
@@ -305,7 +328,7 @@ function read(era: EraId): Saved {
     for (const [day, rival] of Object.entries(parsed?.rivals ?? {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !games[day]) games[day] = { rival };
     }
-    snapshots[era] = { games, ovr: parsed?.ovr ?? {}, records: parsed?.records ?? {} };
+    snapshots[era] = { games, ovr: parsed?.ovr ?? {}, records: parsed?.records ?? {}, seeded: parsed?.seeded ?? {} };
   } catch {
     snapshots[era] = EMPTY;
   }
@@ -339,6 +362,24 @@ export function useGameDaySaved(era: EraId) {
         games[day] = old && old.rival === g.rival && !g.result ? { ...old, away: g.away } : g;
       }
       write(era, { ...read(era), games });
+    },
+    /**
+     * Loads a schedule for the season between from and to: drops the games there with no result
+     * that are not in it, then imports it (results already noted for the same rival are kept).
+     */
+    loadSchedule: (season: SeasonId, teamId: string, list: [string, Game][], from: string, to: string) => {
+      const keep = new Set(list.map(([d]) => d));
+      const games: Record<string, Game> = {};
+      for (const [day, g] of Object.entries(read(era).games)) {
+        if (day >= from && day <= to && !g.result && !keep.has(day)) continue;
+        games[day] = g;
+      }
+      for (const [day, g] of list) {
+        if (day < from || day > to) continue;
+        const old = games[day];
+        games[day] = old && old.rival === g.rival ? { ...old, away: g.away } : g;
+      }
+      write(era, { ...read(era), games, seeded: { ...read(era).seeded, [season]: teamId } });
     },
     setGame: (day: string, game: Game | null) => {
       const games = { ...read(era).games };

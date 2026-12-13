@@ -22,7 +22,11 @@ import { fileURLToPath } from 'node:url';
 
 const BASE = 'https://raw.githubusercontent.com/sumitrodatta/bball-reference-datasets/master/Data/';
 /** Seasons to build, by era (dataset year = the year the season ends). */
-const TARGETS = [{ era: 'jordan', year: 1992 }];
+const TARGETS = [
+  { era: 'magic', year: 1984 },
+  { era: 'jordan', year: 1992 },
+  { era: 'kobe', year: 2003 },
+];
 export const SKILLS = ['paint', 'mid', 'three', 'reb', 'ast', 'blk', 'stl', 'def', 'score'];
 const POOL_MIN_MPG = 15;
 
