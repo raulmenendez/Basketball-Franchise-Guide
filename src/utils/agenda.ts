@@ -78,6 +78,10 @@ export interface Milestone {
 
 /** Seasons whose calendar was not the usual one (1998-99 lockout). */
 const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
+  // First season of each era: exact, from the real schedule Game Day loads.
+  '1983-84': { season: '1983-10-28', playoffs: '1984-04-17' },
+  '1991-92': { season: '1991-11-01', playoffs: '1992-04-23' },
+  '2002-03': { season: '2002-10-29', playoffs: '2003-04-19' },
   '1998-99': { season: '1999-02-05', playoffs: '1999-05-08', finals: '1999-06-25' },
 };
 
