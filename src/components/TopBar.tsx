@@ -272,7 +272,7 @@ export function TopBar({
                   <span className="hidden xl:inline">{t(item.label)}</span>
                   {badge &&
                     ('dot' in badge ? (
-                      <span aria-hidden="true" className="w-[7px] h-[7px] rounded-full bg-[#f59e0b]" />
+                      <span aria-hidden="true" className="w-[18px] h-[18px] rounded-full bg-[#dc2626]" />
                     ) : (
                       <span
                         aria-hidden="true"
@@ -325,7 +325,7 @@ export function TopBar({
                 </span>
               )}
               {badges.history && 'dot' in badges.history && (
-                <span aria-hidden="true" className="absolute -top-2.5 -right-2.5 w-[9px] h-[9px] rounded-full bg-[#dc2626] ring-2 ring-brand-navy" />
+                <span aria-hidden="true" className="absolute -top-3.5 -right-3.5 w-[17px] h-[17px] rounded-full bg-[#dc2626] ring-2 ring-brand-navy" />
               )}
             </span>
           </button>
