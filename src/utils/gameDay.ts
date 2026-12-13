@@ -251,6 +251,8 @@ export interface Game {
   away?: boolean;
   /** Result once played: W (win) or L (loss). */
   result?: 'W' | 'L';
+  /** Final score, when noted: [your points, rival's points]. */
+  score?: [number, number];
 }
 
 interface Saved {
