@@ -126,7 +126,7 @@ export function RetirementQueueView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
-            {t('Historical Retirement Queue')}
+            {t('Historical Retirements')}
             {selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
                 {' '}· {fullName(selectedTeamFilter)}
