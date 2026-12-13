@@ -860,4 +860,5 @@ export const ES: Record<string, string> = {
   "{name} owns the rim on defense.": "{name} manda en el aro en defensa.",
   "{name} can force turnovers: press the ball.": "{name} puede forzar pérdidas: presiona el balón.",
   "Put {name} on their best scorer.": "Pon a {name} a defender a su mejor anotador.",
+  "{a}-{b} in categories": "{a}-{b} en categorías",
 };
