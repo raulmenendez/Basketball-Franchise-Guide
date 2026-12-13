@@ -63,10 +63,62 @@ export const realScheduleAvailable = (era: EraId, season: SeasonId) => Boolean(S
 export async function loadRealSchedule(era: EraId, season: SeasonId, teamId: string): Promise<[string, Game][] | null> {
   const load = SCHEDULES[`${era}:${season}`];
   if (!load) return null;
-  const mod = (await load()).default as { teams: Record<string, [string, string, number][]> };
+  const mod = (await load()).default as { teams: Record<string, RealGame[]> };
   const list = mod.teams[teamId];
   if (!list) return null;
   return list.map(([day, rival, away]) => [day, away ? { rival, away: true } : { rival }]);
+}
+
+/** A game of the real schedule: day, rival, away (1|0), points, rival's points. */
+export type RealGame = [string, string, number, number, number];
+
+const realCache: Record<string, Record<string, RealGame[]>> = {};
+
+/** The real schedule (with real results) of that season, by team; null when there is none. */
+export function useRealSchedule(era: EraId, season: SeasonId): Record<string, RealGame[]> | null {
+  const key = `${era}:${season}`;
+  const [teams, setTeams] = useState<Record<string, RealGame[]> | null>(realCache[key] ?? null);
+  useEffect(() => {
+    if (realCache[key]) {
+      setTeams(realCache[key]);
+      return;
+    }
+    const load = SCHEDULES[key];
+    if (!load) {
+      setTeams(null);
+      return;
+    }
+    let alive = true;
+    load().then((m) => {
+      realCache[key] = (m.default as { teams: Record<string, RealGame[]> }).teams;
+      if (alive) setTeams(realCache[key]);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return teams;
+}
+
+export interface HeadToHead {
+  /** What happened that day in real life, when the real schedule had this same game. */
+  real?: { pts: number; opp: number; won: boolean; game: number };
+  /** Real season series against this rival (all the games). */
+  series?: { w: number; l: number; n: number };
+  /** Your series against this rival so far, from the results you noted. */
+  mine: { w: number; l: number };
+}
+
+export function headToHead(realList: RealGame[] | undefined, games: [string, Game][], day: string, rival: string): HeadToHead {
+  const mine = record(games.filter(([, g]) => g.rival === rival));
+  if (!realList) return { mine };
+  const vs = realList.filter((g) => g[1] === rival);
+  const i = vs.findIndex((g) => g[0] === day);
+  return {
+    mine,
+    series: vs.length ? { w: vs.filter((g) => g[3] > g[4]).length, l: vs.filter((g) => g[3] < g[4]).length, n: vs.length } : undefined,
+    real: i >= 0 ? { pts: vs[i][3], opp: vs[i][4], won: vs[i][3] > vs[i][4], game: i + 1 } : undefined,
+  };
 }
 
 export const gameDayAvailable = (era: EraId, season: SeasonId) => Boolean(SOURCES[`${era}:${season}`]);

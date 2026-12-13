@@ -17,6 +17,9 @@ import {
   gameDayAvailable,
   gameKeys,
   parseSchedule,
+  headToHead,
+  useRealSchedule,
+  HeadToHead,
   loadRealSchedule,
   realScheduleAvailable,
   record,
@@ -75,6 +78,12 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     return list?.length ?? 0;
   };
 
+  const realSchedule = useRealSchedule(ERA.id, season);
+  const h2h = useMemo(
+    () => (focus && rival && myTeam ? headToHead(realSchedule?.[myTeam], games, focus, rival) : undefined),
+    [focus, rival, myTeam, realSchedule, games]
+  );
+
   const rosters = useMemo(() => (data ? computeLeagueRosters(state) : {}), [data, state]);
   const mine = useMemo(
     () => (data && myTeam ? startingFive(rosters[myTeam], data, saved.ovr) : []),
@@ -99,6 +108,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     rival,
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame,
+    h2h,
     importGames,
     hasRealSchedule: realScheduleAvailable(ERA.id, season),
     loadReal,
@@ -202,8 +212,9 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord }: {
+function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h }: {
   myRecord?: { w: number; l: number };
+  h2h?: HeadToHead;
   myTeam: string;
   rival: string;
   mine: PlayerProfile[];
@@ -239,6 +250,29 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord }: {
         </div>
         <TeamCrest teamId={rival} size="lg" />
       </div>
+      {h2h && (h2h.real || h2h.series || h2h.mine.w + h2h.mine.l > 0) && (
+        <div className="flex flex-wrap gap-x-3 gap-y-0.5 px-3.5 py-2 border-t border-[#ffffff1f] text-[11.5px] text-[#cbd5e1] leading-snug">
+          {h2h.real && (
+            <span>
+              {t('In real life')}:{' '}
+              <b className={h2h.real.won ? 'text-[#86efac]' : 'text-[#fda4af]'}>
+                {h2h.real.won ? t('W') : t('L')} {h2h.real.pts}-{h2h.real.opp}
+              </b>
+              {h2h.series && h2h.series.n > 1 && <> ({t('game {i} of {n}', { i: h2h.real.game, n: h2h.series.n })})</>}
+            </span>
+          )}
+          {h2h.series && (
+            <span>
+              {t('Real season series')}: <b className="text-[#fff] tabular-nums">{h2h.series.w}-{h2h.series.l}</b>
+            </span>
+          )}
+          {h2h.mine.w + h2h.mine.l > 0 && (
+            <span>
+              {t('Your series')}: <b className="text-[#fff] tabular-nums">{h2h.mine.w}-{h2h.mine.l}</b>
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -830,6 +864,7 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
         mine={m.mine}
         theirs={m.theirs}
         myRecord={m.record}
+        h2h={m.h2h}
         label={`Game Day · ${gameLabel(m.focus, m.game, m.day)}`}
         action={
           <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
@@ -1042,6 +1077,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           mine={m.mine}
           theirs={m.theirs}
           myRecord={m.record}
+          h2h={m.h2h}
           label={gameLabel(focus, m.game, m.day)}
           action={
             <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
