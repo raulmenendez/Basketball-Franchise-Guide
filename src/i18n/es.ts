@@ -824,8 +824,8 @@ export const ES: Record<string, string> = {
   "Use the noted games ({w}-{l})": "Usar los partidos apuntados ({w}-{l})",
   "From then on, the results you note in the calendar are added to it.": "A partir de ahí, los resultados que apuntes en el calendario se le suman solos.",
   "Paste a schedule": "Pegar calendario",
-  "One game per line: date and rival, with @ when you play away.": "Un partido por línea: fecha y rival, con @ si juegas fuera.",
+  "One game per line: date and rival, with @ when you play away. Result and score (yours first) are optional.": "Un partido por línea: fecha y rival, con @ si juegas fuera. El resultado y el marcador (el tuyo primero) son opcionales.",
   "{n} games added": "{n} partidos añadidos",
   "{n} lines not understood": "{n} líneas sin entender",
-  "Results you already noted are kept.": "Los resultados que ya apuntaste se mantienen.",
+  "Results you already noted are kept, unless the line brings one.": "Los resultados que ya apuntaste se mantienen, salvo que la línea traiga otro.",
 };

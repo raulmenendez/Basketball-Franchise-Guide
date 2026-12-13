@@ -331,12 +331,12 @@ export function useGameDaySaved(era: EraId) {
   const saved = useSyncExternalStore(subscribe, () => read(era), () => EMPTY);
   return {
     saved,
-    /** Adds many games at once; keeps the result already noted when the rival is the same. */
+    /** Adds many games at once; with no result in the import, keeps the one already noted for the same rival. */
     importGames: (list: [string, Game][]) => {
       const games = { ...read(era).games };
       for (const [day, g] of list) {
         const old = games[day];
-        games[day] = old && old.rival === g.rival ? { ...old, away: g.away } : g;
+        games[day] = old && old.rival === g.rival && !g.result ? { ...old, away: g.away } : g;
       }
       write(era, { ...read(era), games });
     },
@@ -369,23 +369,34 @@ export function seasonGames(games: Record<string, Game>, from: string, to: strin
 }
 
 /**
- * Reads a pasted schedule, one game per line: `1992-01-21 PHX` (home) or
- * `1992-01-22 @CHA` (away). Blank lines and lines starting with # are skipped.
+ * Reads a pasted schedule, one game per line: `1992-01-21 PHX` (home),
+ * `1992-01-22 @CHA` (away), optionally with the result and score:
+ * `1991-11-01 PHI L 90-111` (your points first). Blank lines and lines
+ * starting with # are skipped.
  */
 export function parseSchedule(text: string, teamIds: Set<string>, from: string, to: string) {
   const games: [string, Game][] = [];
   const bad: string[] = [];
+  const re = /^(\d{4}-\d{2}-\d{2})\s+(vs\.?\s+|@\s*)?([A-Za-z]{2,3})(?:\s+([WLGP]))?(?:\s+(\d{1,3})\s*[-–]\s*(\d{1,3}))?\s*$/i;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
-    const m = line.match(/^(\d{4}-\d{2}-\d{2})\s+(vs\.?\s+|@\s*)?([A-Za-z]{2,3})\b/i);
+    const m = line.match(re);
     const day = m?.[1];
     const rival = m?.[3].toUpperCase();
     if (!m || !day || !rival || !teamIds.has(rival) || day < from || day > to) {
       bad.push(line);
       continue;
     }
-    games.push([day, { rival, away: (m[2] ?? '').trim().startsWith('@') || undefined }]);
+    const game: Game = { rival };
+    if ((m[2] ?? '').trim().startsWith('@')) game.away = true;
+    const letter = m[4]?.toUpperCase();
+    if (letter) game.result = letter === 'W' || letter === 'G' ? 'W' : 'L';
+    if (m[5] && m[6] && m[5] !== m[6]) {
+      game.score = [Number(m[5]), Number(m[6])];
+      game.result = game.score[0] > game.score[1] ? 'W' : 'L';
+    }
+    games.push([day, game]);
   }
   return { games, bad };
 }

@@ -462,8 +462,8 @@ function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDon
   };
   return (
     <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
-      <div className="text-[12.5px] text-slate-700 mb-1">{t('One game per line: date and rival, with @ when you play away.')}</div>
-      <div className="text-[11.5px] text-slate-500 mb-2 font-mono">1992-01-21 PHX<br />1992-01-22 @CHA</div>
+      <div className="text-[12.5px] text-slate-700 mb-1">{t('One game per line: date and rival, with @ when you play away. Result and score (yours first) are optional.')}</div>
+      <div className="text-[11.5px] text-slate-500 mb-2 font-mono">1992-01-21 PHX<br />1992-01-22 @CHA<br />1991-11-01 PHI L 90-111</div>
       <textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
@@ -491,7 +491,7 @@ function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDon
       {msg && msg.bad.length > 0 && (
         <div className="mt-1.5 text-[11.5px] text-rose-700 font-mono break-all">{msg.bad.slice(0, 5).join(' · ')}</div>
       )}
-      <div className="text-[11px] text-slate-500 mt-1.5">{t('Results you already noted are kept.')}</div>
+      <div className="text-[11px] text-slate-500 mt-1.5">{t('Results you already noted are kept, unless the line brings one.')}</div>
     </div>
   );
 }
