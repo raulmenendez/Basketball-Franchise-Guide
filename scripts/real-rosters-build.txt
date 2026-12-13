@@ -1,5 +1,6 @@
 Team-season articles: 743
+  fetched 50/743  fetched 100/743  fetched 150/743  fetched 200/743  fetched 250/743  fetched 300/743  fetched 350/743  fetched 400/743  fetched 450/743  fetched 500/743  fetched 550/743  fetched 600/743  fetched 650/743  fetched 700/743  fetched 743/743
 Team-seasons without a GS table: 85 (looking up the players that link to them)
 Player articles: 2382
-  fetched 1/1
+  fetched 50/2382  fetched 100/2382  fetched 150/2382  fetched 200/2382  fetched 250/2382  fetched 300/2382  fetched 350/2382  fetched 400/2382  fetched 450/2382  fetched 500/2382  fetched 550/2382  fetched 600/2382  fetched 650/2382  fetched 700/2382  fetched 750/2382  fetched 800/2382  fetched 850/2382  fetched 900/2382  fetched 950/2382  fetched 1000/2382  fetched 1050/2382  fetched 1100/2382  fetched 1150/2382  fetched 1200/2382  fetched 1250/2382  fetched 1300/2382  fetched 1350/2382  fetched 1400/2382  fetched 1450/2382  fetched 1500/2382  fetched 1550/2382  fetched 1600/2382  fetched 1650/2382  fetched 1700/2382  fetched 1750/2382  fetched 1800/2382  fetched 1850/2382  fetched 1900/2382  fetched 1950/2382  fetched 2000/2382  fetched 2050/2382  fetched 2100/2382  fetched 2150/2382  fetched 2200/2382  fetched 2250/2382  fetched 2300/2382  fetched 2350/2382  fetched 2382/2382
 From stats tables: 658 · from player careers: 85 · without data: 0

@@ -11,6 +11,8 @@
  *
  * Output: src/data/gameDay/{era}-{season}.json
  *   players[normalizedName] = [ovr, ptsPerGame, ftPercent, ftaPerGame, ...scores]
+ *   previous[normalizedName] = [seasonId, ...same row]: players who did not play that season,
+ *   from their last season played (up to LOOK_BACK seasons before).
  *   scores = percentiles (0–99) against the league that season (players with 15+ min/game), in
  *   SKILLS order. OVR is an estimate from PER and BPM: the app has no 2K ratings.
  */
@@ -66,7 +68,8 @@ const shooting = parseCsv(await load(shArg, 'Player Shooting.csv')).filter((r) =
 const outDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'gameDay');
 mkdirSync(outDir, { recursive: true });
 
-for (const { era, year } of TARGETS) {
+/** Profiles of every player in season `year` (dataset year), with percentiles against that league. */
+function buildSeason(year) {
   const key = (r) => `${r.player_id}|${r.team}`;
   const adv = new Map(advanced.filter((r) => n(r.season) === year).map((r) => [key(r), r]));
   const sh = new Map(shooting.filter((r) => n(r.season) === year).map((r) => [key(r), r]));
@@ -136,6 +139,23 @@ for (const { era, year } of TARGETS) {
     if (p.mpg < 5) continue;
     out[normName(p.name)] = [p.ovr, p.pts, Math.round(p.ftp * 1000) / 1000, p.fta, ...SKILLS.map((k) => pct(k, p.raw[k]))];
   }
+  return { out, hasZones };
+}
+
+/** How many seasons back to look for players who did not play the target season (injured, retired...). */
+const LOOK_BACK = 4;
+
+for (const { era, year } of TARGETS) {
+  const { out, hasZones } = buildSeason(year);
+  // Your save may keep players who did not play that season in real life (e.g. you skipped a
+  // retirement): profile them from their last season played, marked with that season.
+  const previous = {};
+  for (let y = year - 1; y >= year - LOOK_BACK; y--) {
+    const { out: older } = buildSeason(y);
+    for (const [name, row] of Object.entries(older)) {
+      if (!out[name] && !previous[name]) previous[name] = [seasonId(y), ...row];
+    }
+  }
   const file = join(outDir, `${era}-${seasonId(year)}.json`);
   writeFileSync(
     file,
@@ -145,7 +165,8 @@ for (const { era, year } of TARGETS) {
       zones: hasZones,
       skills: SKILLS,
       players: out,
+      previous,
     }) + '\n'
   );
-  console.log(`${era} ${seasonId(year)}: ${Object.keys(out).length} players${hasZones ? '' : ' (paint/mid estimated)'}`);
+  console.log(`${era} ${seasonId(year)}: ${Object.keys(out).length} players, ${Object.keys(previous).length} from earlier seasons${hasZones ? '' : ' (paint/mid estimated)'}`);
 }

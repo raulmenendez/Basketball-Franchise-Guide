@@ -122,7 +122,7 @@ const CHIP: Record<Skill, string> = {
 function Chips({ p, max, align = 'start' }: { p: PlayerProfile; max?: number; align?: 'start' | 'end' }) {
   const { t } = usePrefs();
   const list = max ? p.strengths.slice(0, max) : p.strengths;
-  if (!list.length && !p.poorFreeThrows && !p.noData) return null;
+  if (!list.length && !p.poorFreeThrows && !p.noData && !p.fromSeason) return null;
   return (
     <div className={`flex flex-wrap gap-1 mt-1 ${align === 'end' ? 'justify-end' : ''}`}>
       {list.map((k) => (
@@ -136,6 +136,11 @@ function Chips({ p, max, align = 'start' }: { p: PlayerProfile; max?: number; al
         </span>
       )}
       {p.noData && <span className="text-[10.5px] text-slate-400">{t('No stats this season')}</span>}
+      {p.fromSeason && (
+        <span className="text-[10.5px] text-slate-500 whitespace-nowrap" title={t('Did not play this season in real life: stats from his last season.')}>
+          {t('Stats {season}', { season: p.fromSeason })}
+        </span>
+      )}
     </div>
   );
 }
