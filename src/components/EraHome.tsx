@@ -3,7 +3,7 @@ import type { ActiveTab } from './TopBar';
 import { ERA_DATASETS, EraId } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
 
-/** Every MyNBA era in NBA 2K24–2K27, in chronological order. */
+/** Every MyNBA era in NBA 2K (eras debuted in 2K23; later editions added more), in chronological order. */
 type HomeEra = {
   key: string;
   id?: EraId; // set when the app has data for it
@@ -151,7 +151,7 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
         <div className="flex items-center gap-3.5 sm:hidden">
           <AppIcon className="w-16 h-16 rounded-2xl shadow-sm" />
           <div className="leading-tight">
-            <div className="font-condensed text-xs font-bold uppercase tracking-[0.18em] text-brand-orange">NBA 2K Eras</div>
+            <div className="font-condensed text-sm font-bold tracking-[0.12em] text-brand-orange">MyNBA Eras</div>
             <div className="font-display text-xl font-bold tracking-tight">Franchise Guide</div>
           </div>
         </div>
@@ -164,7 +164,7 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
             {t('Simulate your league the way it really happened')}
           </h1>
           <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-600">
-            {t('It tells you which trades, signings and retirements to make each season so your 2K save follows real NBA history.')}
+            {t('It tells you which trades, signings, retirements and drafts to make each season so your MyNBA Era follows real NBA history.')}
           </p>
           <ul className="mt-3 flex flex-nowrap gap-[clamp(3px,1vw,6px)] text-[clamp(10px,2.75vw,12px)] text-slate-600 whitespace-nowrap">
             {[
