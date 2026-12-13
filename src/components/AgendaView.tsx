@@ -31,12 +31,12 @@ interface AgendaViewProps {
   onOpenItem: (item: AgendaItem) => void;
 }
 
-const KIND_ICON = { trade: ArrowLeftRight, signing: PenLine, retirement: UserMinus } as const;
-const KIND_LABEL = {
+export const KIND_ICON = { trade: ArrowLeftRight, signing: PenLine, retirement: UserMinus } as const;
+export const KIND_LABEL = {
   en: { trade: 'Trade', signing: 'Signing', retirement: 'Retirement' },
   es: { trade: 'Traspaso', signing: 'Fichaje', retirement: 'Retirada' },
 } as const;
-const KIND_COLOR = {
+export const KIND_COLOR = {
   trade: 'text-[#1f6f8b] dark:text-[#5fb7d4]',
   signing: 'text-brand-purple dark:text-[#b69ce0]',
   retirement: 'text-red-700',
@@ -47,7 +47,7 @@ const EXACT_DAY = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/;
 /** Upcoming moves shown before "Show all". */
 const LATER_PREVIEW = 4;
 
-function useItemText() {
+export function useItemText() {
   const { t, tradeTitle, significance, tier } = usePrefs();
   const abbr = (teamId: string | null | undefined, season: SeasonId) =>
     teamId ? (resolveIdentity(teamId, season)?.abbr ?? teamId) : null;

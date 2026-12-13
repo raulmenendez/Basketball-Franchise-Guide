@@ -12,7 +12,7 @@ export function UpdatePrompt() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed z-50 left-3 right-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:left-auto sm:right-5 sm:w-96 lg:bottom-5 flex items-center gap-3 rounded-xl bg-brand-navy text-brand-cream shadow-2xl ring-1 ring-brand-cream/10 pl-4 pr-2 py-2.5 dark:bg-[#1b2d4d]"
+      className="fixed z-50 left-3 right-3 bottom-[calc(4.75rem+var(--dock,0px)+env(safe-area-inset-bottom))] sm:left-auto sm:right-5 sm:w-96 lg:bottom-5 flex items-center gap-3 rounded-xl bg-brand-navy text-brand-cream shadow-2xl ring-1 ring-brand-cream/10 pl-4 pr-2 py-2.5 dark:bg-[#1b2d4d]"
     >
       <RefreshCw className="w-5 h-5 text-brand-orange shrink-0" />
       <div className="flex-1 min-w-0">

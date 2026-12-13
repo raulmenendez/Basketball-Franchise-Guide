@@ -299,6 +299,8 @@ export function TopBar({
           <div className="hidden sm:block">
             <SettingsMenu onExportJson={onExportJson} onImportJson={onImportJson} onResetLedger={onResetLedger} />
           </div>
+          {/* Phones: keeps the season pill centred now that the Agenda lives in the bottom bar */}
+          <span className="sm:hidden w-10 h-10" aria-hidden="true" />
           <button
             type="button"
             onClick={onOpenAgenda}
@@ -310,7 +312,7 @@ export function TopBar({
                   ? `${t('Season agenda')}, ${t('Set the day your save is on')}`
                   : t('Season agenda')
             }
-            className={`inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20  focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+            className={`hidden lg:inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
               agendaOpen ? 'bg-brand-orange text-brand-navy border-brand-orange' : 'bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream'
             }`}
           >
