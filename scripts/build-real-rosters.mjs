@@ -87,7 +87,12 @@ const NAME_FIXES = {
   'Flip Murray': 'Ronald Murray', 'Saša Vujačić': 'Sasha Vujačić', 'Victor Khryapa': 'Viktor Khryapa',
   'Nene Hilario': 'Nenê', 'Maurice Williams': 'Mo Williams', 'Predrag Stojaković': 'Peja Stojaković', 'Bill Walker': 'Henry Walker',
 };
-const appName = (name, title) => NAME_FIXES[title] ?? NAME_FIXES[name] ?? name.replace(/\s*\([^)]*\)$/, '');
+function appName(name, title, teamId) {
+  const plainName = name.replace(/\s*\([^)]*\)$/, '');
+  // Two John Williamses: "Hot Rod" played for Cleveland, Phoenix and Dallas.
+  if (plainName === 'John Williams' && ['CLE', 'PHX', 'DAL'].includes(teamId)) return 'Hot Rod Williams';
+  return NAME_FIXES[title] ?? NAME_FIXES[name] ?? NAME_FIXES[plainName] ?? plainName;
+}
 
 // ---------------------------------------------------------------- Wikipedia access (cached)
 
@@ -404,7 +409,7 @@ for (const p of plan) {
   if (p.info?.stats) {
     report.table++;
     list = p.info.stats.map((s) => ({
-      name: appName(s.name, s.title),
+      name: appName(s.name, s.title, p.id),
       pos: players[s.title]?.pos ?? SHORT_POS[s.pos?.toUpperCase()] ?? 'SF',
       g: s.g, gs: s.gs, mp: s.g * s.mpg,
     }));
@@ -416,7 +421,7 @@ for (const p of plan) {
       if (!pl?.isNbaPlayer || seen.has(playerPages[t].title)) continue;
       seen.add(playerPages[t].title);
       for (const r of pl.rows.filter((r) => r.team === seasonKey(p.title) && r.g)) {
-        list.push({ name: appName(playerPages[t].title, playerPages[t].title), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
+        list.push({ name: appName(playerPages[t].title, playerPages[t].title, p.id), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
       }
     }
     if (list.length >= 5) report.careers++;
