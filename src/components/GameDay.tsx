@@ -820,7 +820,7 @@ function StarAvatar({ p, teamId, size }: { p: PlayerProfile; teamId: string; siz
   return (
     <div
       className="rounded-full inline-flex items-center justify-center font-extrabold shrink-0"
-      style={{ width: size, height: size, background: look?.primary ?? '#334155', color: '#fff', fontSize: Math.round(size * 0.36), boxShadow: '0 0 0 2px #ffffffd9, 0 2px 8px #0006' }}
+      style={{ width: size, height: size, background: look?.primary ?? '#334155', color: '#fff', fontSize: Math.round(size * 0.36), boxShadow: `0 0 0 2px ${look?.secondary ?? '#fff'}55` }}
       aria-hidden
     >
       {initials(p)}
@@ -854,50 +854,6 @@ function useDuelTip() {
   };
 }
 
-
-/** The two stars face to face on a band that goes from your team colour to the rival's. */
-function DuelBanner({ d, myTeam, rival, size, detail }: {
-  d: StarDuel;
-  myTeam: string;
-  rival: string;
-  size: 'sm' | 'lg';
-  detail: (p: PlayerProfile) => React.ReactNode;
-}) {
-  const { t } = usePrefs();
-  const { getLook } = useTeamLook();
-  const ca = getLook(myTeam)?.primary ?? '#334155';
-  const cb = getLook(rival)?.primary ?? '#334155';
-  const lg = size === 'lg';
-  const side = (p: PlayerProfile, right?: boolean) => (
-    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`} style={{ textShadow: '0 1px 2px #0008' }}>
-      {lg && firstName(p) && <div className="text-[11.5px] text-[#ffffffcc] truncate">{firstName(p)} · {p.player.pos}</div>}
-      <b className={`block text-[#fff] truncate ${lg ? 'text-[17px]' : 'text-[14px]'}`}>{lastName(p)}</b>
-      <div className={`text-[#ffffffd9] tabular-nums ${lg ? 'text-[12px] whitespace-nowrap' : 'text-[11px] truncate'}`}>{detail(p)}</div>
-    </div>
-  );
-  return (
-    <div
-      className={`flex items-center rounded-xl ${lg ? 'gap-2 px-2.5 py-3' : 'gap-2 px-2.5 py-2'}`}
-      style={{ background: `linear-gradient(100deg, ${ca} 0%, ${ca}e6 30%, #0b1220 50%, ${cb}e6 70%, ${cb} 100%)` }}
-      aria-label={t('Star duel')}
-    >
-      <StarAvatar p={d.mine} teamId={myTeam} size={lg ? 42 : 34} />
-      {side(d.mine)}
-      <div className="text-center text-[10px] font-extrabold uppercase leading-tight text-[#fbbf24] shrink-0" style={{ textShadow: '0 1px 2px #0008' }}>
-        ⭐
-        {!lg && (
-          <>
-            <br />
-            {t('Duel')}
-          </>
-        )}
-      </div>
-      {side(d.theirs, true)}
-      <StarAvatar p={d.theirs} teamId={rival} size={lg ? 42 : 34} />
-    </div>
-  );
-}
-
 /** Full face-off of both stars, skill by skill (Game Day page). */
 function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId }) {
   const { t } = usePrefs();
@@ -905,18 +861,25 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
   const tip = useDuelTip();
   const ca = getLook(myTeam)?.primary ?? '#334155';
   const cb = getLook(rival)?.primary ?? '#334155';
-  const detail = (p: PlayerProfile) => (
-    <>
-      {t('{pts} pts', { pts: p.pts.toFixed(1) })}
-      <br />
-      {p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: p.reb.toFixed(1) }) : t('{n} ast', { n: p.ast.toFixed(1) })}
-    </>
+  const side = (p: PlayerProfile, right?: boolean) => (
+    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
+      <div className="text-[11.5px] text-slate-500 truncate">
+        {[firstName(p), p.player.pos].filter(Boolean).join(' · ')}
+      </div>
+      <b className="block text-[16px] text-slate-900 truncate">{lastName(p)}</b>
+      <div className="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+        {t('{pts} pts', { pts: p.pts.toFixed(1) })} · {p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: p.reb.toFixed(1) }) : t('{n} ast', { n: p.ast.toFixed(1) })}
+      </div>
+    </div>
   );
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Star duel')}>
       <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 mb-2.5">⭐ {t('Star duel')}</h2>
-      <div className="mb-3">
-        <DuelBanner d={d} myTeam={myTeam} rival={rival} size="lg" detail={detail} />
+      <div className="flex items-center gap-2.5 mb-2">
+        <StarAvatar p={d.mine} teamId={myTeam} size={48} />
+        {side(d.mine)}
+        {side(d.theirs, true)}
+        <StarAvatar p={d.theirs} teamId={rival} size={48} />
       </div>
       <div className="space-y-1.5">
         {d.rows.map(({ skill, a, b }) => (
@@ -940,9 +903,34 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
 /** Compact duel for the Agenda card. */
 function StarDuelStrip({ d, myTeam, rival }: { d: StarDuel; myTeam: string; rival: string }) {
   const { t } = usePrefs();
+  const { getLook } = useTeamLook();
+  const ca = getLook(myTeam)?.primary ?? '#334155';
+  const cb = getLook(rival)?.primary ?? '#334155';
+  const side = (p: PlayerProfile, right?: boolean) => (
+    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
+      <div className="text-[14px] font-bold text-slate-900 truncate">
+        {lastName(p)}
+      </div>
+      <div className="text-[11px] text-slate-500 tabular-nums">{t('{pts} pts', { pts: p.pts.toFixed(1) })}</div>
+    </div>
+  );
   return (
     <div className="px-3 pt-2.5 pb-1">
-      <DuelBanner d={d} myTeam={myTeam} rival={rival} size="sm" detail={(p) => t('{pts} pts', { pts: p.pts.toFixed(1) })} />
+      <div
+        className="flex items-center gap-2 rounded-xl px-2.5 py-2"
+        style={{ background: `linear-gradient(90deg, ${ca}22, transparent 45%, transparent 55%, ${cb}22)` }}
+        aria-label={t('Star duel')}
+      >
+        <StarAvatar p={d.mine} teamId={myTeam} size={34} />
+        {side(d.mine)}
+        <div className="text-center text-[10px] font-extrabold uppercase leading-tight text-brand-ink shrink-0">
+          ⭐
+          <br />
+          {t('Duel')}
+        </div>
+        {side(d.theirs, true)}
+        <StarAvatar p={d.theirs} teamId={rival} size={34} />
+      </div>
     </div>
   );
 }
