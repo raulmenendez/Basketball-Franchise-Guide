@@ -153,7 +153,7 @@ export function SigningCard({
       }
     >
       {/* From → To */}
-      <div className="mt-2 rounded-lg border border-slate-200 px-2 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+      <div className="mt-2 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
         <div className="flex flex-nowrap items-center gap-2 min-w-0">
           {fromBox}
           <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />

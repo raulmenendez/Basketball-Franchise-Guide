@@ -89,12 +89,12 @@ export function TradeCard({ trade, status, onSetDecision, onCustomizeTrade }: Tr
       }
     >
       {/* Who gets what: one row per receiving team */}
-      <ul className="mt-2 rounded-lg border border-slate-200 divide-y divide-dashed divide-slate-200">
+      <ul className="mt-2 space-y-0.5">
         {trade.legs.map((leg) => {
           const players = leg.playersIn.map((id) => PLAYER_MAP[id]?.name ?? id);
           const picks = leg.picksIn.map(pick);
           return (
-            <li key={leg.receivingTeamId} className="flex items-start gap-2 px-2 py-1.5 text-[13px] leading-snug">
+            <li key={leg.receivingTeamId} className="flex items-start gap-2 py-0.5 text-[13px] leading-snug">
               <span
                 className="w-11 shrink-0 inline-flex items-center gap-1.5 pt-px font-mono text-[11.5px] font-semibold text-slate-900"
                 title={teamFullName(leg.receivingTeamId, trade.season)}
