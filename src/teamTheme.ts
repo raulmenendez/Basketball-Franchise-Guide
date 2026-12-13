@@ -77,11 +77,16 @@ export function teamPalette(primary: string, secondary: string): TeamPalette {
   // Accent: the other colour, lifted if it melts into the header, and kept
   // visible against the light page (silver, white).
   let accent = lighter;
+  // Deepen the header first (keeps the accent's true colour, e.g. red stays red, not pink).
+  if (contrast(accent, navy) < 2.8) {
+    const base = navy;
+    navy = shiftUntil(base, BLACK, (x) => contrast(accent, x) >= 2.8 || contrast(x, base) >= 1.8);
+  }
   if (contrast(accent, navy) < 2.8) accent = shiftUntil(accent, WHITE, (x) => contrast(x, navy) >= 2.8);
-  if (contrast(accent, PAGE) < 1.6) {
+  if (contrast(accent, PAGE) < 1.3) {
     // Too pale to show up on the page: use the darker colour lifted instead.
     const lifted = shiftUntil(darker, WHITE, (x) => contrast(x, navy) >= 2.8);
-    accent = contrast(lifted, PAGE) >= 1.6 ? lifted : shiftUntil(accent, BLACK, (x) => contrast(x, PAGE) >= 1.6);
+    accent = contrast(lifted, PAGE) >= 1.3 ? lifted : shiftUntil(accent, BLACK, (x) => contrast(x, PAGE) >= 1.3);
   }
 
   const inkLight = shiftUntil(accent, BLACK, (x) => contrast(x, PAGE) >= 4.5);
