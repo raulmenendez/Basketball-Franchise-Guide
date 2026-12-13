@@ -1,5 +1,5 @@
 import { Check, ChevronDown, LayoutGrid, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from '../data/era';
 import { ERA_DATASETS, EraId, isSeasonReady } from '../data/eras';
@@ -306,15 +306,17 @@ export function SeasonNav({
 }
 
 /**
- * Desktop strip under the header with the season nav. On phones and tablets the nav lives in the
+ * Desktop strip under the header with the season nav and the % vs the real NBA; it stays fixed. On phones and tablets the nav lives in the
  * header. Season progress bar hidden for now (Raúl, 13-dic); it still shows in the pill's sheet.
  */
-export function SeasonStrip({ state, onSelectSeason }: SeasonNavProps) {
+export function SeasonStrip({ state, onSelectSeason, children }: SeasonNavProps & { children?: ReactNode }) {
   const { t } = usePrefs();
   return (
-    <section aria-label={t('Simulation Season')} className="hidden lg:block bg-white border-b border-slate-200">
-      <div className="max-w-[1440px] mx-auto flex items-center px-6 py-1.5">
-        <SeasonNav state={state} onSelectSeason={onSelectSeason} tone="light" className="-ml-2" />
+    <section aria-label={t('Simulation Season')} className="hidden lg:block sticky top-16 z-20 bg-white border-b border-slate-200">
+      <div className="max-w-[1440px] mx-auto h-[52px] flex items-center gap-6 px-6">
+        <SeasonNav state={state} onSelectSeason={onSelectSeason} tone="light" className="-ml-2 shrink-0" />
+        {/* Fixed on every section: how close your league is to the real NBA */}
+        {children}
       </div>
     </section>
   );

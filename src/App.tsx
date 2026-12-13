@@ -8,7 +8,7 @@ import {
   CustomTradeSeed,
 } from './components/CustomTradeModal';
 import { LeagueRostersView } from './components/LeagueRostersView';
-import { RealityMeter } from './components/RealRosterPanels';
+import { RealityStripMeter } from './components/RealRosterPanels';
 import { realSeasonFor } from './utils/realRosters';
 import { FreeAgentPool } from './components/FreeAgentPool';
 import { NextUpStrip } from './components/NextUp';
@@ -602,10 +602,18 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         onImportJson={handleImportJson}
         onResetLedger={() => setResetConfirmOpen(true)}
       />
-      <SeasonStrip
-        state={state}
-        onSelectSeason={handleSelectSeason}
-      />
+      <SeasonStrip state={state} onSelectSeason={handleSelectSeason}>
+        {leagueReality && (
+          <RealityStripMeter
+            {...leagueReality}
+            seasonText={seasonShort(realSeasonFor(state.activeSeason))}
+            onOpenGaps={() => {
+              setActiveTab('rosters');
+              setGapsRequest((n) => n + 1);
+            }}
+          />
+        )}
+      </SeasonStrip>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
         <Sidebar
@@ -746,21 +754,8 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         {isWide && (
           <aside
             aria-label={t('Season agenda')}
-            className="w-[360px] xl:w-[420px] shrink-0 sticky top-16 self-start h-[calc(100dvh-4rem)] flex flex-col border-l border-slate-200 bg-slate-50/60"
+            className="w-[360px] xl:w-[420px] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
           >
-            {/* Fixed on top: how close your league is to the real NBA */}
-            {leagueReality && (
-              <div className="shrink-0 px-5 pt-4 pb-3 border-b border-slate-200">
-                <RealityMeter
-                  {...leagueReality}
-                  seasonText={seasonShort(realSeasonFor(state.activeSeason))}
-                  onOpenGaps={() => {
-                    setActiveTab('rosters');
-                    setGapsRequest((n) => n + 1);
-                  }}
-                />
-              </div>
-            )}
             <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-8">
               <AgendaPage
                 mode={agendaMode}
