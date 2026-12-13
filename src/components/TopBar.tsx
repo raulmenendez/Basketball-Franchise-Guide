@@ -2,7 +2,6 @@ import { AArrowUp, CalendarDays, Menu, Moon, Settings, Sun, X } from 'lucide-rea
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
-import { SeasonPill } from './SeasonSwitcher';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { badgeLabel, NavBadges } from '../utils/pendingBadges';
 
@@ -233,7 +232,7 @@ export function TopBar({
               e.preventDefault();
               onSelectTab('history');
             }}
-            className="hidden sm:flex items-center min-w-0"
+            className="flex items-center min-w-0 ml-1 sm:ml-0"
           >
             {/* Emblem hidden inside an era for now (Raúl, 12-dic); the start screen keeps it. */}
             <span className="block min-w-0 leading-none">
@@ -245,9 +244,6 @@ export function TopBar({
               </span>
             </span>
           </a>
-          <div className="lg:hidden min-w-0 ml-1 sm:ml-3">
-            <SeasonPill state={state} onSelectSeason={onSelectSeason} />
-          </div>
         </div>
 
         {/* Primary navigation (desktop) */}

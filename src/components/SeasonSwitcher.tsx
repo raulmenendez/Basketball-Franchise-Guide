@@ -270,22 +270,18 @@ export function SeasonStrip({
   state,
   onSelectSeason,
 }: SeasonNavProps) {
-  const { t, seasonLabel, showAllMoves } = usePrefs();
+  const { t, seasonLabel } = usePrefs();
   const idx = SEASONS.findIndex((s) => s.id === state.activeSeason);
   const prev = idx > 0 ? SEASONS[idx - 1] : null;
   const next = idx < SEASONS.length - 1 ? SEASONS[idx + 1] : null;
-  const ready = isSeasonReady(ERA, state.activeSeason);
-  const p = seasonProgress(state, state.activeSeason, showAllMoves);
 
   const arrow =
     'inline-flex items-center justify-center w-10 h-10 rounded-full bg-slate-100 text-slate-900 hover:bg-slate-200 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors shrink-0';
 
+  // Season progress bar hidden for now (Raúl, 13-dic): era · season pill centred between the arrows.
   return (
     <section aria-label={t('Simulation Season')} className="bg-white border-b border-slate-200">
-      <div className="max-w-[1440px] mx-auto flex items-center gap-2 sm:gap-3 px-2 sm:px-6 py-1.5">
-        <div className="hidden lg:block shrink-0 mr-2">
-          <SeasonPill state={state} onSelectSeason={onSelectSeason} tone="light" />
-        </div>
+      <div className="max-w-[1440px] mx-auto flex items-center justify-center gap-3 sm:gap-4 px-2 sm:px-6 py-1.5">
         <button
           type="button"
           className={arrow}
@@ -295,41 +291,7 @@ export function SeasonStrip({
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
-
-        <div className="flex-1 min-w-0">
-          <div className="flex items-baseline justify-between gap-2 mb-1">
-            <span className="min-w-0 truncate">
-              <span className="font-condensed text-[15px] font-bold text-slate-900">
-                <span className="sm:hidden">{t('Season')} {idx + 1}/{SEASONS.length}</span>
-                <span className="hidden sm:inline">{t('Season {n} of {total}', { n: idx + 1, total: SEASONS.length })}</span>
-              </span>
-              {ready && (
-                <span className="font-mono text-[11px] text-slate-500 tabular-nums">
-                  <span className="sm:hidden"> · {p.done}/{p.total}</span>
-                  <span className="hidden sm:inline">
-                    {' · '}
-                    {t('{a}/{b} trades', { a: p.tradesDecided, b: p.trades.length })}
-                    {p.signings.length > 0 && <> · {t('{a}/{b} signings', { a: p.signingsDecided, b: p.signings.length })}</>}
-                    {' · '}
-                    {t('{a}/{b} retirements', { a: p.retsDecided, b: p.rets.length })}
-                  </span>
-                </span>
-              )}
-            </span>
-            {ready && <span className="font-mono text-[11px] text-slate-900 tabular-nums shrink-0">{p.pct}%</span>}
-          </div>
-          {ready ? (
-            <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden">
-              <div className="h-full rounded-full bg-brand-orange transition-all" style={{ width: `${Math.max(p.pct, 2)}%` }} />
-            </div>
-          ) : (
-            <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-              <Clock className="w-3.5 h-3.5" />
-              {t('Season data in preparation')}
-            </div>
-          )}
-        </div>
-
+        <SeasonPill state={state} onSelectSeason={onSelectSeason} tone="light" className="min-w-0" />
         <button
           type="button"
           className={arrow}
