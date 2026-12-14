@@ -862,4 +862,6 @@ export const ES: Record<string, string> = {
   "Put {name} on their best scorer.": "Pon a {name} a defender a su mejor anotador.",
   "{a}-{b} in categories": "{a}-{b} en categorías",
   "Your result": "Tu resultado",
+  "Take the Agenda to this day": "Llevar la Agenda a este día",
+  "I'm here": "Voy por aquí",
 };

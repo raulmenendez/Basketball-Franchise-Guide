@@ -752,7 +752,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
               onOpenGameDay={() => setActiveTab('gameDay')}
             />
           )}
-          {activeTab === 'gameDay' && <GameDayPage state={state} onBack={() => openAgenda('date')} />}
+          {activeTab === 'gameDay' && <GameDayPage state={state} onBack={() => openAgenda('date')} onSetDay={handleSetAgendaDay} />}
           {activeTab === 'timeline' && (
             <TimelineView
               state={state}
