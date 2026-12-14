@@ -1033,31 +1033,6 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
         }
       />
       {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} />}
-      <ul>
-        {m.mine.map((p, i) => {
-          const q = m.theirs[i];
-          if (!q) return null;
-          return (
-            <li key={p.player.id} className="grid grid-cols-[1fr_24px_1fr] items-start gap-1.5 px-3 py-2 border-t border-slate-100">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <Ovr p={p} />
-                  <b className="text-[13.5px] text-slate-900 truncate">{lastName(p)}</b>
-                </div>
-                <Chips p={p} max={2} />
-              </div>
-              <div className="text-center text-[10px] font-bold text-slate-400 pt-1">{p.player.pos}</div>
-              <div className="min-w-0 text-right">
-                <div className="flex items-center gap-1.5 justify-end">
-                  <b className="text-[13.5px] text-slate-900 truncate">{lastName(q)}</b>
-                  <Ovr p={q} />
-                </div>
-                <Chips p={q} max={2} align="end" />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
       {m.keys[0] && (
         <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
           <KeyLine k={m.keys[0]} />
