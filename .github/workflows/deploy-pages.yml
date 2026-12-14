@@ -1,4 +1,4 @@
-name: Deploy NBA 2K Eras Franchise Guide to GitHub Pages
+name: Deploy Hoops Era to GitHub Pages
 
 on:
   push:
