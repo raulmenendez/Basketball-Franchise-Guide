@@ -1,0 +1,3839 @@
+{
+ "source": "Wikipedia (CC BY-SA 4.0) team roster templates and 2026–27 transactions; starters by games started from Basketball-Reference",
+ "openingNight": "2026-10-20",
+ "teams": {
+  "ATL": [
+   [
+    "CJ McCollum",
+    "PG",
+    "3",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Nickeil Alexander-Walker",
+    "SG",
+    "7",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Dyson Daniels",
+    "SF",
+    "5",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Jalen Johnson",
+    "PF",
+    "1",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Onyeka Okongwu",
+    "C",
+    "17",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Kingston Flemings",
+    "PG",
+    "4",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "RayJ Dennis",
+    "PG",
+    "10",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Aaron Wiggins",
+    "SG",
+    "2",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Corey Kispert",
+    "SF",
+    "24",
+    0,
+    ""
+   ],
+   [
+    "Luguentz Dort",
+    "PF",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Zuby Ejiofor",
+    "PF",
+    "20",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Asa Newell",
+    "PF",
+    "14",
+    0,
+    ""
+   ],
+   [
+    "Dorian Finney-Smith",
+    "PF",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Mouhamed Gueye",
+    "PF",
+    "18",
+    0,
+    ""
+   ],
+   [
+    "Jalen Wilson",
+    "PF",
+    "22",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Jock Landale",
+    "C",
+    "31",
+    0,
+    ""
+   ],
+   [
+    "Henri Veesaar",
+    "C",
+    "13",
+    0,
+    ""
+   ]
+  ],
+  "BOS": [
+   [
+    "Derrick White",
+    "PG",
+    "9",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Jayson Tatum",
+    "SF",
+    "0",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Paul George",
+    "PF",
+    "13",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Jordan Walsh",
+    "PF",
+    "27",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Neemias Queta",
+    "C",
+    "88",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Payton Pritchard",
+    "PG",
+    "11",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Mike Conley",
+    "PG",
+    "45",
+    0,
+    ""
+   ],
+   [
+    "Devin Carter",
+    "PG",
+    "99",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Hugo González",
+    "SG",
+    "28",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Baylor Scheierman",
+    "SF",
+    "55",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ron Harper Jr.",
+    "SF",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Dillon Mitchell",
+    "SF",
+    "20",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Sam Hauser",
+    "PF",
+    "30",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Chris Cenac Jr.",
+    "PF",
+    "12",
+    0,
+    ""
+   ],
+   [
+    "Amari Williams",
+    "PF",
+    "77",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Luka Garza",
+    "C",
+    "52",
+    0,
+    ""
+   ],
+   [
+    "Mitchell Robinson",
+    "C",
+    "4",
+    0,
+    ""
+   ]
+  ],
+  "BKN": [
+   [
+    "Nolan Traoré",
+    "PG",
+    "10",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Michael Porter Jr.",
+    "SF",
+    "5",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Julius Randle",
+    "PF",
+    "30",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Day'Ron Sharpe",
+    "C",
+    "20",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Danny Wolf",
+    "C",
+    "2",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Mikel Brown Jr.",
+    "PG",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Egor Dëmin",
+    "PG",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Keon Ellis",
+    "SG",
+    "1",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Terance Mann",
+    "SG",
+    "3",
+    0,
+    ""
+   ],
+   [
+    "Drake Powell",
+    "SG",
+    "4",
+    0,
+    ""
+   ],
+   [
+    "Ben Saraf",
+    "SG",
+    "77",
+    0,
+    ""
+   ],
+   [
+    "Chaney Johnson",
+    "SF",
+    "31",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Grant Nelson",
+    "SF",
+    "16",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Josh Minott",
+    "SF",
+    "00",
+    0,
+    ""
+   ],
+   [
+    "Noah Clowney",
+    "PF",
+    "21",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Joshua Jefferson",
+    "PF",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Tyler Bilodeau",
+    "PF",
+    "34",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Moritz Wagner",
+    "C",
+    "13",
+    0,
+    ""
+   ]
+  ],
+  "CHA": [
+   [
+    "Coby White",
+    "PG",
+    "3",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Sion James",
+    "SG",
+    "4",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Brandon Miller",
+    "SF",
+    "24",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Naz Reid",
+    "C",
+    "0",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Moussa Diabaté",
+    "C",
+    "14",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Christian Anderson Jr.",
+    "PG",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Dennis Schröder",
+    "PG",
+    "17",
+    0,
+    ""
+   ],
+   [
+    "Grayson Allen",
+    "SG",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Michael Ajayi",
+    "SG",
+    "10",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Kylan Boswell",
+    "SG",
+    "18",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Royce O'Neale",
+    "SF",
+    "00",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Liam McNeeley",
+    "SF",
+    "33",
+    0,
+    ""
+   ],
+   [
+    "Kon Knueppel",
+    "SF",
+    "7",
+    0,
+    ""
+   ],
+   [
+    "Tidjane Salaün",
+    "PF",
+    "31",
+    0,
+    ""
+   ],
+   [
+    "Grant Williams",
+    "PF",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Hannes Steinbach",
+    "PF",
+    "22",
+    0,
+    ""
+   ],
+   [
+    "Ryan Kalkbrenner",
+    "C",
+    "11",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "PJ Hall",
+    "C",
+    "16",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "CHI": [
+   [
+    "Josh Giddey",
+    "PG",
+    "3",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Isaac Okoro",
+    "SG",
+    "35",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Norman Powell",
+    "SG",
+    "24",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Matas Buzelis",
+    "SF",
+    "14",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Jalen Smith",
+    "C",
+    "25",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Tre Jones",
+    "PG",
+    "30",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jaylin Sellers",
+    "PG",
+    "22",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Buddy Hield",
+    "SG",
+    "7",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jordan Hawkins",
+    "SG",
+    "15",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Dailyn Swain",
+    "SG",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Leonard Miller",
+    "SF",
+    "11",
+    0,
+    ""
+   ],
+   [
+    "Caleb Wilson",
+    "PF",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Patrick Williams",
+    "PF",
+    "44",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Noa Essengue",
+    "PF",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Tobe Awaka",
+    "PF",
+    "19",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Nic Claxton",
+    "C",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Zach Collins",
+    "C",
+    "12",
+    0,
+    ""
+   ]
+  ],
+  "CLE": [
+   [
+    "James Harden",
+    "PG",
+    "1",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Donovan Mitchell",
+    "SG",
+    "45",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Peyton Watson",
+    "SF",
+    "8",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Evan Mobley",
+    "PF",
+    "4",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Jarrett Allen",
+    "C",
+    "31",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Tyrese Proctor",
+    "PG",
+    "24",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Craig Porter Jr.",
+    "PG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Meleek Thomas",
+    "SG",
+    "15",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Sam Merrill",
+    "SG",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jaylon Tyson",
+    "SF",
+    "20",
+    0,
+    ""
+   ],
+   [
+    "Mario Hezonja",
+    "PF",
+    "33",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Nae'Qwan Tomlin",
+    "PF",
+    "35",
+    0,
+    ""
+   ],
+   [
+    "Thomas Bryant",
+    "C",
+    "3",
+    0,
+    ""
+   ],
+   [
+    "Khalifa Diop",
+    "C",
+    "18",
+    0,
+    ""
+   ],
+   [
+    "Ernest Udeh Jr.",
+    "C",
+    "88",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "DAL": [
+   [
+    "Kyrie Irving",
+    "PG",
+    "11",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Caleb Martin",
+    "SG",
+    "16",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Cooper Flagg",
+    "SF",
+    "32",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "P.J. Washington",
+    "PF",
+    "25",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Daniel Gafford",
+    "C",
+    "21",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Marcus Sasser",
+    "PG",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Sergio de Larrea",
+    "PG",
+    "55",
+    0,
+    ""
+   ],
+   [
+    "Max Christie",
+    "SG",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Zaccharie Risacher",
+    "SF",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Naji Marshall",
+    "SF",
+    "3",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jett Howard",
+    "SF",
+    "9",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Santi Aldama",
+    "PF",
+    "34",
+    0,
+    ""
+   ],
+   [
+    "Tobi Lawal",
+    "PF",
+    "33",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Tarik Biberović",
+    "PF",
+    "13",
+    0,
+    ""
+   ],
+   [
+    "Morez Johnson Jr.",
+    "C",
+    "14",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Moussa Cisse",
+    "C",
+    "30",
+    0,
+    ""
+   ],
+   [
+    "Dereck Lively II",
+    "C",
+    "2",
+    0,
+    ""
+   ]
+  ],
+  "DEN": [
+   [
+    "Jamal Murray",
+    "PG",
+    "27",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Christian Braun",
+    "SG",
+    "0",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Aaron Gordon",
+    "PF",
+    "32",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Cameron Johnson",
+    "PF",
+    "23",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Nikola Jokić",
+    "C",
+    "15",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Tyus Jones",
+    "PG",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Ryan Nembhard",
+    "PG",
+    "9",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Julian Strawther",
+    "SG",
+    "1",
+    0,
+    ""
+   ],
+   [
+    "DeMar DeRozan",
+    "SF",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Spencer Jones",
+    "SF",
+    "21",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Bryce Hopkins",
+    "SF",
+    "13",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Alpha Diallo",
+    "SF",
+    "11",
+    0,
+    ""
+   ],
+   [
+    "Cam Whitmore",
+    "SF",
+    "00",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Trevon Brazile",
+    "PF",
+    "7",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Marvin Bagley III",
+    "PF",
+    "3",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "DaRon Holmes",
+    "PF",
+    "14",
+    0,
+    ""
+   ],
+   [
+    "Zeke Nnaji",
+    "PF",
+    "22",
+    0,
+    ""
+   ]
+  ],
+  "DET": [
+   [
+    "Daniss Jenkins",
+    "PG",
+    "24",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Cade Cunningham",
+    "PG",
+    "2",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Ausar Thompson",
+    "SF",
+    "9",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Duncan Robinson",
+    "SF",
+    "55",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "John Collins",
+    "PF",
+    "20",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Ebuka Okorie",
+    "PG",
+    "23",
+    0,
+    ""
+   ],
+   [
+    "Kevin Huerter",
+    "SG",
+    "27",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Javonte Green",
+    "SG",
+    "31",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Isaiah Joe",
+    "SG",
+    "17",
+    0,
+    ""
+   ],
+   [
+    "Chaz Lanier",
+    "SG",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Elijah Harkless",
+    "SG",
+    "94",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Ron Holland",
+    "SF",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Taurean Prince",
+    "SF",
+    "12",
+    0,
+    ""
+   ],
+   [
+    "Tolu Smith",
+    "PF",
+    "35",
+    0,
+    ""
+   ],
+   [
+    "Isaac Jones",
+    "PF",
+    "13",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Paul Reed",
+    "C",
+    "7",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jalen Duren",
+    "C",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "Ugonna Onyenso",
+    "C",
+    "34",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "GSW": [
+   [
+    "Stephen Curry",
+    "PG",
+    "30",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Brandin Podziemski",
+    "SG",
+    "2",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "De'Anthony Melton",
+    "SG",
+    "8",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Yaxel Lendeborg",
+    "SF",
+    "1",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Draymond Green",
+    "PF",
+    "23",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Brandon Williams",
+    "PG",
+    "12",
+    0,
+    ""
+   ],
+   [
+    "LJ Cryer",
+    "PG",
+    "18",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Will Richard",
+    "SG",
+    "3",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Gary Payton II",
+    "SG",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "Moses Moody",
+    "SG",
+    "4",
+    0,
+    ""
+   ],
+   [
+    "Malevy Leons",
+    "SF",
+    "33",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Georges Niang",
+    "PF",
+    "32",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Gui Santos",
+    "PF",
+    "15",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jimmy Butler",
+    "PF",
+    "10",
+    0,
+    ""
+   ],
+   [
+    "Kristaps Porziņģis",
+    "PF",
+    "7",
+    0,
+    ""
+   ],
+   [
+    "Charles Bassey",
+    "C",
+    "28",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Al Horford",
+    "C",
+    "20",
+    0,
+    ""
+   ],
+   [
+    "Graham Ike",
+    "C",
+    "45",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "HOU": [
+   [
+    "Fred VanVleet",
+    "PG",
+    "5",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Kevin Durant",
+    "SF",
+    "7",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Amen Thompson",
+    "SF",
+    "1",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Jabari Smith Jr.",
+    "PF",
+    "10",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Alperen Şengün",
+    "C",
+    "28",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Reed Sheppard",
+    "PG",
+    "15",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Marcus Smart",
+    "PG",
+    "36",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Bruce Thornton",
+    "PG",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Bogdan Bogdanović",
+    "SG",
+    "31",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Quadir Copeland",
+    "SG",
+    "25",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Isaiah Crawford",
+    "SF",
+    "27",
+    0,
+    ""
+   ],
+   [
+    "Jae'Sean Tate",
+    "SF",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Tari Eason",
+    "PF",
+    "17",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Julian Phillips",
+    "PF",
+    "3",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Clint Capela",
+    "C",
+    "30",
+    0,
+    ""
+   ],
+   [
+    "Oscar Tshiebwe",
+    "C",
+    "9",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Steven Adams",
+    "C",
+    "12",
+    0,
+    ""
+   ]
+  ],
+  "IND": [
+   [
+    "Andrew Nembhard",
+    "SG",
+    "2",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Aaron Nesmith",
+    "SF",
+    "23",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Kelly Oubre Jr.",
+    "SF",
+    "10",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Pascal Siakam",
+    "PF",
+    "43",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Ivica Zubac",
+    "C",
+    "40",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Quenton Jackson",
+    "PG",
+    "29",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Braden Smith",
+    "PG",
+    "3",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Tyrese Haliburton",
+    "PG",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "T.J. McConnell",
+    "PG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Ben Sheppard",
+    "SG",
+    "26",
+    0,
+    ""
+   ],
+   [
+    "Johnny Furphy",
+    "SG",
+    "12",
+    0,
+    ""
+   ],
+   [
+    "Jalen Slawson",
+    "SF",
+    "18",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Obi Toppin",
+    "PF",
+    "1",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jarace Walker",
+    "PF",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Larry Nance Jr.",
+    "PF",
+    "22",
+    0,
+    ""
+   ],
+   [
+    "Kobe Brown",
+    "PF",
+    "24",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Jay Huff",
+    "C",
+    "32",
+    0,
+    ""
+   ]
+  ],
+  "LAC": [
+   [
+    "Darius Garland",
+    "PG",
+    "10",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Kris Dunn",
+    "SG",
+    "8",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Derrick Jones Jr.",
+    "SF",
+    "5",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Rui Hachimura",
+    "PF",
+    "28",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Brook Lopez",
+    "C",
+    "11",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Keaton Wagler",
+    "SG",
+    "1",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Kobe Sanders",
+    "SG",
+    "4",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Gradey Dick",
+    "SG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Cam Christie",
+    "SG",
+    "24",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Jalen Pickett",
+    "SG",
+    "21",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Bradley Beal",
+    "SG",
+    "3",
+    0,
+    ""
+   ],
+   [
+    "Jordan Miller",
+    "SG",
+    "22",
+    0,
+    ""
+   ],
+   [
+    "Max Strus",
+    "SF",
+    "31",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Brandon Ingram",
+    "SF",
+    "7",
+    0,
+    ""
+   ],
+   [
+    "Baba Miller",
+    "SF",
+    "18",
+    0,
+    ""
+   ],
+   [
+    "Nick Martinelli",
+    "SF",
+    "12",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Isaiah Jackson",
+    "C",
+    "23",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Yanic Konan Niederhäuser",
+    "C",
+    "14",
+    0,
+    ""
+   ]
+  ],
+  "LAL": [
+   [
+    "Luka Dončić",
+    "PG",
+    "77",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Austin Reaves",
+    "SG",
+    "15",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Matisse Thybulle",
+    "SF",
+    "4",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Jake LaRavia",
+    "PF",
+    "12",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Walker Kessler",
+    "C",
+    "14",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Quentin Grimes",
+    "SG",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Collin Sexton",
+    "SG",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Cameron Carr",
+    "SG",
+    "43",
+    0,
+    ""
+   ],
+   [
+    "Jaden Hardy",
+    "SG",
+    "7",
+    0,
+    ""
+   ],
+   [
+    "Bronny James",
+    "SG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Chris Mañon",
+    "SG",
+    "30",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Ziaire Williams",
+    "SF",
+    "11",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Adou Thiero",
+    "SF",
+    "1",
+    0,
+    ""
+   ],
+   [
+    "Jarred Vanderbilt",
+    "PF",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Arthur Kaluma",
+    "PF",
+    "47",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Sandro Mamukelashvili",
+    "C",
+    "54",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Kevon Looney",
+    "C",
+    "55",
+    0,
+    ""
+   ]
+  ],
+  "MEM": [
+   [
+    "Ty Jerome",
+    "PG",
+    "2",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Cedric Coward",
+    "SG",
+    "23",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Jaylen Wells",
+    "SG",
+    "0",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Cameron Boozer",
+    "PF",
+    "27",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Zach Edey",
+    "C",
+    "14",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Javon Small",
+    "PG",
+    "10",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Scotty Pippen Jr.",
+    "PG",
+    "1",
+    0,
+    ""
+   ],
+   [
+    "Cam Spencer",
+    "SG",
+    "24",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jahmai Mashack",
+    "SG",
+    "21",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Kris Murray",
+    "SF",
+    "17",
+    0,
+    ""
+   ],
+   [
+    "Karim López",
+    "SF",
+    "35",
+    0,
+    ""
+   ],
+   [
+    "Jerami Grant",
+    "PF",
+    "3",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Taylor Hendricks",
+    "PF",
+    "22",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Olivier-Maxence Prosper",
+    "PF",
+    "18",
+    0,
+    ""
+   ],
+   [
+    "GG Jackson II",
+    "PF",
+    "45",
+    0,
+    ""
+   ],
+   [
+    "Isaiah Stewart",
+    "C",
+    "28",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Quinten Post",
+    "C",
+    "41",
+    0,
+    ""
+   ]
+  ],
+  "MIA": [
+   [
+    "Davion Mitchell",
+    "PG",
+    "2",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Andrew Wiggins",
+    "SF",
+    "22",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Klay Thompson",
+    "SF",
+    "11",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Giannis Antetokounmpo",
+    "PF",
+    "7",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Bam Adebayo",
+    "C",
+    "13",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Tre Donaldson",
+    "PG",
+    "24",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Pelle Larsson",
+    "SG",
+    "9",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ryan Conwell",
+    "SG",
+    "4",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Tim Hardaway Jr.",
+    "SG",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Dru Smith",
+    "SG",
+    "12",
+    0,
+    ""
+   ],
+   [
+    "Myron Gardner",
+    "SF",
+    "15",
+    0,
+    ""
+   ],
+   [
+    "Simone Fontecchio",
+    "SF",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "Keshad Johnson",
+    "SF",
+    "16",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Bobby Portis",
+    "PF",
+    "95",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Nikola Jović",
+    "PF",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Nick Richards",
+    "C",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Vladislav Goldin",
+    "C",
+    "50",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "MIL": [
+   [
+    "Ryan Rollins",
+    "PG",
+    "13",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Tyler Herro",
+    "SG",
+    "11",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Jaime Jaquez Jr.",
+    "SF",
+    "24",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Kyle Kuzma",
+    "PF",
+    "18",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Myles Turner",
+    "C",
+    "3",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Brayden Burries",
+    "SG",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Kasparas Jakučionis",
+    "SG",
+    "25",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "A.J. Green",
+    "SG",
+    "20",
+    0,
+    ""
+   ],
+   [
+    "Gary Trent Jr.",
+    "SG",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Caris LeVert",
+    "SG",
+    "12",
+    0,
+    ""
+   ],
+   [
+    "Kam Jones",
+    "SG",
+    "19",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Cormac Ryan",
+    "SG",
+    "30",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Nate Ament",
+    "SF",
+    "15",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Pete Nance",
+    "PF",
+    "35",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Bogoljub Markovic",
+    "PF",
+    "23",
+    0,
+    ""
+   ],
+   [
+    "Kel'el Ware",
+    "C",
+    "9",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ousmane Dieng",
+    "C",
+    "21",
+    0,
+    ""
+   ],
+   [
+    "Jericho Sims",
+    "C",
+    "00",
+    0,
+    ""
+   ]
+  ],
+  "MIN": [
+   [
+    "LaMelo Ball",
+    "PG",
+    "1",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Ayo Dosunmu",
+    "SG",
+    "13",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Jonathan Kuminga",
+    "SF",
+    "24",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Jaden McDaniels",
+    "PF",
+    "3",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Rudy Gobert",
+    "C",
+    "27",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Bones Hyland",
+    "PG",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Terrence Shannon Jr.",
+    "SG",
+    "4",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jaylen Clark",
+    "SG",
+    "7",
+    0,
+    ""
+   ],
+   [
+    "Anthony Edwards",
+    "SG",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Cody Williams",
+    "SG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Zyon Pullin",
+    "SG",
+    "15",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Isaiah Evans",
+    "SG",
+    "33",
+    0,
+    ""
+   ],
+   [
+    "Donte DiVincenzo",
+    "SG",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "Trey Lyles",
+    "PF",
+    "41",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Joan Beringer",
+    "C",
+    "19",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Rocco Zikarsky",
+    "C",
+    "44",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "NOP": [
+   [
+    "Jeremiah Fears",
+    "PG",
+    "0",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Herbert Jones",
+    "SF",
+    "2",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Trey Murphy III",
+    "SF",
+    "7",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Zion Williamson",
+    "PF",
+    "1",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Yves Missi",
+    "C",
+    "21",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Dejounte Murray",
+    "PG",
+    "4",
+    0,
+    ""
+   ],
+   [
+    "Jordan Poole",
+    "SG",
+    "12",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Bryce McGowens",
+    "SG",
+    "11",
+    0,
+    ""
+   ],
+   [
+    "Jaron Pierre Jr.",
+    "SG",
+    "10",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "AJ Johnson",
+    "SG",
+    "14",
+    0,
+    ""
+   ],
+   [
+    "Saddiq Bey",
+    "SF",
+    "41",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Bennedict Mathurin",
+    "SF",
+    "24",
+    0,
+    ""
+   ],
+   [
+    "Karlo Matković",
+    "PF",
+    "17",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Trendon Watford",
+    "PF",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Malik Dia",
+    "PF",
+    "8",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Derik Queen",
+    "C",
+    "22",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "DeAndre Jordan",
+    "C",
+    "6",
+    0,
+    ""
+   ],
+   [
+    "Julian Reese",
+    "C",
+    "13",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "NYK": [
+   [
+    "Jalen Brunson",
+    "PG",
+    "11",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Mikal Bridges",
+    "SF",
+    "25",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Josh Hart",
+    "SF",
+    "3",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "OG Anunoby",
+    "PF",
+    "8",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Karl-Anthony Towns",
+    "C",
+    "32",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Tyler Kolek",
+    "PG",
+    "13",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jose Alvarado",
+    "PG",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Landry Shamet",
+    "SG",
+    "44",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Miles McBride",
+    "SG",
+    "2",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jordan Clarkson",
+    "SG",
+    "00",
+    0,
+    ""
+   ],
+   [
+    "Pacome Dadiet",
+    "SG",
+    "4",
+    0,
+    ""
+   ],
+   [
+    "Jaden Akins",
+    "SG",
+    "14",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Mohamed Diawara",
+    "SF",
+    "51",
+    0,
+    ""
+   ],
+   [
+    "Tyler Nickel",
+    "SF",
+    "55",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Andre Drummond",
+    "C",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "James Wiseman",
+    "C",
+    "35",
+    0,
+    ""
+   ]
+  ],
+  "OKC": [
+   [
+    "Shai Gilgeous-Alexander",
+    "PG",
+    "2",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Jared McCain",
+    "SG",
+    "3",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Ajay Mitchell",
+    "SG",
+    "25",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Kenrich Williams",
+    "PF",
+    "34",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Isaiah Hartenstein",
+    "C",
+    "55",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Bennett Stirtz",
+    "PG",
+    "14",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Nikola Topić",
+    "PG",
+    "44",
+    0,
+    ""
+   ],
+   [
+    "Alex Caruso",
+    "SG",
+    "9",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Josh Dix",
+    "SG",
+    "21",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Brooks Barnhizer",
+    "SG",
+    "23",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Cason Wallace",
+    "SG",
+    "22",
+    0,
+    ""
+   ],
+   [
+    "Jalen Williams",
+    "SF",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Chet Holmgren",
+    "PF",
+    "7",
+    0,
+    ""
+   ],
+   [
+    "Aday Mara",
+    "C",
+    "15",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jaylin Williams",
+    "C",
+    "6",
+    0,
+    ""
+   ],
+   [
+    "Thomas Sorber",
+    "C",
+    "12",
+    0,
+    ""
+   ]
+  ],
+  "ORL": [
+   [
+    "Anthony Black",
+    "PG",
+    "0",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Jalen Suggs",
+    "PG",
+    "4",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Desmond Bane",
+    "SG",
+    "3",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Franz Wagner",
+    "SF",
+    "22",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Wendell Carter Jr.",
+    "C",
+    "34",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Jevon Carter",
+    "PG",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Alex Morales",
+    "PG",
+    "30",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Jase Richardson",
+    "SG",
+    "11",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Tristan Da Silva",
+    "SF",
+    "23",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jamal Cain",
+    "SF",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Noah Penda",
+    "SF",
+    "93",
+    0,
+    ""
+   ],
+   [
+    "Paolo Banchero",
+    "PF",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Jonathan Isaac",
+    "PF",
+    "1",
+    0,
+    ""
+   ],
+   [
+    "Izaiyah Nelson",
+    "PF",
+    "25",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Goga Bitadze",
+    "C",
+    "35",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Nikola Vučević",
+    "C",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Colin Castleton",
+    "C",
+    "14",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "PHI": [
+   [
+    "Tyrese Maxey",
+    "PG",
+    "0",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "VJ Edgecombe",
+    "SG",
+    "77",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Jaylen Brown",
+    "SF",
+    "7",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "LeBron James",
+    "PF",
+    "23",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Joel Embiid",
+    "C",
+    "21",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Labaron Philon Jr.",
+    "PG",
+    "00",
+    0,
+    ""
+   ],
+   [
+    "Anfernee Simons",
+    "SG",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Caleb Love",
+    "SG",
+    "8",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Kentavious Caldwell-Pope",
+    "SF",
+    "1",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Justin Edwards",
+    "SF",
+    "11",
+    0,
+    ""
+   ],
+   [
+    "Rayan Rupert",
+    "SF",
+    "12",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Dean Wade",
+    "PF",
+    "45",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jabari Walker",
+    "PF",
+    "33",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Adem Bona",
+    "C",
+    "30",
+    0,
+    ""
+   ],
+   [
+    "Dominick Barlow",
+    "C",
+    "25",
+    0,
+    ""
+   ],
+   [
+    "Tacko Fall",
+    "C",
+    "99",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Ariel Hukporti",
+    "C",
+    "55",
+    0,
+    ""
+   ]
+  ],
+  "PHX": [
+   [
+    "Devin Booker",
+    "SG",
+    "15",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Jalen Green",
+    "SG",
+    "4",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Dillon Brooks",
+    "SF",
+    "3",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Miles Bridges",
+    "PF",
+    "22",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Oso Ighodaro",
+    "C",
+    "11",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Collin Gillespie",
+    "PG",
+    "12",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jordan Goodwin",
+    "PG",
+    "23",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jamaree Bouyea",
+    "PG",
+    "17",
+    0,
+    ""
+   ],
+   [
+    "Pat Spencer",
+    "PG",
+    "61",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Luke Kennard",
+    "SG",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ryan Dunn",
+    "SF",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "Koa Peat",
+    "PF",
+    "18",
+    0,
+    ""
+   ],
+   [
+    "Rasheer Fleming",
+    "PF",
+    "20",
+    0,
+    ""
+   ],
+   [
+    "Drew Timme",
+    "PF",
+    "2",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Khaman Maluach",
+    "C",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Duop Reath",
+    "C",
+    "26",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Mark Williams",
+    "C",
+    "25",
+    0,
+    ""
+   ]
+  ],
+  "POR": [
+   [
+    "Damian Lillard",
+    "PG",
+    "0",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Deni Avdija",
+    "SF",
+    "8",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Sidy Cissoko",
+    "SF",
+    "91",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Toumani Camara",
+    "PF",
+    "33",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Donovan Clingan",
+    "C",
+    "23",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Jrue Holiday",
+    "PG",
+    "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Scoot Henderson",
+    "PG",
+    "00",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ja Morant",
+    "PG",
+    "1",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Vit Krejci",
+    "PG",
+    "27",
+    0,
+    ""
+   ],
+   [
+    "Chris Youngblood",
+    "SG",
+    "11",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "John Tonje",
+    "SG",
+    "2",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Shaedon Sharpe",
+    "SG",
+    "17",
+    0,
+    ""
+   ],
+   [
+    "Jayson Kent",
+    "SF",
+    "29",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Robert Williams",
+    "C",
+    "35",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Branden Carlson",
+    "C",
+    "10",
+    0,
+    ""
+   ],
+   [
+    "Yang Hansen",
+    "C",
+    "16",
+    0,
+    ""
+   ],
+   [
+    "Micah Potter",
+    "C",
+    "9",
+    0,
+    ""
+   ]
+  ],
+  "SAC": [
+   [
+    "Darius Acuff Jr.",
+    "PG",
+    "5",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Zach LaVine",
+    "SG",
+    "8",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "De'Andre Hunter",
+    "SF",
+    "15",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Keegan Murray",
+    "PF",
+    "13",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Domantas Sabonis",
+    "C",
+    "11",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Emanuel Sharp",
+    "SG",
+    "34",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Malik Monk",
+    "SG",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Daeqwon Plowden",
+    "SG",
+    "29",
+    0,
+    ""
+   ],
+   [
+    "Nique Clifford",
+    "SG",
+    "18",
+    0,
+    ""
+   ],
+   [
+    "Leaky Black",
+    "SF",
+    "19",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Alex Karaban",
+    "SF",
+    "33",
+    0,
+    ""
+   ],
+   [
+    "Ben Simmons",
+    "SF",
+    "25",
+    0,
+    ""
+   ],
+   [
+    "Jonathan Mogbo",
+    "PF",
+    "22",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Precious Achiuwa",
+    "C",
+    "9",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Dylan Cardwell",
+    "C",
+    "32",
+    0,
+    ""
+   ],
+   [
+    "Maxime Raynaud",
+    "C",
+    "42",
+    0,
+    ""
+   ]
+  ],
+  "SAS": [
+   [
+    "De'Aaron Fox",
+    "PG",
+    "4",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Stephon Castle",
+    "SG",
+    "5",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Devin Vassell",
+    "SG",
+    "24",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Dylan Harper",
+    "SG",
+    "2",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Victor Wembanyama",
+    "C",
+    "1",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Jordan McLaughlin",
+    "PG",
+    "0",
+    0,
+    ""
+   ],
+   [
+    "Ja'Kobi Gillespie",
+    "PG",
+    "17",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Julian Champagnie",
+    "SF",
+    "30",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "David Jones García",
+    "SF",
+    "25",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Keldon Johnson",
+    "PF",
+    "3",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Harrison Barnes",
+    "PF",
+    "40",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Carter Bryant",
+    "PF",
+    "11",
+    0,
+    ""
+   ],
+   [
+    "Maliq Brown",
+    "PF",
+    "15",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Tobias Harris",
+    "PF",
+    "23",
+    0,
+    ""
+   ],
+   [
+    "Jayden Quaintance",
+    "PF",
+    "22",
+    0,
+    ""
+   ],
+   [
+    "Luke Kornet",
+    "C",
+    "7",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Tarris Reed Jr.",
+    "C",
+    "10",
+    0,
+    ""
+   ]
+  ],
+  "TOR": [
+   [
+    "Immanuel Quickley",
+    "PG",
+    "5",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Ja'Kobe Walter",
+    "SG",
+    "14",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "RJ Barrett",
+    "SF",
+    "9",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Scottie Barnes",
+    "PF",
+    "4",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Jakob Poeltl",
+    "C",
+    "19",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Jamal Shead",
+    "PG",
+    "1",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Jaden Bradley",
+    "PG",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Alijah Martin",
+    "SG",
+    "55",
+    0,
+    ""
+   ],
+   [
+    "Malachi Smith",
+    "SG",
+    "18",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Jamison Battle",
+    "SF",
+    "77",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Kyle Anderson",
+    "SF",
+    "13",
+    0,
+    ""
+   ],
+   [
+    "Kawhi Leonard",
+    "SF",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Collin Murray-Boyles",
+    "PF",
+    "30",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Allen Graves",
+    "PF",
+    "22",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Trayce Jackson-Davis",
+    "C",
+    "32",
+    0,
+    ""
+   ],
+   [
+    "Nate Bittle",
+    "C",
+    "12",
+    0,
+    "Two-Way Contract"
+   ]
+  ],
+  "UTA": [
+   [
+    "Keyonte George",
+    "PG",
+    "3",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Darryn Peterson",
+    "SG",
+    "22",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Josh Green",
+    "SG",
+    "5",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "Ace Bailey",
+    "SF",
+    "19",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Jaxson Hayes",
+    "C",
+    "11",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Isaiah Collier",
+    "PG",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Josh Okogie",
+    "SG",
+    "21",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Svi Mykhailiuk",
+    "SF",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Brice Sensabaugh",
+    "SF",
+    "28",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Harrison Ingram",
+    "SF",
+    "00",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Lauri Markkanen",
+    "PF",
+    "23",
+    0,
+    ""
+   ],
+   [
+    "Mo Bamba",
+    "C",
+    "44",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Kyle Filipowski",
+    "C",
+    "2",
+    0,
+    ""
+   ],
+   [
+    "Jaren Jackson Jr.",
+    "C",
+    "20",
+    0,
+    ""
+   ],
+   [
+    "Jusuf Nurkić",
+    "C",
+    "30",
+    0,
+    ""
+   ]
+  ],
+  "WAS": [
+   [
+    "Trae Young",
+    "PG",
+    "3",
+    1,
+    "Starting Point Guard"
+   ],
+   [
+    "Kyshawn George",
+    "SG",
+    "18",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
+    "AJ Dybantsa",
+    "SF",
+    "4",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Anthony Davis",
+    "PF",
+    "23",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Alex Sarr",
+    "C",
+    "20",
+    1,
+    "Starting Center"
+   ],
+   [
+    "Bub Carrington",
+    "PG",
+    "7",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Tre Mann",
+    "PG",
+    "1",
+    0,
+    ""
+   ],
+   [
+    "Tre Johnson",
+    "SG",
+    "12",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Bilal Coulibaly",
+    "SF",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Khris Middleton",
+    "SF",
+    "22",
+    0,
+    ""
+   ],
+   [
+    "Will Riley",
+    "SF",
+    "27",
+    0,
+    ""
+   ],
+   [
+    "Justin Champagnie",
+    "SF",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Anthony Gill",
+    "PF",
+    "16",
+    0,
+    ""
+   ],
+   [
+    "Tristan Vukcevic",
+    "PF",
+    "00",
+    0,
+    ""
+   ],
+   [
+    "Jamir Watkins",
+    "PF",
+    "5",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Deandre Ayton",
+    "C",
+    "8",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Felix Okpara",
+    "C",
+    "34",
+    0,
+    "Two-Way Contract"
+   ]
+  ]
+ },
+ "signings": [
+  {
+   "name": "Rafael Castro",
+   "pos": "C",
+   "jersey": "30",
+   "team": "ATL",
+   "date": "2026-11-16",
+   "from": null,
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Drew Peterson",
+   "pos": "PF",
+   "jersey": "21",
+   "team": "CHI",
+   "date": "2026-12-13",
+   "from": null,
+   "twoWay": false,
+   "tenDay": false
+  },
+  {
+   "name": "Zack Austin",
+   "pos": "SG",
+   "jersey": "55",
+   "team": "CLE",
+   "date": "2026-11-18",
+   "from": null,
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Norchad Omier",
+   "pos": "PF",
+   "jersey": "77",
+   "team": "CLE",
+   "date": "2026-11-06",
+   "from": "MEM",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Walter Clayton",
+   "pos": "PG",
+   "jersey": "1",
+   "team": "DAL",
+   "date": "2026-10-21",
+   "from": "MEM",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Carson Cooper",
+   "pos": "PF",
+   "jersey": "20",
+   "team": "LAL",
+   "date": "2026-11-10",
+   "from": "MEM",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Richie Saunders",
+   "pos": "SG",
+   "jersey": "5",
+   "team": "MEM",
+   "date": "2026-11-07",
+   "from": null,
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Johni Broome",
+   "pos": "PF",
+   "jersey": "12",
+   "team": "MIN",
+   "date": "2026-11-13",
+   "from": null,
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Dalton Knecht",
+   "pos": "SF",
+   "jersey": "1",
+   "team": "NYK",
+   "date": "2026-10-23",
+   "from": "LAL",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Micah Peavy",
+   "pos": "SG",
+   "jersey": "16",
+   "team": "OKC",
+   "date": "2026-10-24",
+   "from": "MEM",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Kevin Porter Jr.",
+   "pos": "SF",
+   "jersey": "7",
+   "team": "ORL",
+   "date": "2026-11-25",
+   "from": "MIL",
+   "twoWay": false,
+   "tenDay": false
+  },
+  {
+   "name": "Sean Pedulla",
+   "pos": "SG",
+   "jersey": "3",
+   "team": "SAC",
+   "date": "2026-10-23",
+   "from": "HOU",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Gabe Vincent",
+   "pos": "PG",
+   "jersey": "10",
+   "team": "SAC",
+   "date": "2026-11-23",
+   "from": "ATL",
+   "twoWay": false,
+   "tenDay": false
+  },
+  {
+   "name": "Kevin McCullar Jr.",
+   "pos": "SG",
+   "jersey": "11",
+   "team": "TOR",
+   "date": "2026-11-05",
+   "from": "NYK",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Jonas Aidoo",
+   "pos": "C",
+   "jersey": "25",
+   "team": "UTA",
+   "date": "2026-11-17",
+   "from": null,
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Kobe Bufkin",
+   "pos": "SG",
+   "jersey": "0",
+   "team": "UTA",
+   "date": "2026-10-24",
+   "from": "NOP",
+   "twoWay": true,
+   "tenDay": false
+  },
+  {
+   "name": "Cam Thomas",
+   "pos": "SG",
+   "jersey": "24",
+   "team": "UTA",
+   "date": "2026-11-30",
+   "from": "MIL",
+   "twoWay": false,
+   "tenDay": false
+  },
+  {
+   "name": "John Ukomadu",
+   "pos": "PF",
+   "jersey": "14",
+   "team": "WAS",
+   "date": "2026-12-08",
+   "from": null,
+   "twoWay": true,
+   "tenDay": false
+  }
+ ],
+ "trades": [
+  {
+   "date": "2026-11-08",
+   "legs": {
+    "OKC": [
+     "Nique Clifford"
+    ],
+    "SAC": []
+   }
+  },
+  {
+   "date": "2026-12-03",
+   "legs": {
+    "NOP": [
+     "Jalen Green"
+    ],
+    "PHX": [
+     "Dejounte Murray"
+    ]
+   }
+  },
+  {
+   "date": "2026-12-11",
+   "legs": {
+    "BKN": [
+     "Trey Murphy III",
+     "Jordan Poole"
+    ],
+    "NOP": [
+     "Terance Mann",
+     "Michael Porter Jr."
+    ]
+   }
+  }
+ ]
+}

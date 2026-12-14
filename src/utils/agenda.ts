@@ -82,6 +82,8 @@ const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
   '1983-84': { season: '1983-10-28', playoffs: '1984-04-17' },
   '1991-92': { season: '1991-11-01', playoffs: '1992-04-23' },
   '2002-03': { season: '2002-10-29', playoffs: '2003-04-19' },
+  // Modern Era: the season being played (dates announced by the NBA).
+  '2026-27': { season: '2026-10-20', deadline: '2027-02-11', playoffs: '2027-04-17' },
   '1998-99': { season: '1999-02-05', playoffs: '1999-05-08', finals: '1999-06-25' },
 };
 
@@ -101,7 +103,7 @@ export function seasonMilestones(season: SeasonId): Milestone[] {
     { key: 'draft', label: 'Draft', date: DRAFT_DATES[y] ?? `${y}-06-25`, approx: !DRAFT_DATES[y] },
     { key: 'freeAgency', label: 'Free agency', date: `${y}-07-01`, approx: false },
     { key: 'season', label: 'Regular season', date: sp.season ?? `${y}-11-01`, approx: !sp.season },
-    { key: 'deadline', label: 'Trade deadline', date: deadline ?? `${y + 1}-02-20`, approx: !deadline },
+    { key: 'deadline', label: 'Trade deadline', date: sp.deadline ?? deadline ?? `${y + 1}-02-20`, approx: !sp.deadline && !deadline },
     { key: 'playoffs', label: 'Playoffs', date: sp.playoffs ?? `${y + 1}-04-20`, approx: !sp.playoffs },
     { key: 'finals', label: 'Finals', date: sp.finals ?? `${y + 1}-06-05`, approx: true },
   ];

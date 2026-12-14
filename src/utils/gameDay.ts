@@ -48,6 +48,7 @@ const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
   'magic:1983-84': () => import('../data/gameDay/magic-1983-84.json'),
   'jordan:1991-92': () => import('../data/gameDay/jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/kobe-2002-03.json'),
+  'modern:2026-27': () => import('../data/gameDay/modern-2026-27.json'),
 };
 
 /** Real regular-season schedule of the first season of each era (2K plays it as is). */
@@ -55,6 +56,7 @@ const SCHEDULES: Partial<Record<string, () => Promise<{ default: unknown }>>> = 
   'magic:1983-84': () => import('../data/gameDay/schedule-magic-1983-84.json'),
   'jordan:1991-92': () => import('../data/gameDay/schedule-jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/schedule-kobe-2002-03.json'),
+  'modern:2026-27': () => import('../data/gameDay/schedule-modern-2026-27.json'),
 };
 
 export const realScheduleAvailable = (era: EraId, season: SeasonId) => Boolean(SCHEDULES[`${era}:${season}`]);
@@ -69,8 +71,12 @@ export async function loadRealSchedule(era: EraId, season: SeasonId, teamId: str
   return list.map(([day, rival, away]) => [day, away ? { rival, away: true } : { rival }]);
 }
 
-/** A game of the real schedule: day, rival, away (1|0), points, rival's points. */
-export type RealGame = [string, string, number, number, number];
+/**
+ * A game of the real schedule: day, rival, away (1|0), points, rival's points. Games not played
+ * yet (the Modern Era season is in progress) have no points.
+ */
+export type RealGame = [string, string, number, number?, number?];
+const isPlayed = (g: RealGame): g is [string, string, number, number, number] => g[3] !== undefined && g[4] !== undefined;
 
 const realCache: Record<string, Record<string, RealGame[]>> = {};
 
@@ -113,11 +119,14 @@ export function headToHead(realList: RealGame[] | undefined, games: [string, Gam
   const mine = record(games.filter(([, g]) => g.rival === rival));
   if (!realList) return { mine };
   const vs = realList.filter((g) => g[1] === rival);
+  const played = vs.filter(isPlayed);
   const i = vs.findIndex((g) => g[0] === day);
+  const today = i >= 0 ? vs[i] : undefined;
   return {
     mine,
-    series: vs.length ? { w: vs.filter((g) => g[3] > g[4]).length, l: vs.filter((g) => g[3] < g[4]).length, n: vs.length } : undefined,
-    real: i >= 0 ? { pts: vs[i][3], opp: vs[i][4], won: vs[i][3] > vs[i][4], game: i + 1 } : undefined,
+    // Only games already played in real life count (the current season is still going on).
+    series: played.length ? { w: played.filter((g) => g[3] > g[4]).length, l: played.filter((g) => g[3] < g[4]).length, n: vs.length } : undefined,
+    real: today && isPlayed(today) ? { pts: today[3], opp: today[4], won: today[3] > today[4], game: i + 1 } : undefined,
   };
 }
 

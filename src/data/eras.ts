@@ -20,9 +20,13 @@ import { JORDAN_EXTRA_PLAYERS, JORDAN_PLAYER_FIXES } from './jordan/extraPlayers
 import { JORDAN_EXTRA_TRADES } from './jordan/extraTrades';
 import { JORDAN_EXTRA_SIGNINGS } from './jordan/extraSignings';
 import { JORDAN_EXTRA_RETIREMENTS } from './jordan/extraRetirements';
+import { MODERN_SLIDER_PROFILES } from './modern/gameplaySliders';
+import { MODERN_RETIREMENTS, MODERN_SIGNINGS, MODERN_TRADES } from './modern/moves';
+import { MODERN_PLAYER_MAP, MODERN_PLAYERS_DATABASE } from './modern/rosters2026';
+import { MODERN_SEASONS, MODERN_TEAM_MAP, MODERN_TEAMS } from './modern/teams2026';
 import { SEASONS as JORDAN_SEASONS, TEAM_MAP as JORDAN_TEAM_MAP, TEAMS_1992 } from './teams1992';
 
-export type EraId = 'magic' | 'jordan' | 'kobe';
+export type EraId = 'magic' | 'jordan' | 'kobe' | 'modern';
 
 export type SeasonMeta = { id: SeasonId; label: string; shortLabel: string; eraNote: string };
 
@@ -335,8 +339,90 @@ const KOBE: EraDataset = {
   sliders: KOBE_SLIDER_PROFILES,
 };
 
-export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE };
-export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe'];
+const MODERN: EraDataset = {
+  meta: {
+    id: 'modern',
+    name: 'Modern Era',
+    range: '2026–27',
+    startSeason: '2026-27',
+    startLabel: '2026–27',
+    endLabel: '2026–27',
+    storageKey: 'modern-era-trade-ledger-v1',
+    legacyStorageKeys: [],
+    // The season is being played: the moves made so far are listed and more are added as they happen.
+    readySeasons: 'all',
+    signingsReadySeasons: 'all',
+    rosters: {
+      kicker: 'NBA 2K Modern Era Start · Opening Night 2026–27 Rosters (30 Teams)',
+      title: '2K Modern Era Starting Rosters',
+      blurb:
+        'All 30 teams on Opening Night 2026 (Oct 20): the champion Knicks, Giannis in Miami, Jaylen Brown in Philadelphia, Kawhi in Toronto, Ja Morant in Portland and rookies AJ Dybantsa, Darryn Peterson and Cameron Boozer. Locked as your starting baseline.',
+      defaultRole: '2026–27 Opening Night Roster',
+    },
+    guide: {
+      step1Label: 'Step 1 · Load the 2026–27 Modern Era',
+      step1Title: 'Start From the Official Current Rosters',
+      step1Body:
+        'Start a MyNBA Eras save in the Modern Era with the official 2K rosters (install the latest roster update first) and leave them unedited. Select all 30 teams so you act as league commissioner. If your roster update already includes a trade listed in the **Trades** tab, simply mark it as executed.',
+      teamControlValue: 'All 30 Teams',
+      rulesWhy:
+        'Keeps the league at 30 teams with today’s rules (play-in, NBA Cup, coach’s challenge) instead of random CPU votes on expansion or rule changes.',
+      partBTitle: 'B. Roster Updates & Draft Workflow',
+      partBRange: '2026–27 Base · 2027 Draft',
+      partBSteps: [
+        {
+          label: 'Step 1 · Roster Update',
+          title: 'Start From the Latest Official Rosters',
+          body: 'Download the latest official roster in **Roster Creator / 2K Share** before creating the save. Trades and signings made after Opening Night are listed in the app so you can reproduce them in your save, or mark them as executed if your roster already has them.',
+        },
+        {
+          label: 'Step 2 · Two-Way Spots',
+          title: 'Track Two-Way and 10-Day Signings',
+          body: 'Two-way and 10-day signings appear in the **Signings** tab. Sign the ones that matter to you from the free-agent pool; skip the rest without affecting the reality %.',
+        },
+        {
+          label: 'Step 3 · 2027 Draft',
+          title: 'Use the Real Class When It Is Out',
+          body: 'MyNBA generates a fictional 2027 class. When a real 2027 draft class appears on **2K Share**, load it via **Scouting > Load Draft Class** so the real prospects arrive.',
+        },
+      ],
+      resources: [
+        {
+          label: 'Starting Rosters:',
+          body: 'Official NBA 2K rosters (latest roster update). The app’s baseline is Opening Night, Oct 20, 2026.',
+        },
+        {
+          label: 'Season in progress:',
+          body: 'This season is still being played: trades, signings and the real schedule results are added as they happen.',
+        },
+      ],
+      turningPoints:
+        'Start from 2K’s default sliders: the game is tuned for today’s NBA. Only push `3PT Attempt Tendency` up a bit so the sim reaches ~38 threes per game.',
+      retireStep1:
+        'Retirements will appear in the **Retirements** tab when they happen in real life. After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
+      retireStep2:
+        'If a veteran refuses to retire in MyNBA, edit their **Roster > Edit Player > Vitals** age before the offseason so CPU retires them, or release them to Free Agency with a 0-minute rotation.',
+      extraNote: {
+        label: 'Live Season:',
+        body: 'Unlike the historical eras, this one is happening now: come back after each trade or signing to keep your save in step with the real NBA.',
+      },
+      coaches: 'Mike Brown, Mark Daigneault, Erik Spoelstra',
+      relocationWhy: 'Prevents franchises from moving or rebranding in the middle of today’s league.',
+    },
+  },
+  seasons: MODERN_SEASONS,
+  teams: MODERN_TEAMS,
+  teamMap: MODERN_TEAM_MAP,
+  players: MODERN_PLAYERS_DATABASE,
+  playerMap: MODERN_PLAYER_MAP,
+  trades: MODERN_TRADES,
+  retirements: MODERN_RETIREMENTS,
+  signings: MODERN_SIGNINGS,
+  sliders: MODERN_SLIDER_PROFILES,
+};
+
+export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE, modern: MODERN };
+export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe', 'modern'];
 
 export function isSeasonReady(meta: EraMeta, season: SeasonId) {
   return meta.readySeasons === 'all' || meta.readySeasons.includes(season);

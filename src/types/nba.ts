@@ -31,7 +31,9 @@ export type SeasonId =
   | '2006-07'
   | '2007-08'
   | '2008-09'
-  | '2009-10';
+  | '2009-10'
+  // Modern Era (NBA 2K MyNBA Eras: the current season)
+  | '2026-27';
 
 export type TradeSignificance = 'Blockbuster' | 'Major' | 'Notable';
 

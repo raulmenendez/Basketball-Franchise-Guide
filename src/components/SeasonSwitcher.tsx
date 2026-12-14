@@ -26,9 +26,10 @@ function seasonProgress(state: LeagueLedgerState, season: SeasonId, showAll: boo
   return { trades, rets, signings, tradesDecided, retsDecided, signingsDecided, total, done, pct: total === 0 ? 0 : Math.round((done / total) * 100) };
 }
 
-/** "Jordan Era" -> "Jordan". Era names are proper nouns, so this works in both languages. */
-function shortEraName(id: EraId) {
-  return ERA_DATASETS[id].meta.name.replace(/\s*Era\s*/i, '').trim();
+/** "Jordan Era" -> "Jordan". Era names are proper nouns, except "Modern", which is translated. */
+function shortEraName(id: EraId, t: (text: string) => string) {
+  const name = ERA_DATASETS[id].meta.name.replace(/\s*Era\s*/i, '').trim();
+  return id === 'modern' ? t(name) : name;
 }
 
 /* ------------------------------------------------------------------ */
@@ -59,7 +60,7 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         className={`inline-flex items-center gap-1.5 h-10 pl-3 pr-2 max-[379px]:pl-2.5 max-[379px]:pr-1.5 max-[379px]:gap-1 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
       >
         <span className="font-condensed font-bold uppercase tracking-wide text-[15px] text-brand-orange leading-none">
-          {shortEraName(eraId)}
+          {shortEraName(eraId, t)}
         </span>
         <span className="font-condensed font-extrabold text-[19px] leading-none tabular-nums">
           {seasonShort(state.activeSeason)}

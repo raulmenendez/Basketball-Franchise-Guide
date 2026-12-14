@@ -31,7 +31,7 @@ export const DRAFT_DATES: Record<number, string> = {
   1994: '1994-06-29', 1995: '1995-06-28', 1996: '1996-06-26', 1997: '1997-06-25', 1998: '1998-06-24',
   1999: '1999-06-30', 2000: '2000-06-28', 2001: '2001-06-27', 2002: '2002-06-26', 2003: '2003-06-26',
   2004: '2004-06-24', 2005: '2005-06-28', 2006: '2006-06-28', 2007: '2007-06-28', 2008: '2008-06-26',
-  2009: '2009-06-25', 2010: '2010-06-24',
+  2009: '2009-06-25', 2010: '2010-06-24', 2026: '2026-06-23',
 };
 
 /** Basketball-Reference team codes → app team ids, per era (same as build-real-rosters). */
@@ -39,6 +39,7 @@ const TEAM_CODES: Record<EraId, Record<string, string>> = {
   magic: { PHO: 'PHX', WSB: 'WAS', SDC: 'LAC', KCK: 'SAC', CHH: 'CHA' },
   jordan: { CHH: 'CHA', PHO: 'PHX', WSB: 'WAS', MEM: 'VAN' },
   kobe: { PHO: 'PHX', NOK: 'NOH', OKC: 'SEA' },
+  modern: { PHO: 'PHX', BRK: 'BKN', CHO: 'CHA', NOH: 'NOP' },
 };
 
 export const eraTeamId = (era: EraId, code: string) => TEAM_CODES[era][code] ?? code;
