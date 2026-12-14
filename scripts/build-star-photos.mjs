@@ -57,6 +57,13 @@ const EXCLUDE = new Set([
   'Caron butler 2008 2009.jpg',
   'Utah Jazz Carlos Boozer.jpg',
   'Grant Hill 2007-12-08.jpg',
+  'Steve Nash.JPG',
+  'Rasheed Wallace.jpg',
+  'Marion focus.jpg',
+  'Iverson Marbury.jpg',
+  'O\'NealFT.jpg',
+  'Kobe Bryant dunk.jpg',
+  'Keith Van Horn 2003.jpg',
 ]);
 /**
  * Close-ups chosen by hand when the search finds only far-off or crowded shots: [title on Commons,
