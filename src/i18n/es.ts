@@ -861,4 +861,5 @@ export const ES: Record<string, string> = {
   "{name} can force turnovers: press the ball.": "{name} puede forzar pérdidas: presiona el balón.",
   "Put {name} on their best scorer.": "Pon a {name} a defender a su mejor anotador.",
   "{a}-{b} in categories": "{a}-{b} en categorías",
+  "Your result": "Tu resultado",
 };
