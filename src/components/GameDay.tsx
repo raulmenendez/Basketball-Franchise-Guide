@@ -34,9 +34,6 @@ import {
   teamOvr,
   useGameDayData,
   useGameDaySaved,
-  photoOf,
-  photoPage,
-  StarPhoto,
 } from '../utils/gameDay';
 import { computeLeagueRosters } from '../utils/rosterEngine';
 import { TeamCrest } from './TeamCrest';
@@ -837,32 +834,50 @@ const initials = (p: PlayerProfile) =>
     .toUpperCase();
 const firstName = (p: PlayerProfile) => (p.player.name.includes(' ') ? p.player.name.split(' ')[0] : '');
 
-/** Round badge with the player's initials in his team's colour. */
-function StarAvatar({ p, teamId, size, photo }: { p: PlayerProfile; teamId: string; size: number; photo?: StarPhoto }) {
+/** Relative luminance of a #rrggbb colour (0 = black, 1 = white). */
+function luminance(hex: string) {
+  const n = parseInt(hex.replace('#', '').slice(0, 6), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+    const x = v / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+
+/**
+ * The player's jersey with his number, in his team's colours of the season: white at home and
+ * the team colour away, as in 2K. Initials when the data has no number.
+ */
+function Jersey({ p, teamId, home, size }: { p: PlayerProfile; teamId: string; home: boolean; size: number }) {
   const { getLook } = useTeamLook();
   const look = getLook(teamId);
-  const [broken, setBroken] = useState(false);
-  if (photo && !broken) {
-    return (
-      <img
-        src={photo.thumb}
-        alt={p.player.name}
-        title={`${p.player.name} (${photo.year}) · ${photo.author} · ${photo.license}`}
-        loading="lazy"
-        onError={() => setBroken(true)}
-        className="rounded-full object-cover shrink-0"
-        style={{ width: size, height: size, objectPosition: '50% 15%', background: look?.primary ?? '#334155', boxShadow: `0 0 0 2px ${look?.primary ?? '#334155'}` }}
-      />
-    );
-  }
+  const primary = look?.primary ?? '#334155';
+  const secondary = look?.secondary ?? '#94a3b8';
+  const light = luminance(primary) > 0.45;
+  const kit = home
+    ? { body: '#ffffff', edge: '#cbd5e1', num: light ? secondary : primary, outline: light ? primary : secondary, trim: light ? secondary : primary }
+    : { body: primary, edge: primary, num: light ? '#111827' : '#ffffff', outline: secondary, trim: secondary };
+  const label = p.player.jersey?.trim() || initials(p);
+  const fontSize = label.length > 2 ? 26 : label.length > 1 ? 36 : 42;
   return (
-    <div
-      className="rounded-full inline-flex items-center justify-center font-extrabold shrink-0"
-      style={{ width: size, height: size, background: look?.primary ?? '#334155', color: '#fff', fontSize: Math.round(size * 0.36), boxShadow: `0 0 0 2px ${look?.secondary ?? '#fff'}55` }}
-      aria-hidden
-    >
-      {initials(p)}
-    </div>
+    <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" style={{ filter: 'drop-shadow(0 1px 2px #0004)' }} aria-hidden>
+      <path d="M31 5 L40 5 Q50 20 60 5 L69 5 Q71 24 87 29 L87 97 L13 97 L13 29 Q29 24 31 5 Z" fill={kit.body} stroke={kit.edge} strokeWidth="1.5" />
+      <path d="M40 5 Q50 20 60 5 M69 5 Q71 24 87 29 M31 5 Q29 24 13 29" fill="none" stroke={kit.trim} strokeWidth="5" />
+      <text
+        x="50"
+        y="74"
+        textAnchor="middle"
+        fontFamily="var(--font-condensed)"
+        fontWeight="800"
+        fontSize={fontSize}
+        fill={kit.num}
+        stroke={kit.outline}
+        strokeWidth="3"
+        paintOrder="stroke"
+      >
+        {label}
+      </text>
+    </svg>
   );
 }
 
@@ -892,32 +907,8 @@ function useDuelTip() {
   };
 }
 
-/** Author and licence of the photos shown (their licences ask for it). */
-function PhotoCredits({ d, season, short }: { d: StarDuel; season: SeasonId; short?: boolean }) {
-  const { t } = usePrefs();
-  const shown = [d.mine, d.theirs]
-    .map((p) => ({ p, photo: photoOf(p, season) }))
-    .filter((x): x is { p: PlayerProfile; photo: StarPhoto } => Boolean(x.photo));
-  if (!shown.length) return null;
-  return (
-    <p className={`text-slate-500 leading-snug ${short ? 'text-[10px] mt-1 px-0.5' : 'text-[11px] mt-1'}`}>
-      {t('Photos')}:{' '}
-      {shown.map(({ p, photo }, i) => (
-        <span key={p.player.id}>
-          {i > 0 && ' · '}
-          <a href={photoPage(photo)} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-            {short ? lastName(p) : `${lastName(p)} (${photo.year})`}
-          </a>{' '}
-          {photo.author}, {photo.license}
-        </span>
-      ))}
-      {!short && ', Wikimedia Commons'}
-    </p>
-  );
-}
-
 /** Full face-off of both stars, skill by skill (Game Day page). */
-function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId }) {
+function StarDuelCard({ d, myTeam, rival, season, myHome }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId; myHome: boolean }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const tip = useDuelTip();
@@ -938,10 +929,10 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
     <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Star duel')}>
       <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 mb-2.5">⭐ {t('Star duel')}</h2>
       <div className="flex items-center gap-2.5 mb-2">
-        <StarAvatar p={d.mine} teamId={myTeam} size={48} photo={photoOf(d.mine, season)} />
+        <Jersey p={d.mine} teamId={myTeam} home={myHome} size={54} />
         {side(d.mine)}
         {side(d.theirs, true)}
-        <StarAvatar p={d.theirs} teamId={rival} size={48} photo={photoOf(d.theirs, season)} />
+        <Jersey p={d.theirs} teamId={rival} home={!myHome} size={54} />
       </div>
       <div className="space-y-1.5">
         {d.rows.map(({ skill, a, b }) => (
@@ -958,13 +949,12 @@ function StarDuelCard({ d, myTeam, rival, season }: { d: StarDuel; myTeam: strin
       <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
         {t('The best player of each starting five. Percentile against the real {season} league.', { season })}
       </p>
-      <PhotoCredits d={d} season={season} />
     </section>
   );
 }
 
 /** Compact duel for the Agenda card. */
-function StarDuelStrip({ d, myTeam, rival, season }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId }) {
+function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: string; rival: string; myHome: boolean }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const ca = getLook(myTeam)?.primary ?? '#334155';
@@ -984,7 +974,7 @@ function StarDuelStrip({ d, myTeam, rival, season }: { d: StarDuel; myTeam: stri
         style={{ background: `linear-gradient(90deg, ${ca}22, transparent 45%, transparent 55%, ${cb}22)` }}
         aria-label={t('Star duel')}
       >
-        <StarAvatar p={d.mine} teamId={myTeam} size={34} photo={photoOf(d.mine, season)} />
+        <Jersey p={d.mine} teamId={myTeam} home={myHome} size={40} />
         {side(d.mine)}
         <div className="text-center text-[10px] font-extrabold uppercase leading-tight text-brand-ink shrink-0">
           ⭐
@@ -992,9 +982,8 @@ function StarDuelStrip({ d, myTeam, rival, season }: { d: StarDuel; myTeam: stri
           {t('Duel')}
         </div>
         {side(d.theirs, true)}
-        <StarAvatar p={d.theirs} teamId={rival} size={34} photo={photoOf(d.theirs, season)} />
+        <Jersey p={d.theirs} teamId={rival} home={!myHome} size={40} />
       </div>
-      <PhotoCredits d={d} season={season} short />
     </div>
   );
 }
@@ -1075,7 +1064,7 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
           </button>
         }
       />
-      {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} />}
+      {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
       {m.keys[0] && (
         <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
           <KeyLine k={m.keys[0]} />
@@ -1129,25 +1118,38 @@ function OvrEditor({ p, onSave, onClose }: { p: PlayerProfile; onSave: (v: numbe
   );
 }
 
-function Duel({ p, q, onSetOvr }: { p: PlayerProfile; q: PlayerProfile; onSetOvr: (id: string, v: number | null) => void }) {
+function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
+  p: PlayerProfile;
+  q: PlayerProfile;
+  onSetOvr: (id: string, v: number | null) => void;
+  myTeam: string;
+  rival: string;
+  myHome: boolean;
+}) {
   const [editing, setEditing] = useState<PlayerProfile | null>(null);
   return (
     <li className="py-2.5 border-t border-slate-100 first:border-t-0">
       <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-start">
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <Ovr p={p} onEdit={() => setEditing(editing === p ? null : p)} />
-            <b className="text-[14px] text-slate-900 truncate">{p.player.name}</b>
+        <div className="min-w-0 flex items-start gap-1.5">
+          <Jersey p={p} teamId={myTeam} home={myHome} size={36} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5">
+              <Ovr p={p} onEdit={() => setEditing(editing === p ? null : p)} />
+              <b className="text-[14px] text-slate-900 truncate" title={p.player.name}>{lastName(p)}</b>
+            </div>
+            <Chips p={p} max={3} />
           </div>
-          <Chips p={p} max={3} />
         </div>
         <span className="text-[10px] font-extrabold text-[#fff] bg-slate-400 rounded px-1.5 py-0.5 mt-0.5">{p.player.pos}</span>
-        <div className="min-w-0 text-right">
-          <div className="flex items-center gap-1.5 justify-end">
-            <b className="text-[14px] text-slate-900 truncate">{q.player.name}</b>
-            <Ovr p={q} onEdit={() => setEditing(editing === q ? null : q)} />
+        <div className="min-w-0 flex flex-row-reverse items-start gap-1.5 text-right">
+          <Jersey p={q} teamId={rival} home={!myHome} size={36} />
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 justify-end">
+              <b className="text-[14px] text-slate-900 truncate" title={q.player.name}>{lastName(q)}</b>
+              <Ovr p={q} onEdit={() => setEditing(editing === q ? null : q)} />
+            </div>
+            <Chips p={q} max={3} align="end" />
           </div>
-          <Chips p={q} max={3} align="end" />
         </div>
       </div>
       {editing && <OvrEditor key={editing.player.id} p={editing} onSave={(v) => onSetOvr(editing.player.id, v)} onClose={() => setEditing(null)} />}
@@ -1266,7 +1268,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
         />
       </section>
 
-      {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} />}
+      {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} myHome={!m.game.away} />}
 
       <section className={`rounded-2xl border border-slate-200 bg-white px-3.5 mb-3 ${dnaOpen ? 'py-3' : 'py-1.5'}`} aria-label={t('Starting five DNA')}>
         <button type="button" onClick={toggleDna} aria-expanded={dnaOpen} className="w-full flex items-center gap-2 min-h-8 cursor-pointer text-left">
@@ -1313,7 +1315,7 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
       <section className="rounded-2xl border border-slate-200 bg-white px-3.5 pt-3 pb-1 mb-3" aria-label={t('Matchups by position')}>
         <h2 className={sectionTitle}>{t('Matchups by position')}</h2>
         <ul className="mt-1">
-          {m.mine.map((p, i) => (m.theirs[i] ? <Duel key={p.player.id} p={p} q={m.theirs[i]} onSetOvr={m.setOvr} /> : null))}
+          {m.mine.map((p, i) => (m.theirs[i] ? <Duel key={p.player.id} p={p} q={m.theirs[i]} onSetOvr={m.setOvr} myTeam={m.myTeam!} rival={m.rival!} myHome={!m.game!.away} /> : null))}
         </ul>
         <p className="text-[11px] text-slate-400 pb-2 leading-snug flex items-start gap-1">
           <Pencil className="w-3 h-3 mt-0.5 shrink-0" />
