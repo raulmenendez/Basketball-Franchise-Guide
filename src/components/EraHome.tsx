@@ -2,6 +2,8 @@ import { ArrowRight, Lock, SlidersHorizontal } from 'lucide-react';
 import type { ActiveTab } from './TopBar';
 import { ERA_DATASETS, EraId } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
+import { resolveIdentity } from '../teamLook';
+import type { SeasonId } from '../types/nba';
 
 /** Every MyNBA era in NBA 2K (eras debuted in 2K23; later editions added more), in chronological order. */
 type HomeEra = {
@@ -30,38 +32,75 @@ function statusOf(era: HomeEra): Status {
   return ERA_DATASETS[era.id].meta.readySeasons === 'all' ? 'ready' : 'partial';
 }
 
+type Save = {
+  /** Season as shown ("1993–94"). */
+  season: string;
+  done: number;
+  /** Day the MyNBA save is on in the active season (YYYY-MM-DD), if set in the Agenda. */
+  day?: string;
+  /** Team the player runs in this era, if chosen. */
+  team?: { abbr: string; name: string; primary: string; secondary: string };
+};
+
 /** Reads an era's saved ledger without mounting the app. */
-function readSave(id: EraId): { season: string; done: number } | null {
+function readSave(id: EraId): Save | null {
   try {
     const raw = localStorage.getItem(ERA_DATASETS[id].meta.storageKey);
     if (!raw) return null;
     const s = JSON.parse(raw);
     const count = (m: unknown) =>
       m && typeof m === 'object' ? Object.values(m as Record<string, unknown>).filter((v) => v === 'executed').length : 0;
-    const season = typeof s.activeSeason === 'string' ? s.activeSeason : ERA_DATASETS[id].meta.startSeason;
-    return { season: season.replace('-', '–'), done: count(s.decisions) + count(s.retirementDecisions) + count(s.signingDecisions) };
+    const season: SeasonId = typeof s.activeSeason === 'string' ? s.activeSeason : ERA_DATASETS[id].meta.startSeason;
+    const day = s.agendaDates && typeof s.agendaDates[season] === 'string' ? (s.agendaDates[season] as string) : undefined;
+    let team: Save['team'];
+    const teamId = localStorage.getItem(`ui-my-team-${id}`);
+    if (teamId) {
+      const look = resolveIdentity(teamId, season, false, ERA_DATASETS[id]);
+      if (look) team = { abbr: look.abbr, name: look.name, primary: look.primary, secondary: look.secondary };
+    }
+    return {
+      season: season.replace('-', '–'),
+      done: count(s.decisions) + count(s.retirementDecisions) + count(s.signingDecisions),
+      day,
+      team,
+    };
   } catch {
     return null;
   }
 }
 
+/** A save counts as "in progress" once something was done in it: a move, a day or a team. */
+const inProgress = (save: Save | null): save is Save => !!save && (save.done > 0 || !!save.day || !!save.team);
+
 function EraTile({
   era,
   current,
+  save,
   onEnter,
   onSetup,
 }: {
   era: HomeEra;
   current: boolean;
+  save: Save | null;
   onEnter: (id: EraId) => void;
   onSetup: (id: EraId) => void;
 }) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const status = statusOf(era);
   const locked = status === 'locked';
+  const playing = !locked && inProgress(save) ? save : null;
+  const dayLabel = playing?.day
+    ? new Date(`${playing.day}T12:00:00`)
+        .toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })
+        .replace('.', '')
+    : null;
   const pill = 'rounded-full px-2 py-0.5 font-condensed text-[10.5px] sm:text-xs font-bold uppercase tracking-[0.1em]';
-  const badge =
-    status === 'ready' ? (
+  const badge = playing ? (
+    <span className={`${pill} bg-[#fff] text-brand-navy inline-flex items-center gap-1`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-pulse motion-reduce:animate-none" aria-hidden="true" />
+      {t('In progress')}
+    </span>
+  ) : status === 'ready' ? (
       <span className={`${pill} bg-brand-orange text-[#fff]`}>{t('Available')}</span>
     ) : status === 'partial' ? (
       <span className={`${pill} bg-[#f2b632] text-brand-navy`}>{t('Partial')}</span>
@@ -87,7 +126,15 @@ function EraTile({
         disabled={locked}
         aria-disabled={locked}
         aria-current={current ? 'true' : undefined}
-        aria-label={locked ? `${name} · ${t('Coming soon')}` : t('Enter {era}', { era: name })}
+        aria-label={
+          locked
+            ? `${name} · ${t('Coming soon')}`
+            : playing
+              ? [t('Enter {era}', { era: name }), t('In progress'), playing.team && `${playing.team.name}`, dayLabel ?? playing.season]
+                  .filter(Boolean)
+                  .join(' · ')
+              : t('Enter {era}', { era: name })
+        }
         onClick={() => era.id && onEnter(era.id)}
         className={`absolute inset-0 z-0 rounded-2xl focus:outline-none ${locked ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       />
@@ -101,10 +148,27 @@ function EraTile({
       <span className="pointer-events-none relative block whitespace-nowrap" aria-hidden="true">
         <span className="block font-condensed text-[40px] sm:text-5xl font-extrabold leading-[0.9] tabular-nums">{era.year}</span>
         <span className="block font-display text-[15px] sm:text-lg font-bold mt-0.5">{name}</span>
-        <span className="block font-condensed text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.1em] opacity-75">
-          <span className="max-[359px]:hidden">{t('Starts in')} </span>
-          {era.start}
-        </span>
+        {playing ? (
+          <span className="mt-1 pr-8 sm:pr-10 flex items-center gap-1.5 min-w-0 font-condensed text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.06em]">
+            {playing.team && (
+              <span
+                className="shrink-0 inline-flex items-center justify-center rounded px-1 h-[18px] sm:h-5 font-mono text-[9.5px] sm:text-[10.5px] font-bold tracking-tight text-[#fff]"
+                style={{ backgroundColor: playing.team.primary, boxShadow: `inset 0 -2px 0 ${playing.team.secondary}, 0 0 0 1px rgb(255 255 255 / .35)` }}
+              >
+                {playing.team.abbr}
+              </span>
+            )}
+            <span className="truncate">
+              {playing.team && <span className="max-[359px]:hidden sm:inline">{playing.team.name} · </span>}
+              {dayLabel ?? playing.season}
+            </span>
+          </span>
+        ) : (
+          <span className="block font-condensed text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.1em] opacity-75">
+            <span className="max-[359px]:hidden">{t('Starts in')} </span>
+            {era.start}
+          </span>
+        )}
       </span>
       {!locked && era.id && (
         <button
@@ -140,7 +204,7 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
     : t('Your progress is saved on this device.');
 
   const tiles = HOME_ERAS.map((e) => (
-    <EraTile key={e.key} era={e} current={e.id === eraId} onEnter={(id) => onEnter(id)} onSetup={(id) => onEnter(id, 'timeline')} />
+    <EraTile key={e.key} era={e} current={e.id === eraId} save={e.id ? readSave(e.id) : null} onEnter={(id) => onEnter(id)} onSetup={(id) => onEnter(id, 'timeline')} />
   ));
 
   return (
