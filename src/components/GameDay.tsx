@@ -217,8 +217,10 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h }: {
+function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h, game }: {
   myRecord?: { w: number; l: number };
+  /** The game shown: once played, its result takes the place of "VS". */
+  game?: Game;
   h2h?: HeadToHead;
   myTeam: string;
   rival: string;
@@ -241,17 +243,30 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
         <TeamCrest teamId={myTeam} size="lg" />
         <div className="min-w-0 leading-tight">
           <div className="font-bold text-[15px] truncate">{me?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1]">
+          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap">
             {t('Average')} <b className="text-[#fff]">{teamOvr(mine)}</b>
             {myRecord && myRecord.w + myRecord.l > 0 && (
               <> · <span className="tabular-nums">{myRecord.w}-{myRecord.l}</span></>
             )}
           </div>
         </div>
-        <div className="mx-auto font-condensed text-xl font-bold text-[#cbd5e1]">VS</div>
+        {game?.result ? (
+          <div className="mx-auto text-center leading-none shrink-0" aria-label={t('Your result')}>
+            {game.score && <div className="font-condensed text-[22px] font-bold tabular-nums text-[#fff] whitespace-nowrap">{game.score[0]}-{game.score[1]}</div>}
+            <span
+              className={`inline-block mt-1 rounded px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
+                game.result === 'W' ? 'bg-[#16a34a] text-[#fff]' : 'bg-[#dc2626] text-[#fff]'
+              }`}
+            >
+              {game.result === 'W' ? t('Win') : t('Loss')}
+            </span>
+          </div>
+        ) : (
+          <div className="mx-auto font-condensed text-xl font-bold text-[#cbd5e1]">VS</div>
+        )}
         <div className="min-w-0 leading-tight text-right">
           <div className="font-bold text-[15px] truncate">{them?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1]">{t('Average')} <b className="text-[#fff]">{teamOvr(theirs)}</b></div>
+          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap">{t('Average')} <b className="text-[#fff]">{teamOvr(theirs)}</b></div>
         </div>
         <TeamCrest teamId={rival} size="lg" />
       </div>
@@ -286,11 +301,11 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
 function useGameLabel() {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  return (day: string, game: Game, today: string, short = false) => {
+  return (day: string, game: Game, today: string, short = false, noScore = false) => {
     const when = day === today ? t('Today') : fmt(day, short ? { day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric', month: 'short' });
     const res = game.result ? (game.result === 'W' ? t('W') : t('L')) : '';
     const score = game.score ? `${game.score[0]}-${game.score[1]} ${res}` : game.result ? (game.result === 'W' ? t('Win') : t('Loss')) : '';
-    return [when, game.away ? t('Away') : t('Home'), score].filter(Boolean).join(' · ');
+    return [when, game.away ? t('Away') : t('Home'), noScore ? '' : score].filter(Boolean).join(' · ');
   };
 }
 
@@ -1056,7 +1071,8 @@ export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpe
         theirs={m.theirs}
         myRecord={m.record}
         h2h={m.h2h}
-        label={`Game Day · ${gameLabel(m.focus, m.game, m.day)}`}
+        label={`Game Day · ${gameLabel(m.focus, m.game, m.day, false, true)}`}
+        game={m.game}
         action={
           <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
             <CalendarDays className="w-3.5 h-3.5" />
@@ -1259,7 +1275,8 @@ export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBac
           theirs={m.theirs}
           myRecord={m.record}
           h2h={m.h2h}
-          label={gameLabel(focus, m.game, m.day)}
+          label={gameLabel(focus, m.game, m.day, false, true)}
+          game={m.game}
           action={
             <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
               {t('Edit')}
