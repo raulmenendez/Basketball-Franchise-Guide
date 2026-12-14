@@ -50,7 +50,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
-  const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id);
+  const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id, myTeam ?? '');
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
   const to = milestones.find((m) => m.key === 'finals')!.date;
