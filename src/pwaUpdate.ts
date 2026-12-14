@@ -65,3 +65,7 @@ export function dismissUpdate() {
 
 /** "2026-12-12 · bb47447" — build date and commit, shown in settings. */
 export const APP_VERSION = `${__APP_BUILD_DATE__} · ${__APP_COMMIT__}`;
+
+/** In-app disclaimer: the app name carries no NBA/2K marks; the game is only named here. */
+export const UNOFFICIAL_NOTICE =
+  'Unofficial guide for playing MyNBA Eras in NBA 2K. Not affiliated with the NBA, 2K or Take-Two; trademarks belong to their owners.';

@@ -4,6 +4,7 @@ import { ERA_DATASETS, EraId } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { resolveIdentity } from '../teamLook';
 import type { SeasonId } from '../types/nba';
+import { UNOFFICIAL_NOTICE } from '../pwaUpdate';
 
 /** Every MyNBA era in NBA 2K (eras debuted in 2K23; later editions added more), in chronological order. */
 type HomeEra = {
@@ -215,14 +216,14 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
         <div className="flex items-center gap-3.5 sm:hidden">
           <AppIcon className="w-16 h-16 rounded-2xl shadow-sm" />
           <div className="leading-tight">
-            <div className="font-condensed text-sm font-bold tracking-[0.12em] text-brand-orange">MyNBA Eras</div>
-            <div className="font-display text-xl font-bold tracking-tight">Franchise Guide</div>
+            <div className="font-condensed text-sm font-bold tracking-[0.12em] text-brand-orange">{t('Basketball Franchise Guide')}</div>
+            <div className="font-display text-xl font-bold tracking-tight">Hoops Era</div>
           </div>
         </div>
 
         <section className="mt-4 sm:mt-0 max-w-[680px]">
           <div className="hidden sm:block font-condensed text-xs font-bold uppercase tracking-[0.16em] text-brand-orange">
-            {t('A guide for MyNBA Eras')}
+            Hoops Era · {t('Basketball Franchise Guide')}
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight mt-1">
             {t('Simulate your league the way it really happened')}
@@ -296,7 +297,7 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
         </button>
 
         <p className="mt-4 text-center text-[11px] text-slate-500">
-          {t('Fan project, not affiliated with the NBA or 2K')}
+          {t(UNOFFICIAL_NOTICE)}
         </p>
       </div>
     </main>

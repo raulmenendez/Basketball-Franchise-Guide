@@ -39,10 +39,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: base,
-          name: 'NBA 2K Eras Franchise Guide',
-          short_name: '2K Eras Guide',
+          name: 'Hoops Era: Basketball Franchise Guide',
+          short_name: 'Hoops Era',
           description:
-            'Companion for NBA 2K MyNBA Eras (Jordan, Kobe…): historical trade commissioner and live roster tracker.',
+            'Basketball franchise guide to replay real league history era by era. Unofficial; not affiliated with the NBA, 2K or Take-Two.',
           theme_color: '#13233F',
           background_color: '#13233F',
           display: 'standalone',

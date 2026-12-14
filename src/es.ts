@@ -398,7 +398,7 @@ export const ES: Record<string, string> = {
   "Unsigned Veterans:": "Veteranos sin equipo:",
   "Unsigned free agent": "Agente libre sin equipo",
   "Use **12-Min Sim & Played Quarters** (Normalization OFF), or enable **Normalize Played to Sim Minutes** if you play shorter 6–8 min games.": "Usa **cuartos de 12 min jugados y simulados** (normalización OFF), o activa **Normalize Played to Sim Minutes** si juegas partidos más cortos de 6–8 min.",
-  "Use NBA 2K Eras Franchise Guide full-screen & offline next to NBA 2K.": "Usa NBA 2K Eras Franchise Guide a pantalla completa y sin conexión mientras juegas.",
+  "Use Hoops Era full-screen & offline while you play.": "Usa Hoops Era a pantalla completa y sin conexión mientras juegas.",
   "Veteran Point Guard (Unsigned)": "Base veterano (sin equipo)",
   "View Franchise Trades": "Ver traspasos del equipo",
   "Whole league decisions": "Decisiones de toda la liga",

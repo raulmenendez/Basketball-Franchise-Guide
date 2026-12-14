@@ -240,10 +240,10 @@ export function TopBar({
             {/* Emblem hidden inside an era for now (Raúl, 12-dic); the start screen keeps it. */}
             <span className="block min-w-0 leading-none">
               <span className="block font-condensed text-[11px] font-semibold tracking-[0.18em] uppercase text-brand-orange">
-                NBA 2K Eras
+                Franchise Guide
               </span>
               <span className="block font-display text-[15px] sm:text-lg font-bold tracking-tight truncate">
-                Franchise Guide
+                Hoops Era
               </span>
             </span>
           </a>
