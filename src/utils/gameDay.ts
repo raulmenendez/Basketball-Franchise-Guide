@@ -439,15 +439,26 @@ export interface Game {
   score?: [number, number];
 }
 
-interface Saved {
+/** What you note for one team: your games, your W-L and whether its real schedule was loaded. */
+interface TeamSaved {
   /** Your games by day (YYYY-MM-DD). */
   games: Record<string, Game>;
-  /** OVR typed by the user from their 2K, by player id. */
-  ovr: Record<string, number>;
   /** Your team's W-L typed by hand, by season (when you have not noted every game). */
   records: Record<string, Record_>;
   /** Team whose real schedule was loaded on its own, by season (so it loads only once). */
   seeded: Record<string, string>;
+}
+
+/** What Game Day shows for the team you play with, plus the OVR you typed (shared by all teams). */
+interface Saved extends TeamSaved {
+  /** OVR typed by the user from their 2K, by player id. */
+  ovr: Record<string, number>;
+}
+
+/** Stored per era: the calendar of each team you played with, so changing team starts a clean one. */
+interface Stored {
+  ovr: Record<string, number>;
+  teams: Record<string, TeamSaved>;
 }
 
 export interface Record_ {
@@ -467,30 +478,41 @@ export function totalRecord(manual: Record_ | undefined, noted: { w: number; l: 
   };
 }
 
-const EMPTY: Saved = { games: {}, ovr: {}, records: {}, seeded: {} };
+const EMPTY_TEAM: TeamSaved = { games: {}, records: {}, seeded: {} };
+const EMPTY: Stored = { ovr: {}, teams: {} };
 const storeKey = (era: EraId) => `ui-game-day-${era}`;
 const listeners = new Set<() => void>();
-const snapshots: Record<string, Saved> = {};
+const snapshots: Record<string, Stored> = {};
 
-function read(era: EraId): Saved {
+function read(era: EraId): Stored {
   if (snapshots[era]) return snapshots[era];
   try {
     const parsed = JSON.parse(localStorage.getItem(storeKey(era)) ?? 'null') as
-      | (Partial<Saved> & { rivals?: Record<string, string> })
+      | (Partial<TeamSaved> & Partial<Stored> & { rivals?: Record<string, string> })
       | null;
-    const games: Record<string, Game> = { ...(parsed?.games ?? {}) };
-    // First version saved only a rival per day: keep those as home games.
-    for (const [day, rival] of Object.entries(parsed?.rivals ?? {})) {
-      if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !games[day]) games[day] = { rival };
+    const teams: Record<string, TeamSaved> = { ...(parsed?.teams ?? {}) };
+    if (!parsed?.teams) {
+      // Before, one calendar per era: it belongs to the team you were playing with.
+      const games: Record<string, Game> = { ...(parsed?.games ?? {}) };
+      // First version saved only a rival per day: keep those as home games.
+      for (const [day, rival] of Object.entries(parsed?.rivals ?? {})) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(day) && !games[day]) games[day] = { rival };
+      }
+      const owner = localStorage.getItem(`ui-my-team-${era}`) || Object.values(parsed?.seeded ?? {}).pop() || '';
+      if (Object.keys(games).length || Object.keys(parsed?.records ?? {}).length || Object.keys(parsed?.seeded ?? {}).length) {
+        teams[owner] = { games, records: parsed?.records ?? {}, seeded: parsed?.seeded ?? {} };
+      }
+      // Save the move now, so changing team before any new note does not hand it to the new team.
+      if (parsed) localStorage.setItem(storeKey(era), JSON.stringify({ ovr: parsed.ovr ?? {}, teams }));
     }
-    snapshots[era] = { games, ovr: parsed?.ovr ?? {}, records: parsed?.records ?? {}, seeded: parsed?.seeded ?? {} };
+    snapshots[era] = { ovr: parsed?.ovr ?? {}, teams };
   } catch {
     snapshots[era] = EMPTY;
   }
   return snapshots[era];
 }
 
-function write(era: EraId, next: Saved) {
+function write(era: EraId, next: Stored) {
   snapshots[era] = next;
   try {
     localStorage.setItem(storeKey(era), JSON.stringify(next));
@@ -505,18 +527,34 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-export function useGameDaySaved(era: EraId) {
-  const saved = useSyncExternalStore(subscribe, () => read(era), () => EMPTY);
+const views = new WeakMap<Stored, Map<string, Saved>>();
+/** The saved data of one team, as a stable object (same input → same object, for useSyncExternalStore). */
+function viewOf(stored: Stored, team: string): Saved {
+  let byTeam = views.get(stored);
+  if (!byTeam) views.set(stored, (byTeam = new Map()));
+  let v = byTeam.get(team);
+  if (!v) byTeam.set(team, (v = { ...(stored.teams[team] ?? EMPTY_TEAM), ovr: stored.ovr }));
+  return v;
+}
+
+/** Game Day data of the team you play with in the era (team '' = none picked). */
+export function useGameDaySaved(era: EraId, team: string) {
+  const saved = useSyncExternalStore(subscribe, () => viewOf(read(era), team), () => viewOf(EMPTY, team));
+  const mine = () => read(era).teams[team] ?? EMPTY_TEAM;
+  const put = (patch: Partial<TeamSaved>) => {
+    const stored = read(era);
+    write(era, { ...stored, teams: { ...stored.teams, [team]: { ...mine(), ...patch } } });
+  };
   return {
     saved,
     /** Adds many games at once; with no result in the import, keeps the one already noted for the same rival. */
     importGames: (list: [string, Game][]) => {
-      const games = { ...read(era).games };
+      const games = { ...mine().games };
       for (const [day, g] of list) {
         const old = games[day];
         games[day] = old && old.rival === g.rival && !g.result ? { ...old, away: g.away } : g;
       }
-      write(era, { ...read(era), games });
+      put({ games });
     },
     /**
      * Loads a schedule for the season between from and to: drops the games there with no result
@@ -525,7 +563,7 @@ export function useGameDaySaved(era: EraId) {
     loadSchedule: (season: SeasonId, teamId: string, list: [string, Game][], from: string, to: string) => {
       const keep = new Set(list.map(([d]) => d));
       const games: Record<string, Game> = {};
-      for (const [day, g] of Object.entries(read(era).games)) {
+      for (const [day, g] of Object.entries(mine().games)) {
         if (day >= from && day <= to && !g.result && !keep.has(day)) continue;
         games[day] = g;
       }
@@ -534,25 +572,26 @@ export function useGameDaySaved(era: EraId) {
         const old = games[day];
         games[day] = old && old.rival === g.rival ? { ...old, away: g.away } : g;
       }
-      write(era, { ...read(era), games, seeded: { ...read(era).seeded, [season]: teamId } });
+      put({ games, seeded: { ...mine().seeded, [season]: teamId } });
     },
     setGame: (day: string, game: Game | null) => {
-      const games = { ...read(era).games };
+      const games = { ...mine().games };
       if (game) games[day] = game;
       else delete games[day];
-      write(era, { ...read(era), games });
+      put({ games });
     },
     setRecord: (season: SeasonId, rec: { w: number; l: number } | null, noted: { w: number; l: number }) => {
-      const records = { ...read(era).records };
+      const records = { ...mine().records };
       if (rec) records[season] = { w: Math.max(0, Math.round(rec.w)), l: Math.max(0, Math.round(rec.l)), base: { ...noted } };
       else delete records[season];
-      write(era, { ...read(era), records });
+      put({ records });
     },
     setOvr: (playerId: string, value: number | null) => {
-      const ovr = { ...read(era).ovr };
+      const stored = read(era);
+      const ovr = { ...stored.ovr };
       if (value === null) delete ovr[playerId];
       else ovr[playerId] = Math.max(40, Math.min(99, Math.round(value)));
-      write(era, { ...read(era), ovr });
+      write(era, { ...stored, ovr });
     },
   };
 }
