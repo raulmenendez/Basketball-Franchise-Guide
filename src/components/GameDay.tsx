@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MapPin, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -46,7 +46,11 @@ import { TeamCrest } from './TeamCrest';
  * Your schedule and the game in focus: `focusDay` when given, else the game on the day your
  * save is on, else the next one you noted.
  */
-function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
+/**
+ * `onSetDay` moves the Agenda's day: noting a result on a later day takes your save there, so
+ * Game Day and the Agenda stay on the same day.
+ */
+function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay?: (day: string) => void) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
@@ -111,9 +115,18 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null) {
     game,
     rival,
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
-    setGame,
+    setGame: (d: string, g: Game | null) => {
+      setGame(d, g);
+      if (g?.result && d > day) onSetDay?.(d);
+    },
     h2h,
-    importGames,
+    importGames: (list: [string, Game][]) => {
+      importGames(list);
+      const last = list.filter(([d, g]) => g.result && d >= from && d <= to).map(([d]) => d).sort().pop();
+      if (last && last > day) onSetDay?.(last);
+    },
+    /** Takes the Agenda (your save) to that day. */
+    setDay: onSetDay,
     hasRealSchedule: realScheduleAvailable(ERA.id, season),
     loadReal,
     setOvr,
@@ -766,6 +779,17 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
         <div className="flex items-center gap-2 mt-2 rounded-xl bg-slate-50 border border-slate-200 pl-2.5 pr-1.5 py-1.5">
           <MiniCrest teamId={selGame.rival} away={selGame.away} />
           <span className="flex-1 min-w-0 text-[12.5px] leading-tight text-slate-700">{gameLabel(selected, selGame, m.day, true)}</span>
+          {m.setDay && selected !== m.day && (
+            <button
+              type="button"
+              onClick={() => m.setDay?.(selected)}
+              title={t('Take the Agenda to this day')}
+              className="h-9 px-2 rounded-md border border-slate-200 bg-white text-[12px] font-semibold text-slate-900 cursor-pointer inline-flex items-center gap-1 shrink-0"
+            >
+              <MapPin className="w-3.5 h-3.5" />
+              {t("I'm here")}
+            </button>
+          )}
           <button type="button" onClick={() => onEdit(selected)} aria-label={t('Edit game')} title={t('Edit game')} className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-900 cursor-pointer inline-flex items-center justify-center shrink-0">
             <Pencil className="w-4 h-4" />
           </button>
@@ -1003,9 +1027,9 @@ function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: stri
   );
 }
 
-export function GameDayCard({ state, onOpen }: { state: LeagueLedgerState; onOpen: () => void }) {
+export function GameDayCard({ state, onOpen, onSetDay }: { state: LeagueLedgerState; onOpen: () => void; onSetDay?: (day: string) => void }) {
   const { t } = usePrefs();
-  const m = useMatchup(state);
+  const m = useMatchup(state, null, onSetDay);
   const gameLabel = useGameLabel();
   const [editing, setEditing] = useState(false);
   if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
@@ -1174,11 +1198,11 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
 }
 
 
-export function GameDayPage({ state, onBack }: { state: LeagueLedgerState; onBack: () => void }) {
+export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerState; onBack: () => void; onSetDay?: (day: string) => void }) {
   const { t, seasonShort } = usePrefs();
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
-  const m = useMatchup(state, selected);
+  const m = useMatchup(state, selected, onSetDay);
   const gameLabel = useGameLabel();
   const [editDay, setEditDay] = useState<string | null>(null);
   const previewRef = useRef<HTMLElement>(null);

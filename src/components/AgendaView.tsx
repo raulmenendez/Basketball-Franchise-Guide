@@ -337,7 +337,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
       {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
-        <GameDayCard state={state} onOpen={onOpenGameDay} />
+        <GameDayCard state={state} onOpen={onOpenGameDay} onSetDay={onSetDay} />
       )}
 
       {savedDay && overdue.length === 0 && today.length === 0 && (
