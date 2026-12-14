@@ -22,7 +22,9 @@ const cache: Partial<Record<EraId, RealEraData>> = {};
 
 function loadEra(era: EraId): Promise<RealEraData> {
   const p =
-    era === 'kobe'
+    era === 'modern'
+      ? import('../data/real/modern.json')
+      : era === 'kobe'
       ? import('../data/real/kobe.json')
       : era === 'magic'
         ? import('../data/real/magic.json')

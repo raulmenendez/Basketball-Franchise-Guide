@@ -8,6 +8,7 @@
  *
  *   node scripts/build-game-day.mjs                       # downloads the CSVs
  *   node scripts/build-game-day.mjs pergame.csv adv.csv shooting.csv
+ *   ONLY=modern node scripts/build-game-day.mjs   # one era only
  *
  * Output: src/data/gameDay/{era}-{season}.json
  *   players[normalizedName] = [ovr, ptsPerGame, ftPercent, ftaPerGame, ...scores, rebPerGame, astPerGame]
@@ -26,7 +27,8 @@ const TARGETS = [
   { era: 'magic', year: 1984 },
   { era: 'jordan', year: 1992 },
   { era: 'kobe', year: 2003 },
-];
+  { era: 'modern', year: 2027 }, // season in progress: rebuild to refresh
+].filter((t) => !process.env.ONLY || t.era === process.env.ONLY);
 export const SKILLS = ['paint', 'mid', 'three', 'reb', 'ast', 'blk', 'stl', 'def', 'score'];
 const POOL_MIN_MPG = 15;
 

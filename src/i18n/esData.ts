@@ -45,4 +45,6 @@ export const ERA_NOTES_ES: Record<SeasonId, string> = {
   '2008-09': 'Billups por Iverson cambia a Denver y Detroit; Kobe gana su cuarto anillo sin Shaq.',
   '2009-10':
     'Shaq a Cleveland, Vince Carter a Orlando y Richard Jefferson a San Antonio; los Lakers repiten ante Boston y cierran la Era Kobe.',
+  '2026-27':
+    'Noche inaugural de la Era Moderna en NBA 2K (20 oct. 2026): los Knicks defienden el título de 2026, Giannis Antetokounmpo empieza su primera temporada en Miami, Jaylen Brown y Paul George han cambiado Boston por Filadelfia y viceversa, Kawhi Leonard es raptor, Ja Morant juega en Portland y LaMelo Ball en Minnesota. La final de la NBA Cup es en Indianápolis (11 dic.) y el cierre de mercado, el 11 feb. 2027.',
 };
