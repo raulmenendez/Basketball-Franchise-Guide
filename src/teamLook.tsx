@@ -257,12 +257,13 @@ interface TeamLookValue {
 
 const TeamLookContext = createContext<TeamLookValue | null>(null);
 
-function seasonIndex(season: SeasonId) {
-  return SEASONS.findIndex((s) => s.id === season);
-}
+type IdentityData = { teamMap: typeof TEAM_MAP; seasons: typeof SEASONS };
 
-export function resolveIdentity(teamId: string, season: SeasonId, real = false) {
-  const team = TEAM_MAP[teamId];
+export function resolveIdentity(teamId: string, season: SeasonId, real = false, data?: IdentityData) {
+  const teamMap = data?.teamMap ?? TEAM_MAP;
+  const seasons = data?.seasons ?? SEASONS;
+  const seasonIndex = (id: SeasonId) => seasons.findIndex((s) => s.id === id);
+  const team = teamMap[teamId];
   if (!team) return null;
   const current = seasonIndex(season);
   let look = { primary: team.primaryColor, secondary: team.secondaryColor, city: team.city, name: team.name, abbr: team.id };
