@@ -1,7 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { EraId } from '../data/eras';
 import { Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
-import photosData from '../data/gameDay/photos.json';
 
 /**
  * Game Day: a preview of your next game, your starting five against the rival's, with an
@@ -219,32 +218,6 @@ export function profileOf(player: Player, data: GameDayData, ovrOverrides: Recor
 /* ------------------------------------------------------------------ */
 /* Star duel: the best player of each starting five, face to face      */
 /* ------------------------------------------------------------------ */
-
-/** A free-licence photo of the player from the time (Wikimedia Commons), with its credit. */
-export interface StarPhoto {
-  file: string;
-  thumb: string;
-  year: number;
-  author: string;
-  license: string;
-}
-
-const PHOTOS = (photosData as { photos: Record<string, StarPhoto[]> }).photos;
-/** Photos taken more than this many years from the season are not shown (he would look older or younger). */
-const PHOTO_YEARS = 4;
-
-/** His photo closest to the season, if there is one from the time. */
-export function photoOf(p: PlayerProfile, season: SeasonId): StarPhoto | undefined {
-  const byName = normName(p.player.name);
-  const list = PHOTOS[byName] ?? PHOTOS[ALIASES[byName] ?? ''] ?? [];
-  const year = Number(season.slice(0, 4)) + 1;
-  return list
-    .filter((f) => Math.abs(f.year - year) <= PHOTO_YEARS)
-    .sort((a, b) => Math.abs(a.year - year) - Math.abs(b.year - year))[0];
-}
-
-/** Commons page of a photo, for its credit. */
-export const photoPage = (photo: StarPhoto) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(photo.file.replace(/ /g, '_'))}`;
 
 /** The team's star: best OVR among the starters (points break ties). */
 export function starOf(five: PlayerProfile[]): PlayerProfile | undefined {

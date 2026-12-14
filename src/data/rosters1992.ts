@@ -10,7 +10,7 @@ export const PLAYERS_DATABASE: Player[] = [
   // =========================================================================
   // ATLANTA HAWKS (1991-92 Jordan Era Start)
   // =========================================================================
-  { id: 'rumeal-robinson', name: 'Rumeal Robinson', pos: 'PG', jersey: '1', originTeamId: 'ATL', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Point Guard' },
+  { id: 'rumeal-robinson', name: 'Rumeal Robinson', pos: 'PG', jersey: '22', originTeamId: 'ATL', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Point Guard' },
   { id: 'stacey-augmon', name: 'Stacey Augmon', pos: 'SG', jersey: '2', originTeamId: 'ATL', entrySeason: '1991-92', isStarter: true, roleNote: 'Rookie Starting Wing' },
   { id: 'dominique-wilkins', name: 'Dominique Wilkins', pos: 'SF', jersey: '21', originTeamId: 'ATL', entrySeason: '1991-92', isStarter: true, roleNote: 'All-Star Franchise Wing' },
   { id: 'kevin-willis', name: 'Kevin Willis', pos: 'PF', jersey: '42', originTeamId: 'ATL', entrySeason: '1991-92', isStarter: true, roleNote: 'All-Star Forward' },
@@ -121,7 +121,7 @@ export const PLAYERS_DATABASE: Player[] = [
   { id: 'john-salley', name: 'John Salley', pos: 'PF', jersey: '22', originTeamId: 'DET', entrySeason: '1991-92', roleNote: 'Sixth Man Frontcourt' },
   { id: 'orlando-woolridge', name: 'Orlando Woolridge', pos: 'SF', jersey: '0', originTeamId: 'DET', entrySeason: '1991-92' },
   { id: 'darrell-walker', name: 'Darrell Walker', pos: 'PG', jersey: '5', originTeamId: 'DET', entrySeason: '1991-92' },
-  { id: 'brad-sellers', name: 'Brad Sellers', pos: 'PF', jersey: '4', originTeamId: 'DET', entrySeason: '1991-92' },
+  { id: 'brad-sellers', name: 'Brad Sellers', pos: 'PF', jersey: '2', originTeamId: 'DET', entrySeason: '1991-92' },
   { id: 'william-bedford', name: 'William Bedford', pos: 'C', jersey: '50', originTeamId: 'DET', entrySeason: '1991-92' },
 
   // =========================================================================
@@ -132,11 +132,11 @@ export const PLAYERS_DATABASE: Player[] = [
   { id: 'chris-mullin', name: 'Chris Mullin', pos: 'SF', jersey: '17', originTeamId: 'GSW', entrySeason: '1991-92', isStarter: true, roleNote: 'All-NBA First Team' },
   { id: 'billy-owens', name: 'Billy Owens', pos: 'PF', jersey: '30', originTeamId: 'GSW', entrySeason: '1991-92', isStarter: true, roleNote: 'Rookie Forward' },
   { id: 'tyrone-hill', name: 'Tyrone Hill', pos: 'C', jersey: '32', originTeamId: 'GSW', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Frontcourt' },
-  { id: 'mario-elie', name: 'Mario Elie', pos: 'SF', jersey: '17', originTeamId: 'GSW', entrySeason: '1991-92' },
+  { id: 'mario-elie', name: 'Mario Elie', pos: 'SF', jersey: '20', originTeamId: 'GSW', entrySeason: '1991-92' },
   { id: 'chris-gatling', name: 'Chris Gatling', pos: 'PF', jersey: '25', originTeamId: 'GSW', entrySeason: '1991-92' },
   { id: 'victor-alexander', name: 'Victor Alexander', pos: 'C', jersey: '52', originTeamId: 'GSW', entrySeason: '1991-92' },
   { id: 'alton-lister', name: 'Alton Lister', pos: 'C', jersey: '53', originTeamId: 'GSW', entrySeason: '1991-92' },
-  { id: 'vincent-askew', name: 'Vincent Askew', pos: 'SG', jersey: '17', originTeamId: 'GSW', entrySeason: '1991-92' },
+  { id: 'vincent-askew', name: 'Vincent Askew', pos: 'SG', jersey: '4', originTeamId: 'GSW', entrySeason: '1991-92' },
 
   // =========================================================================
   // HOUSTON ROCKETS (1991-92 Jordan Era Start)
@@ -159,7 +159,7 @@ export const PLAYERS_DATABASE: Player[] = [
   { id: 'reggie-miller', name: 'Reggie Miller', pos: 'SG', jersey: '31', originTeamId: 'IND', entrySeason: '1991-92', isStarter: true, missingInDefault2K: true, roleNote: 'Franchise Scorer' },
   { id: 'chuck-person', name: 'Chuck Person', pos: 'SF', jersey: '45', originTeamId: 'IND', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Small Forward' },
   { id: 'detlef-schrempf', name: 'Detlef Schrempf', pos: 'PF', jersey: '11', originTeamId: 'IND', entrySeason: '1991-92', isStarter: true, roleNote: 'Sixth Man / All-Star Forward' },
-  { id: 'rik-smits', name: 'Rik Smits', pos: 'C', jersey: '45', originTeamId: 'IND', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Center' },
+  { id: 'rik-smits', name: 'Rik Smits', pos: 'C', jersey: '24', originTeamId: 'IND', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Center' },
   { id: 'dale-davis', name: 'Dale Davis', pos: 'PF', jersey: '32', originTeamId: 'IND', entrySeason: '1991-92' },
   { id: 'vern-fleming', name: 'Vern Fleming', pos: 'PG', jersey: '10', originTeamId: 'IND', entrySeason: '1991-92' },
   { id: 'lasalle-thompson', name: 'LaSalle Thompson', pos: 'C', jersey: '41', originTeamId: 'IND', entrySeason: '1991-92' },
@@ -172,7 +172,7 @@ export const PLAYERS_DATABASE: Player[] = [
   { id: 'doc-rivers', name: 'Doc Rivers', pos: 'PG', jersey: '25', originTeamId: 'LAC', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Point Guard' },
   { id: 'ron-harper', name: 'Ron Harper', pos: 'SG', jersey: '4', originTeamId: 'LAC', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Shooting Guard' },
   { id: 'ken-norman', name: 'Ken Norman', pos: 'SF', jersey: '3', originTeamId: 'LAC', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Small Forward' },
-  { id: 'danny-manning', name: 'Danny Manning', pos: 'PF', jersey: '25', originTeamId: 'LAC', entrySeason: '1991-92', isStarter: true, roleNote: 'Franchise Forward' },
+  { id: 'danny-manning', name: 'Danny Manning', pos: 'PF', jersey: '5', originTeamId: 'LAC', entrySeason: '1991-92', isStarter: true, roleNote: 'Franchise Forward' },
   { id: 'charles-smith', name: 'Charles Smith', pos: 'C', jersey: '54', originTeamId: 'LAC', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Frontcourt' },
   { id: 'loy-vaught', name: 'Loy Vaught', pos: 'PF', jersey: '35', originTeamId: 'LAC', entrySeason: '1991-92' },
   { id: 'olden-polynice', name: 'Olden Polynice', pos: 'C', jersey: '34', originTeamId: 'LAC', entrySeason: '1991-92' },
@@ -255,7 +255,7 @@ export const PLAYERS_DATABASE: Player[] = [
   // =========================================================================
   { id: 'mark-jackson', name: 'Mark Jackson', pos: 'PG', jersey: '13', originTeamId: 'NYK', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Point Guard' },
   { id: 'gerald-wilkins', name: 'Gerald Wilkins', pos: 'SG', jersey: '21', originTeamId: 'NYK', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Shooting Guard' },
-  { id: 'xavier-mcdaniel', name: 'Xavier McDaniel', pos: 'SF', jersey: '34', originTeamId: 'NYK', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Small Forward' },
+  { id: 'xavier-mcdaniel', name: 'Xavier McDaniel', pos: 'SF', jersey: '32', originTeamId: 'NYK', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Small Forward' },
   { id: 'charles-oakley', name: 'Charles Oakley', pos: 'PF', jersey: '34', originTeamId: 'NYK', entrySeason: '1991-92', isStarter: true, roleNote: 'Starting Power Forward' },
   { id: 'patrick-ewing', name: 'Patrick Ewing', pos: 'C', jersey: '33', originTeamId: 'NYK', entrySeason: '1991-92', isStarter: true, roleNote: 'All-NBA Center' },
   { id: 'john-starks', name: 'John Starks', pos: 'SG', jersey: '3', originTeamId: 'NYK', entrySeason: '1991-92', roleNote: 'Sixth Man Guard' },
