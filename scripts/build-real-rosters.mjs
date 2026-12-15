@@ -335,7 +335,34 @@ function parseTeamSeason(text) {
   const named = [...scope.matchAll(/\|\s*(?:first|name)\s*=\s*([^|}\n]+)\|\s*last\s*=\s*([^|}\n]+)/gi)].map((m) => `${m[1].trim()} ${m[2].trim()}`);
   // Plain-text roster tables: a cell that looks like "First Last".
   const plainNames = [...scope.matchAll(/^\|\s*([A-Z][\w.'-]+(?: [A-Z][\w.'-]+){1,2})\s*$/gm)].map((m) => m[1]);
-  return { w, l, playoffs, stats, candidates: [...new Set([...links, ...sortnames, ...named, ...plainNames])] };
+  return { w, l, playoffs, stats, numbers: rosterNumbers(text), candidates: [...new Set([...links, ...sortnames, ...named, ...plainNames])] };
+}
+
+/** Jersey numbers from the roster: {{Basketball roster player|num=23|first=…|last=…}} or a plain roster table. */
+function rosterNumbers(text) {
+  const out = [];
+  const isNum = (n) => /^\d{1,2}$/.test(n);
+  for (const m of text.matchAll(/\{\{\s*(?:Basketball|NBA)[ _]roster[ _]player\s*\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi)) {
+    const named = {};
+    for (const a of splitTop(m[1], '|')) {
+      const i = a.indexOf('=');
+      if (i > 0) named[a.slice(0, i).trim().toLowerCase()] = a.slice(i + 1).trim();
+    }
+    const n = plain(named.num ?? named.number ?? named.no ?? '');
+    const name = `${plain(named.first ?? '')} ${plain(named.last ?? '')}`.trim();
+    if (!isNum(n) || !name) continue;
+    const title = named.link ? plain(named.link) : named.dab ? `${name} (${plain(named.dab)})` : name;
+    out.push({ name, title, num: n });
+  }
+  if (out.length) return out;
+  const sec = section(text, /\n=+\s*(?:Final |Current |Team )?roster\b[^=\n]*=+/i);
+  for (const row of (sec && parseTable(sec)) ?? []) {
+    const n = row.map((c) => plain(c.v)).find(isNum);
+    const who = row.map((c) => c.v).find((v) => /\[\[|\{\{\s*sortname/i.test(v));
+    const p = n && who && playerCell(who);
+    if (p) out.push({ ...p, num: n });
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- Player article
@@ -375,7 +402,9 @@ function parsePlayer(text) {
       rows.push({ team: seasonKey(teamLink(cells[i])), g: num(cells[i + 1]), gs: num(cells[i + 2]) ?? 0, mpg: num(cells[i + 3]) ?? 0 });
     }
   }
-  return { pos: posFrom(infoPos), isNbaPlayer, rows };
+  // The infobox number only helps when the player wore a single one.
+  const infoNum = plain(text.match(/\|\s*number\s*=\s*([^\n]*)/)?.[1] ?? '');
+  return { pos: posFrom(infoPos), isNbaPlayer, rows, number: /^\d{1,2}$/.test(infoNum) ? infoNum : null };
 }
 
 // ---------------------------------------------------------------- Build
@@ -459,4 +488,47 @@ for (const [era, seasons] of Object.entries(out)) {
   const sorted = Object.fromEntries(Object.entries(seasons).map(([s, teams]) => [s, Object.fromEntries(Object.entries(teams).sort(([a], [b]) => a.localeCompare(b)))]));
   writeFileSync(join(outDir, `${era}.json`), JSON.stringify({ source: SOURCE, seasons: sorted }) + '\n');
 }
+// ---------------------------------------------------------------- Jersey numbers
+
+/**
+ * jerseys.json: era → app player name → [[season start year, team id, number], …] from the roster of each
+ * team-season article, oldest first, plus [0, '', number] when the player article names a single number.
+ */
+const jerseys = {};
+const jerseyReport = {};
+for (const p of plan) {
+  const r = (jerseyReport[p.era] ??= { seasons: 0, withRoster: 0, numbers: 0 });
+  r.seasons++;
+  if (!p.info?.numbers?.length) continue;
+  r.withRoster++;
+  for (const x of p.info.numbers) {
+    const list = ((jerseys[p.era] ??= {})[appName(x.name, x.title, p.id)] ??= []);
+    if (!list.some(([y, t]) => y === p.y && t === p.id)) { list.push([p.y, p.id, x.num]); r.numbers++; }
+  }
+}
+for (const p of plan) {
+  for (const s of p.info?.stats ?? []) {
+    const n = players[s.title]?.number;
+    const list = ((jerseys[p.era] ??= {})[appName(s.name, s.title, p.id)] ??= []);
+    if (n && !list.some(([y]) => y === 0)) list.push([0, '', n]);
+  }
+}
+const jerseyOut = {};
+for (const [era, byName] of Object.entries(jerseys)) {
+  jerseyOut[era] = {};
+  for (const [name, list] of Object.entries(byName).sort(([a], [b]) => a.localeCompare(b))) {
+    if (!list.length) continue;
+    list.sort((a, b) => a[0] - b[0] || a[1].localeCompare(b[1]));
+    // Keep a season only when the team or the number changes.
+    jerseyOut[era][name] = list.filter((x, i) => {
+      const prev = list.slice(0, i).reverse().find((q) => q[1] === x[1] && q[0] > 0);
+      return x[0] === 0 || !prev || prev[2] !== x[2];
+    });
+  }
+}
+writeFileSync(join(outDir, 'jerseys.json'), JSON.stringify({ source: SOURCE, eras: jerseyOut }) + '\n');
+for (const [era, r] of Object.entries(jerseyReport)) {
+  console.log(`Jerseys ${era}: rosters in ${r.withRoster}/${r.seasons} team-seasons, ${r.numbers} numbers, ${Object.keys(jerseyOut[era] ?? {}).length} players`);
+}
+
 console.log(`From stats tables: ${report.table} · from player careers: ${report.careers} · without data: ${report.missing}`);
