@@ -71,6 +71,8 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
+          // The main bundle carries every era's rosters and moves (over 2 MiB with the LeBron Era).
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           runtimeCaching: [
             {
