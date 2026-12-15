@@ -48,6 +48,7 @@ const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
   'magic:1983-84': () => import('../data/gameDay/magic-1983-84.json'),
   'jordan:1991-92': () => import('../data/gameDay/jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/kobe-2002-03.json'),
+  'lebron:2010-11': () => import('../data/gameDay/lebron-2010-11.json'),
   'modern:2026-27': () => import('../data/gameDay/modern-2026-27.json'),
 };
 
@@ -56,6 +57,7 @@ const SCHEDULES: Partial<Record<string, () => Promise<{ default: unknown }>>> = 
   'magic:1983-84': () => import('../data/gameDay/schedule-magic-1983-84.json'),
   'jordan:1991-92': () => import('../data/gameDay/schedule-jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/schedule-kobe-2002-03.json'),
+  'lebron:2010-11': () => import('../data/gameDay/schedule-lebron-2010-11.json'),
   'modern:2026-27': () => import('../data/gameDay/schedule-modern-2026-27.json'),
 };
 

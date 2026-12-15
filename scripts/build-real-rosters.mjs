@@ -12,7 +12,7 @@
  *   node scripts/build-real-rosters.mjs            # downloads what is not cached yet
  *   node scripts/build-real-rosters.mjs --offline  # only uses scripts/.cache/wikipedia
  *
- * Output: src/data/real/magic.json, jordan.json and kobe.json
+ * Output: src/data/real/magic.json, jordan.json, kobe.json and lebron.json
  *   seasons[seasonId][teamId] = { w, l, playoffs, players: [name, pos, games, gamesStarted, minutesPerGame][] }
  *   The first 5 players are the most frequent starters (by games started, ordered PG→C);
  *   the rest are the next players by total minutes played for that team.
@@ -34,6 +34,7 @@ const ERAS = {
   magic: { from: 1983, to: 1990 },
   jordan: { from: 1991, to: 2001 },
   kobe: { from: 2002, to: 2009 },
+  lebron: { from: 2010, to: 2010 },
 };
 
 /** App team id → Wikipedia franchise name for a season, or null if the team did not play then. */
@@ -50,7 +51,9 @@ function franchise(id, y, era) {
     case 'LAC': return y <= 1983 ? 'San Diego Clippers' : 'Los Angeles Clippers';
     case 'SAC': return y <= 1984 ? 'Kansas City Kings' : 'Sacramento Kings';
     case 'WAS': return y <= 1996 ? 'Washington Bullets' : 'Washington Wizards';
-    case 'SEA': return y <= 2007 ? 'Seattle SuperSonics' : 'Oklahoma City Thunder';
+    // The Kobe era keeps Oklahoma City under the Seattle team id; the LeBron era uses OKC.
+    case 'SEA': return era === 'lebron' ? null : y <= 2007 ? 'Seattle SuperSonics' : 'Oklahoma City Thunder';
+    case 'OKC': return era === 'lebron' ? 'Oklahoma City Thunder' : null;
     case 'MIA': return y >= 1988 ? 'Miami Heat' : null;
     case 'CHA': return y >= 1988 && y <= 2001 ? 'Charlotte Hornets' : y >= 2004 ? 'Charlotte Bobcats' : null;
     case 'MIN': return y >= 1989 ? 'Minnesota Timberwolves' : null;
@@ -58,13 +61,13 @@ function franchise(id, y, era) {
     case 'TOR': return y >= 1995 ? 'Toronto Raptors' : null;
     // The Jordan era keeps the 2001-02 Memphis Grizzlies under the Vancouver team id.
     case 'VAN': return era === 'jordan' && y >= 1995 ? (y <= 2000 ? 'Vancouver Grizzlies' : 'Memphis Grizzlies') : null;
-    case 'MEM': return era === 'kobe' && y >= 2001 ? 'Memphis Grizzlies' : null;
+    case 'MEM': return (era === 'kobe' || era === 'lebron') && y >= 2001 ? 'Memphis Grizzlies' : null;
     case 'NOH': return y >= 2002 ? (y === 2005 || y === 2006 ? 'New Orleans/Oklahoma City Hornets' : 'New Orleans Hornets') : null;
     default: return null;
   }
 }
 const TEAM_IDS = ['ATL', 'BOS', 'CHA', 'CHI', 'CLE', 'DAL', 'DEN', 'DET', 'GSW', 'HOU', 'IND', 'LAC', 'LAL', 'MEM', 'MIA',
-  'MIL', 'MIN', 'NJN', 'NOH', 'NYK', 'ORL', 'PHI', 'PHX', 'POR', 'SAC', 'SAS', 'SEA', 'TOR', 'UTA', 'VAN', 'WAS'];
+  'MIL', 'MIN', 'NJN', 'NOH', 'NYK', 'OKC', 'ORL', 'PHI', 'PHX', 'POR', 'SAC', 'SAS', 'SEA', 'TOR', 'UTA', 'VAN', 'WAS'];
 
 /** Compares team-season titles across spellings: "1977-78 …", "1977–78 …", "1999–2000 …". */
 const seasonKey = (title) => title.trim().replace(/^(\d{4})[-–](\d{2}|\d{4})/, (_, y) => `${y}`).replace(/_/g, ' ').toLowerCase();

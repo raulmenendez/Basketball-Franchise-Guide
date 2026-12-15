@@ -32,6 +32,8 @@ export type SeasonId =
   | '2007-08'
   | '2008-09'
   | '2009-10'
+  // LeBron Era (NBA 2K MyNBA Eras: 2010–2016)
+  | '2010-11'
   // Modern Era (NBA 2K MyNBA Eras: the current season)
   | '2026-27';
 

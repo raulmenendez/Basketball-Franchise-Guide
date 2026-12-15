@@ -24,7 +24,8 @@ const TARGETS = [
   { era: 'magic', year: 1984 },
   { era: 'jordan', year: 1992 },
   { era: 'kobe', year: 2003 },
-];
+  { era: 'lebron', year: 2011 },
+].filter((t) => !process.env.ONLY || t.era === process.env.ONLY);
 
 /** Basketball-Reference ids that differ from the app's team ids. */
 const IDS = { CHH: 'CHA', PHO: 'PHX', WSB: 'WAS', KCK: 'SAC', SDC: 'LAC' };

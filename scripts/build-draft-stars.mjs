@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const BASE = 'https://raw.githubusercontent.com/sumitrodatta/bball-reference-datasets/master/Data/';
-const YEARS = [[1984, 1991], [1992, 2002], [2003, 2010]];
+const YEARS = [[1984, 1991], [1992, 2002], [2003, 2011]];
 const MIN_WIN_SHARES = 40;
 const dir = process.argv[2];
 
