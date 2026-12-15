@@ -1,4 +1,6 @@
-import { ArrowRight, Lock, SlidersHorizontal } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Lock, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { useState } from 'react';
+import { ResetEraDialog } from './ResetEraDialog';
 import type { ActiveTab } from './TopBar';
 import { ERA_DATASETS, EraId } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -79,12 +81,14 @@ function EraTile({
   save,
   onEnter,
   onSetup,
+  onReset,
 }: {
   era: HomeEra;
   current: boolean;
   save: Save | null;
   onEnter: (id: EraId) => void;
   onSetup: (id: EraId) => void;
+  onReset: (id: EraId) => void;
 }) {
   const { t, lang } = usePrefs();
   const status = statusOf(era);
@@ -146,6 +150,18 @@ function EraTile({
       <span className="pointer-events-none relative flex items-start justify-end" aria-hidden="true">
         <span className="shrink-0">{badge}</span>
       </span>
+      {/* Era in progress: start its simulation over (asks first). */}
+      {playing && era.id && (
+        <button
+          type="button"
+          onClick={() => onReset(era.id as EraId)}
+          aria-label={t('Reset {era}', { era: name })}
+          title={t('Reset {era}', { era: name })}
+          className="absolute z-10 left-2 top-2 sm:left-3 sm:top-3 inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-[#fff]/15 border border-[#fff]/35 text-[#fff] backdrop-blur-sm hover:bg-[#b91c1c] hover:border-[#fff]/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fff]"
+        >
+          <RotateCcw className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+        </button>
+      )}
       <span className="pointer-events-none relative block whitespace-nowrap" aria-hidden="true">
         <span className="block font-condensed text-[40px] sm:text-5xl font-extrabold leading-[0.9] tabular-nums">{era.year}</span>
         <span className="block font-display text-[15px] sm:text-lg font-bold mt-0.5">{name}</span>
@@ -191,8 +207,22 @@ function AppIcon({ className = '' }: { className?: string }) {
   return <img src={`${import.meta.env.BASE_URL}icon.svg`} alt="" className={`shrink-0 ${className}`} />;
 }
 
-export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId, tab?: ActiveTab) => void }) {
+export function EraHome({
+  eraId,
+  onEnter,
+  onReset,
+  resetNotice,
+}: {
+  eraId: EraId;
+  onEnter: (id: EraId, tab?: ActiveTab) => void;
+  onReset: (id: EraId) => void;
+  resetNotice?: { id: EraId; n: number } | null;
+}) {
   const { t } = usePrefs();
+  // Era whose reset is being confirmed.
+  const [confirmReset, setConfirmReset] = useState<EraId | null>(null);
+  const [hiddenNotice, setHiddenNotice] = useState(0);
+  const notice = resetNotice && resetNotice.n !== hiddenNotice ? resetNotice : null;
   const save = readSave(eraId);
   const eraName = t(ERA_DATASETS[eraId].meta.name);
   const available = HOME_ERAS.filter((e) => statusOf(e) !== 'locked').length;
@@ -205,7 +235,7 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
     : t('Your progress is saved on this device.');
 
   const tiles = HOME_ERAS.map((e) => (
-    <EraTile key={e.key} era={e} current={e.id === eraId} save={e.id ? readSave(e.id) : null} onEnter={(id) => onEnter(id)} onSetup={(id) => onEnter(id, 'timeline')} />
+    <EraTile key={e.key} era={e} current={e.id === eraId} save={e.id ? readSave(e.id) : null} onEnter={(id) => onEnter(id)} onSetup={(id) => onEnter(id, 'timeline')} onReset={setConfirmReset} />
   ));
 
   return (
@@ -244,6 +274,26 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
             ))}
           </ul>
         </section>
+
+        {notice && (
+          <div
+            role="status"
+            className="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm text-emerald-900"
+          >
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" aria-hidden="true" />
+            <span className="flex-1">
+              {t('{era} reset. Start a new simulation when you like.', { era: t(ERA_DATASETS[notice.id].meta.name) })}
+            </span>
+            <button
+              type="button"
+              onClick={() => setHiddenNotice(notice.n)}
+              aria-label={t('Close')}
+              className="shrink-0 inline-flex items-center justify-center w-7 h-7 rounded-full hover:bg-emerald-100 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
 
         <div className="flex items-center justify-between mt-6 mb-2.5 font-condensed text-[13px] font-bold uppercase tracking-[0.14em] text-slate-500">
           <h2>{t('Choose your era')}</h2>
@@ -299,6 +349,18 @@ export function EraHome({ eraId, onEnter }: { eraId: EraId; onEnter: (id: EraId,
         <p className="mt-4 text-center text-[11px] text-slate-500">
           {t(UNOFFICIAL_NOTICE)}
         </p>
+        {confirmReset && (
+          <ResetEraDialog
+            eraName={t(ERA_DATASETS[confirmReset].meta.name)}
+            startLabel={ERA_DATASETS[confirmReset].meta.startLabel}
+            onCancel={() => setConfirmReset(null)}
+            onConfirm={() => {
+              const id = confirmReset;
+              setConfirmReset(null);
+              onReset(id);
+            }}
+          />
+        )}
       </div>
     </main>
   );
