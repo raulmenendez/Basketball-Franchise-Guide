@@ -6,6 +6,8 @@ export interface EraSwitch {
   switchEra: (id: EraId) => void;
   /** Shows the start screen with every era. */
   openHome: () => void;
+  /** Starts the era's simulation over (erases its save on this device) and shows the start screen. */
+  resetEra: (id: EraId) => void;
 }
 
 export const EraContext = createContext<EraSwitch | null>(null);

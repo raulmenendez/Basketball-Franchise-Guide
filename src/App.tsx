@@ -28,6 +28,8 @@ import type { AgendaItem } from './utils/agenda';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
+import { ResetEraDialog } from './components/ResetEraDialog';
+import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from './data/era';
@@ -581,12 +583,10 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
     }
   };
 
-  const handleConfirmReset = () => {
-    setState(defaultState());
-    setSelectedTeamFilter('ALL');
-    setResetConfirmOpen(false);
-    setToastMessage(t('Reset all decisions back to untouched 2K {start} rosters.', { start: ERA.startLabel }));
-  };
+  const { resetEra } = useEraSwitch();
+  const closeResetConfirm = useCallback(() => setResetConfirmOpen(false), []);
+  // Erases this era's whole save (moves, Agenda day, Game Day, team) and goes back to the start screen.
+  const handleConfirmReset = () => resetEra(ERA.id);
 
   return (
     <TeamLookProvider season={state.activeSeason}>
@@ -809,42 +809,14 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
         onSubmitCustomTrade={handleSubmitCustomTrade}
       />
 
-      {/* In-app Reset Confirmation Dialog (no window.confirm) */}
+      {/* Reset the era (no window.confirm) */}
       {resetConfirmOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="reset-dialog-title"
-        >
-          <div className="bg-white border border-slate-200 rounded-t-2xl sm:rounded-lg max-w-md w-full p-6 space-y-4">
-            <h2
-              id="reset-dialog-title"
-              className="font-display text-lg font-bold text-slate-900"
-            >
-              {t('Reset to 2K Starting Baseline?')}
-            </h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              {t('This clears all executed, skipped, custom trade, and retirement decisions and restores every franchise to its untouched {start} 2K {era} starting roster.', { start: ERA.startLabel, era: t(ERA.name) })}
-            </p>
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setResetConfirmOpen(false)}
-                className="px-4 py-2 min-h-11 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
-              >
-                {t('Cancel')}
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmReset}
-                className="px-4 py-2 min-h-11 sm:min-h-9 rounded-md bg-red-700 hover:bg-red-800 text-white text-xs font-medium cursor-pointer"
-              >
-                {t('Confirm Reset')}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ResetEraDialog
+          eraName={t(ERA.name)}
+          startLabel={ERA.startLabel}
+          onCancel={closeResetConfirm}
+          onConfirm={handleConfirmReset}
+        />
       )}
 
       <BackToTop />

@@ -13,7 +13,7 @@ export interface BackupActionsProps {
   onDone?: () => void;
 }
 
-/** Save note, app install, export/import of the ledger and reset to the 2K start. */
+/** Save note, app install, export/import of the ledger and reset of the era. */
 export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDone }: BackupActionsProps) {
   const { t } = usePrefs();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -60,10 +60,10 @@ export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDon
           onResetLedger();
           onDone?.();
         }}
-        className={`${btn} w-full text-slate-600 hover:bg-red-50 hover:border-red-200 hover:text-red-700 transition-colors`}
+        className={`${btn.replace('border-slate-200', 'border-red-200').replace('text-slate-700', 'text-red-700').replace('hover:bg-slate-50', 'hover:bg-red-50')} w-full font-semibold transition-colors`}
       >
         <RotateCcw className="w-3.5 h-3.5" />
-        <span>{t('Reset to 2K Start')}</span>
+        <span>{t('Reset {era}', { era: t(ERA.name) })}</span>
       </button>
       <div className="pt-1 text-center font-mono text-[10px] text-slate-400 tabular-nums">
         {t('Version {v}', { v: APP_VERSION })}

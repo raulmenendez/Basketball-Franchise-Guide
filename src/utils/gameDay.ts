@@ -504,6 +504,17 @@ function write(era: EraId, next: Stored) {
   listeners.forEach((l) => l());
 }
 
+/** Erases every Game Day note of the era: games, results, W-L and the OVR you noted. */
+export function clearGameDaySaved(era: EraId) {
+  try {
+    localStorage.removeItem(storeKey(era));
+  } catch {
+    /* ignore */
+  }
+  snapshots[era] = EMPTY;
+  listeners.forEach((l) => l());
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);

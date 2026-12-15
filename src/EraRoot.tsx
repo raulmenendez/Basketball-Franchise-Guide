@@ -5,6 +5,7 @@ import type { ActiveTab } from './components/TopBar';
 import { setActiveEra } from './data/era';
 import { ERA_DATASETS, EraId } from './data/eras';
 import { EraContext } from './eraContext';
+import { resetEraSave } from './utils/eraReset';
 
 const ERA_KEY = 'ui-era';
 /** Set once the start screen has been passed in this app session (tab or PWA launch). */
@@ -61,6 +62,15 @@ export function EraRoot() {
     window.scrollTo({ top: 0 });
   }, []);
 
+  // Era just reset, to confirm it on the start screen (n makes each reset a new notice).
+  const [resetNotice, setResetNotice] = useState<{ id: EraId; n: number } | null>(null);
+  const resetEra = useCallback((id: EraId) => {
+    resetEraSave(id);
+    setResetNotice((prev) => ({ id, n: (prev?.n ?? 0) + 1 }));
+    setShowHome(true);
+    window.scrollTo({ top: 0 });
+  }, []);
+
   const enterEra = useCallback((id: EraId, tab: ActiveTab = 'history') => {
     try {
       sessionStorage.setItem(HOME_SEEN_KEY, '1');
@@ -70,14 +80,15 @@ export function EraRoot() {
     setEraId(id);
     setStartTab(tab);
     setShowHome(false);
+    setResetNotice(null);
     window.scrollTo({ top: 0 });
   }, []);
 
-  const value = useMemo(() => ({ eraId, switchEra, openHome }), [eraId, switchEra, openHome]);
+  const value = useMemo(() => ({ eraId, switchEra, openHome, resetEra }), [eraId, switchEra, openHome, resetEra]);
 
   return (
     <EraContext.Provider value={value}>
-      {showHome ? <EraHome eraId={eraId} onEnter={enterEra} /> : <App key={eraId} initialTab={startTab} />}
+      {showHome ? <EraHome eraId={eraId} onEnter={enterEra} onReset={resetEra} resetNotice={resetNotice} /> : <App key={eraId} initialTab={startTab} />}
     </EraContext.Provider>
   );
 }
