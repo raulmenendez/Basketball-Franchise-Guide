@@ -338,11 +338,11 @@ function parseTeamSeason(text) {
   return { w, l, playoffs, stats, numbers: rosterNumbers(text), candidates: [...new Set([...links, ...sortnames, ...named, ...plainNames])] };
 }
 
-/** Jersey numbers from the roster: {{Basketball roster player|num=23|first=…|last=…}} or a plain roster table. */
+/** Jersey numbers from the roster: {{player2 | num = 23 | first = … | last = …}} or a plain roster table. */
 function rosterNumbers(text) {
   const out = [];
   const isNum = (n) => /^\d{1,2}$/.test(n);
-  for (const m of text.matchAll(/\{\{\s*(?:Basketball|NBA)[ _]roster[ _]player\s*\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi)) {
+  for (const m of text.matchAll(/\{\{\s*(?:player2|(?:Basketball|NBA)[ _]roster[ _]player)\s*\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi)) {
     const named = {};
     for (const a of splitTop(m[1], '|')) {
       const i = a.indexOf('=');
@@ -494,18 +494,6 @@ for (const [era, seasons] of Object.entries(out)) {
  * jerseys.json: era → app player name → [[season start year, team id, number], …] from the roster of each
  * team-season article, oldest first, plus [0, '', number] when the player article names a single number.
  */
-// DEBUG (temporary): how rosters and infobox numbers look in the articles.
-for (const t of ['1991–92 Chicago Bulls season', '1983–84 Los Angeles Lakers season', '2010–11 Miami Heat season', '1995–96 Orlando Magic season']) {
-  const text = teamPages[t]?.text ?? '';
-  const i = text.search(/roster/i);
-  console.log(`DEBUG ${t}: roster@${i}\n${text.slice(Math.max(0, i - 200), i + 1800)}\n-----`);
-  const j = text.search(/\|\s*num\s*=|\{\{\s*[^|}]*roster/i);
-  console.log(`DEBUG2 ${t}: @${j}\n${j >= 0 ? text.slice(j, j + 600) : ''}\n-----`);
-}
-for (const t of ['Michael Jordan', 'Scottie Pippen', 'Horace Grant', 'B. J. Armstrong']) {
-  const text = playerPages[t]?.text ?? '';
-  console.log(`DEBUG ${t}: ${(text.match(/\|\s*number\s*=[^\n]*/) ?? [''])[0]} | ${(text.match(/\|\s*(?:team|years)1\s*=[^\n]*/g) ?? []).join(' ')}`);
-}
 const jerseys = {};
 const jerseyReport = {};
 for (const p of plan) {
