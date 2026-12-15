@@ -1,6 +1,7 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MapPin, Pencil, Trash2, X } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
+import { jerseyFor } from '../data/jerseys';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
@@ -883,12 +884,16 @@ function luminance(hex: string) {
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
 
+/** Season shown by Game Day, so each jersey carries the number worn with that team that season. */
+const JerseySeason = createContext<SeasonId | null>(null);
+
 /**
  * The player's jersey with his number, in his team's colours of the season: white at home and
- * the team colour away, as in 2K. Initials when the data has no number.
+ * the team colour away, as in 2K. Initials only when no roster gives his number.
  */
 function Jersey({ p, teamId, home, size }: { p: PlayerProfile; teamId: string; home: boolean; size: number }) {
   const { getLook } = useTeamLook();
+  const season = useContext(JerseySeason);
   const look = getLook(teamId);
   const primary = look?.primary ?? '#334155';
   const secondary = look?.secondary ?? '#94a3b8';
@@ -896,7 +901,7 @@ function Jersey({ p, teamId, home, size }: { p: PlayerProfile; teamId: string; h
   const kit = home
     ? { body: '#ffffff', edge: '#cbd5e1', num: light ? secondary : primary, outline: light ? primary : secondary, trim: light ? secondary : primary }
     : { body: primary, edge: primary, num: light ? '#111827' : '#ffffff', outline: secondary, trim: secondary };
-  const label = p.player.jersey?.trim() || initials(p);
+  const label = jerseyFor(ERA.id, p.player.name, teamId, season ?? undefined) || p.player.jersey?.trim() || initials(p);
   const fontSize = label.length > 2 ? 26 : label.length > 1 ? 36 : 42;
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" style={{ filter: 'drop-shadow(0 1px 2px #0004)' }} aria-hidden>
@@ -1087,6 +1092,7 @@ export function GameDayCard({ state, onOpen, onSetDay }: { state: LeagueLedgerSt
   }
 
   return (
+    <JerseySeason.Provider value={m.season}>
     <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
       <MatchHeader
         myTeam={m.myTeam}
@@ -1119,6 +1125,7 @@ export function GameDayCard({ state, onOpen, onSetDay }: { state: LeagueLedgerSt
       </div>
       {editor}
     </section>
+    </JerseySeason.Provider>
   );
 }
 
@@ -1287,6 +1294,7 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
   const focus = m.focus;
 
   return (
+    <JerseySeason.Provider value={m.season}>
     <div className="max-w-2xl lg:mx-auto">
       {back}
       {title}
@@ -1374,5 +1382,6 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
       )}
       {editor}
     </div>
+    </JerseySeason.Provider>
   );
 }

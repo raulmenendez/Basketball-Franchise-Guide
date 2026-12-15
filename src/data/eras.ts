@@ -31,6 +31,7 @@ import { MODERN_RETIREMENTS, MODERN_SIGNINGS, MODERN_TRADES } from './modern/mov
 import { MODERN_PLAYER_MAP, MODERN_PLAYERS_DATABASE } from './modern/rosters2026';
 import { MODERN_SEASONS, MODERN_TEAM_MAP, MODERN_TEAMS } from './modern/teams2026';
 import { SEASONS as JORDAN_SEASONS, TEAM_MAP as JORDAN_TEAM_MAP, TEAMS_1992 } from './teams1992';
+import { fillJerseys } from './jerseys';
 
 export type EraId = 'magic' | 'jordan' | 'kobe' | 'lebron' | 'modern';
 
@@ -511,6 +512,8 @@ const MODERN: EraDataset = {
 };
 
 export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE, lebron: LEBRON, modern: MODERN };
+// Players the era files list without a number get the one from the real rosters (cards, Game Day jerseys).
+for (const [id, d] of Object.entries(ERA_DATASETS)) fillJerseys(id, d.players);
 export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe', 'lebron', 'modern'];
 
 export function isSeasonReady(meta: EraMeta, season: SeasonId) {
