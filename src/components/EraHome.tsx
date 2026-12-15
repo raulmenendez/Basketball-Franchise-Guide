@@ -302,7 +302,7 @@ export function EraHome({
 
         <p className="-mt-1 mb-2.5 flex items-center gap-1.5 text-xs text-slate-500">
           <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          {t('Tap the settings icon to set up that era in 2K.')}
+          {t('Tap the settings icon to set up that era in your save.')}
         </p>
 
         {/* Phones: 2 columns */}

@@ -26,7 +26,7 @@ export const ES: Record<string, string> = {
   "Winter {year}": "Invierno {year}",
   "Late {month}": "Finales de {month}",
   "Enter {era}": "Entrar en la {era}",
-  "Tap the settings icon to set up that era in 2K.": "Toca el icono de ajustes para configurar esa era en 2K.",
+  "Tap the settings icon to set up that era in your save.": "Toca el icono de ajustes para configurar esa era en tu partida.",
   "1 move done": "1 movimiento hecho",
   "Change era": "Cambiar de era",
   "Set up {era}": "Configurar {era}",
