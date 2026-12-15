@@ -82,6 +82,7 @@ const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
   '1983-84': { season: '1983-10-28', playoffs: '1984-04-17' },
   '1991-92': { season: '1991-11-01', playoffs: '1992-04-23' },
   '2002-03': { season: '2002-10-29', playoffs: '2003-04-19' },
+  '2010-11': { season: '2010-10-26', deadline: '2011-02-24', playoffs: '2011-04-16', finals: '2011-05-31' },
   // Modern Era: the season being played (dates announced by the NBA).
   '2026-27': { season: '2026-10-20', deadline: '2027-02-11', playoffs: '2027-04-17' },
   '1998-99': { season: '1999-02-05', playoffs: '1999-05-08', finals: '1999-06-25' },

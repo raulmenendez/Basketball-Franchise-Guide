@@ -342,4 +342,16 @@
 [10,1,"IND","Paul George","SG","Fresno State",9,6,0,94,2011,"IND"],
 [13,1,"TOR","Ed Davis","PF","UNC",0,0,0,43,2011,"TOR"],
 [18,1,"OKC","Eric Bledsoe","PG","Kentucky",0,0,0,46,2011,"LAC"],
-[33,2,"SAC","Hassan Whiteside","C","Marshall",0,0,0,52,2011,"SAC"]]}
+[33,2,"SAC","Hassan Whiteside","C","Marshall",0,0,0,52,2011,"SAC"]],
+"2011":[[1,1,"CLE","Kyrie Irving","PG","Duke",9,3,0,92,2012,"CLE"],
+[2,1,"MIN","Derrick Williams","PF","Arizona",0,0,0,14,2012,"MIN"],
+[3,1,"UTA","Enes Freedom","C","",0,0,0,53,2012,"UTA"],
+[4,1,"CLE","Tristan Thompson","PF","Texas",0,0,0,49,2012,"CLE"],
+[5,1,"TOR","Jonas Valančiūnas","C","",0,0,0,88,2013,"TOR"],
+[9,1,"CHA","Kemba Walker","PG","UConn",4,1,0,60,2012,"CHA"],
+[11,1,"GSW","Klay Thompson","SG","Washington State",5,2,0,58,2012,"GSW"],
+[15,1,"IND","Kawhi Leonard","SF","San Diego State",7,6,0,112,2012,"SAS"],
+[16,1,"PHI","Nikola Vučević","C","USC",2,0,0,85,2012,"PHI"],
+[19,1,"CHA","Tobias Harris","SF","Tennessee",0,0,0,81,2012,"MIL"],
+[30,1,"CHI","Jimmy Butler","SG","Marquette",6,5,0,129,2012,"CHI"],
+[60,2,"SAC","Isaiah Thomas","PG","Washington",2,1,0,45,2012,"SAC"]]}

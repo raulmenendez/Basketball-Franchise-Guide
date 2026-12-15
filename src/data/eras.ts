@@ -20,13 +20,19 @@ import { JORDAN_EXTRA_PLAYERS, JORDAN_PLAYER_FIXES } from './jordan/extraPlayers
 import { JORDAN_EXTRA_TRADES } from './jordan/extraTrades';
 import { JORDAN_EXTRA_SIGNINGS } from './jordan/extraSignings';
 import { JORDAN_EXTRA_RETIREMENTS } from './jordan/extraRetirements';
+import { LEBRON_SLIDER_PROFILES } from './lebron/gameplaySliders';
+import { LEBRON_RETIREMENTS } from './lebron/historicalRetirements';
+import { LEBRON_SIGNINGS } from './lebron/historicalSignings';
+import { LEBRON_TRADES } from './lebron/historicalTrades';
+import { LEBRON_PLAYER_MAP, LEBRON_PLAYERS_DATABASE } from './lebron/rosters2010';
+import { LEBRON_SEASONS, LEBRON_TEAM_MAP, LEBRON_TEAMS } from './lebron/teams2010';
 import { MODERN_SLIDER_PROFILES } from './modern/gameplaySliders';
 import { MODERN_RETIREMENTS, MODERN_SIGNINGS, MODERN_TRADES } from './modern/moves';
 import { MODERN_PLAYER_MAP, MODERN_PLAYERS_DATABASE } from './modern/rosters2026';
 import { MODERN_SEASONS, MODERN_TEAM_MAP, MODERN_TEAMS } from './modern/teams2026';
 import { SEASONS as JORDAN_SEASONS, TEAM_MAP as JORDAN_TEAM_MAP, TEAMS_1992 } from './teams1992';
 
-export type EraId = 'magic' | 'jordan' | 'kobe' | 'modern';
+export type EraId = 'magic' | 'jordan' | 'kobe' | 'lebron' | 'modern';
 
 export type SeasonMeta = { id: SeasonId; label: string; shortLabel: string; eraNote: string };
 
@@ -339,6 +345,89 @@ const KOBE: EraDataset = {
   sliders: KOBE_SLIDER_PROFILES,
 };
 
+const LEBRON: EraDataset = {
+  meta: {
+    id: 'lebron',
+    name: 'LeBron Era',
+    range: '2010–2016',
+    startSeason: '2010-11',
+    startLabel: '2010–11',
+    endLabel: '2010–11',
+    storageKey: 'lebron-era-trade-ledger-v1',
+    legacyStorageKeys: [],
+    // First season ready; 2011–12 onward (lockout, summer 2011) comes next.
+    readySeasons: ['2010-11'],
+    signingsReadySeasons: ['2010-11'],
+    rosters: {
+      kicker: 'NBA 2K LeBron Era Start · Opening Night 2010–11 Rosters (30 Teams)',
+      title: '2K LeBron Era Starting Rosters',
+      blurb:
+        'All 30 teams on Opening Night 2010 (Oct 26): LeBron, Wade and Bosh together in Miami, the two-time champion Lakers, Amar’e Stoudemire in New York, Carmelo still in Denver and Deron Williams in Utah, plus rookies John Wall and Blake Griffin. Locked as your starting baseline.',
+      defaultRole: '2010–11 Opening Night Roster',
+    },
+    guide: {
+      step1Label: 'Step 1 · Load the 2010–11 LeBron Era',
+      step1Title: 'Start From the Official Era Rosters',
+      step1Body:
+        'Start a MyNBA Eras save in the LeBron Era (Opening Night Oct 26, 2010) with the official 2K rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
+      teamControlValue: 'All 30 Teams',
+      rulesWhy:
+        'Keeps the league at 30 teams and lets you decide the 2011 lockout and the New Jersey → Brooklyn move (2012) and Bobcats → Hornets rebrand (2014) yourself instead of random CPU votes.',
+      partBTitle: 'B. Draft Classes & Deadline Workflow',
+      partBRange: '2010–11 Base · 2011 Draft',
+      partBSteps: [
+        {
+          label: 'Step 1 · Trade Deadline',
+          title: 'Carmelo, Deron and Perkins Week',
+          body: 'Almost every big move of 2010–11 happens between Feb 22 and Feb 24, 2011. Set the Agenda to that week and run the **Trades** cards with **Trade Override ON** before the deadline passes in your save.',
+        },
+        {
+          label: 'Step 2 · Buyouts',
+          title: 'Re-sign the Bought-Out Veterans',
+          body: 'Peja Stojaković (Dallas, in January) and, after the deadline, Mike Bibby (Miami), Troy Murphy (Boston) and Corey Brewer (Dallas) were bought out and signed with contenders. Follow the **Signings** tab to place them.',
+        },
+        {
+          label: 'Step 3 · 2011 Draft',
+          title: 'Keep the Real Rookies Coming',
+          body: 'If your Era save uses fictional draft classes, load the real 2011 class from **2K Share** via **Scouting > Load Draft Class** so Kyrie Irving, Klay Thompson, Kawhi Leonard and Jimmy Butler arrive on schedule.',
+        },
+      ],
+      resources: [
+        {
+          label: 'Starting Rosters:',
+          body: 'Official NBA 2K LeBron Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+        },
+        {
+          label: 'Work in progress:',
+          body: 'The 2010–11 season is ready (Opening Night rosters, trades, signings and the real schedule). The following seasons are being added one by one.',
+        },
+      ],
+      turningPoints:
+        'Keep 3PT volume near `18` attempts a game in `2010–11` and raise it slowly each season; pace stays around 92 possessions.',
+      retireStep1:
+        'Open the **Retirements** tab each season to see who retired in real life (Oberto in Nov 2010; Shaquille O’Neal in summer 2011). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
+      retireStep2:
+        'If a star refuses to retire in MyNBA, edit their **Roster > Edit Player > Vitals** age before the offseason so CPU retires them, or release them to Free Agency with a 0-minute rotation.',
+      extraNote: {
+        label: 'Injured All Season:',
+        body: 'Greg Oden, Jeff Pendergraph and Jonas Jerebko missed all of 2010–11 and Yao Ming played only five games: put them on the injured list or out of the rotation so the sim does not use them.',
+      },
+      coaches: 'Erik Spoelstra, Phil Jackson, Gregg Popovich',
+      relocationWhy:
+        'Prevents franchises from moving or rebranding, and lets you decide when (or whether) the Nets move to Brooklyn in 2012.',
+    },
+  },
+  seasons: LEBRON_SEASONS,
+  teams: LEBRON_TEAMS,
+  teamMap: LEBRON_TEAM_MAP,
+  players: LEBRON_PLAYERS_DATABASE,
+  playerMap: LEBRON_PLAYER_MAP,
+  trades: LEBRON_TRADES,
+  retirements: LEBRON_RETIREMENTS,
+  signings: LEBRON_SIGNINGS,
+  sliders: LEBRON_SLIDER_PROFILES,
+};
+
 const MODERN: EraDataset = {
   meta: {
     id: 'modern',
@@ -421,8 +510,8 @@ const MODERN: EraDataset = {
   sliders: MODERN_SLIDER_PROFILES,
 };
 
-export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE, modern: MODERN };
-export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe', 'modern'];
+export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE, lebron: LEBRON, modern: MODERN };
+export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe', 'lebron', 'modern'];
 
 export function isSeasonReady(meta: EraMeta, season: SeasonId) {
   return meta.readySeasons === 'all' || meta.readySeasons.includes(season);
