@@ -156,6 +156,9 @@ export function parseFeed(xml, source, players) {
     const teams = teamsIn(title);
     for (const p of who) if (!teams.includes(p.team)) teams.push(p.team);
     if (!teams.length) teams.push(...teamsIn(body.slice(0, 400)).slice(0, 3));
+    // Site promos and chats («Subscriber Chat», «Get your latest news…»): about no team or player.
+    if (!teams.length && !who.length) continue;
+    if (/subscriber chat|wiretap/i.test(title)) continue;
     items.push({
       id: link.replace(/^https:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, ''),
       title,
