@@ -34,7 +34,11 @@ export type SeasonId =
   | '2009-10'
   // LeBron Era (NBA 2K MyNBA Eras: 2010–2016)
   | '2010-11'
-  // Modern Era (NBA 2K MyNBA Eras: the current season)
+  // Modern Era (2022–23 to the current season; only 2026–27 has its data so far)
+  | '2022-23'
+  | '2023-24'
+  | '2024-25'
+  | '2025-26'
   | '2026-27';
 
 export type TradeSignificance = 'Blockbuster' | 'Major' | 'Notable';

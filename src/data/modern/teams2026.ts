@@ -1,9 +1,37 @@
 import { SeasonId, Team } from '../../types/nba';
 
+/**
+ * The Modern Era runs from 2022–23 (NBA 2K23, the first edition with MyNBA Eras) to today. Only
+ * 2026–27 has its rosters and moves so far; the earlier seasons only have their real schedule.
+ */
 export const MODERN_SEASONS: { id: SeasonId; label: string; shortLabel: string; eraNote: string }[] = [
   {
+    id: '2022-23',
+    label: '2022–23 Season (Start)',
+    shortLabel: '2022–23',
+    eraNote: 'Season in preparation. The Modern Era starts here (NBA 2K23): rosters and moves of 2022–23 are not built yet; its real schedule is ready.',
+  },
+  {
+    id: '2023-24',
+    label: '2023–24 Season',
+    shortLabel: '2023–24',
+    eraNote: 'Season in preparation (NBA 2K24 starts its Modern Era here): rosters and moves are not built yet; its real schedule is ready.',
+  },
+  {
+    id: '2024-25',
+    label: '2024–25 Season',
+    shortLabel: '2024–25',
+    eraNote: 'Season in preparation (NBA 2K25 starts its Modern Era here): rosters and moves are not built yet; its real schedule is ready.',
+  },
+  {
+    id: '2025-26',
+    label: '2025–26 Season',
+    shortLabel: '2025–26',
+    eraNote: 'Season in preparation (NBA 2K26 starts its Modern Era here): rosters and moves are not built yet; its real schedule is ready.',
+  },
+  {
     id: '2026-27',
-    label: '2026–27 Season (Start)',
+    label: '2026–27 Season',
     shortLabel: '2026–27',
     eraNote:
       'NBA 2K Modern Era Opening Night (Oct 20, 2026): the Knicks defend their 2026 title, Giannis Antetokounmpo starts his first season in Miami, Jaylen Brown and Paul George have swapped Boston and Philadelphia, Kawhi Leonard is a Raptor, Ja Morant a Trail Blazer and LaMelo Ball a Timberwolf. The NBA Cup final is in Indianapolis (Dec 11) and the trade deadline is Feb 11, 2027.',
