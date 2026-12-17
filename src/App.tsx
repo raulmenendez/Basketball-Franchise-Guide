@@ -497,7 +497,7 @@ export default function App({
       if (historical?.toTeamId === teamId) {
         // Same move as history: mark the historical signing executed instead of adding a duplicate manual move.
         handleSetSigningDecision(historical.id, 'executed');
-        setToastMessage(t('Signed {player} with {team} (historical signing marked as executed).', { player: playerName, team: teamId }));
+        setToastMessage(t('Signed {player} with {team} (real-life signing marked as executed).', { player: playerName, team: teamId }));
         return;
       }
       if (historical) basedOnSigningId = historical.id;

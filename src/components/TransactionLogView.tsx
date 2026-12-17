@@ -229,14 +229,14 @@ export function TransactionLogView({
         entry.kind === 'custom'
           ? t('Custom Manual Trade')
           : entry.kind === 'historical'
-            ? t('Historical Trade')
+            ? t('Real-life Trade')
             : entry.kind === 'manual-retirement'
               ? t('Manual Retirement')
               : entry.kind === 'signing'
                 ? t('Free-Agent Signing')
                 : entry.kind === 'roster-move'
                   ? t('Manual Roster Move')
-                  : t('Historical Retirement');
+                  : t('Real-life Retirement');
       const statusLabel =
         entry.kind === 'historical-retirement' || entry.kind === 'manual-retirement'
           ? entry.status === 'executed'

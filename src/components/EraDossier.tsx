@@ -156,7 +156,7 @@ export function DossierDocument() {
       })}
 
       {/* 03 */}
-      <H2 num="03">{t('Player Retirements Workflow (Historical & Manual)')}</H2>
+      <H2 num="03">{t('Player Retirements Workflow (Real-life & Manual)')}</H2>
       <ol className="list-decimal pl-5 space-y-1.5 text-xs">
         <li>
           <strong>{t('Follow Real-Life Departures')}.</strong> <Rich text={t(g.retireStep1)} />

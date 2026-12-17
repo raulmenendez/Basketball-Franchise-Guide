@@ -126,7 +126,7 @@ export function RetirementQueueView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
-            {t('Historical Retirements')}
+            {t('Retirements')}
             {selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
                 {' '}· {fullName(selectedTeamFilter)}
@@ -230,11 +230,11 @@ export function RetirementQueueView({
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
           <h3 className="font-display text-base font-semibold text-slate-900">
-            {t('No matching historical retirements')}
+            {t('No matching retirements')}
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
             {scope === 'season'
-              ? t('No notable historical retirements match your current filters in this season. Switch to All {range} to browse every era retirement.', { range: ERA.range })
+              ? t('No notable retirements match your current filters in this season. Switch to All {range} to browse every era retirement.', { range: ERA.range })
               : t('Try clearing your search query or resetting the status filter.')}
           </p>
           <div className="mt-5 flex items-center justify-center gap-3">
