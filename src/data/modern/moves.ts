@@ -6,6 +6,9 @@ import { MODERN_TEAM_MAP } from './teams2026';
 /**
  * NBA 2K Modern Era — moves made after Opening Night 2026 (the season is still being played, so
  * the list grows as real life does). Source: Wikipedia, "List of 2026–27 NBA season transactions".
+ * Moves made after this list was written are read from that page in the browser when the user
+ * enters the era (src/data/modern/live.ts). When copying one here by hand, keep its id
+ * (`mo-live-{date}-{teams}`) so the decisions already made on it are kept.
  */
 
 const leg = (receivingTeamId: string, players: string[], picksIn: string[] = []): TradeLeg => ({

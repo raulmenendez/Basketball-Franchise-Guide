@@ -187,7 +187,11 @@ function loadInitialState(): LeagueLedgerState {
   }
 }
 
-export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab } = {}) {
+export default function App({
+  initialTab = 'history',
+  initialToast = null,
+  onTabChange,
+}: { initialTab?: ActiveTab; initialToast?: string | null; onTabChange?: (tab: ActiveTab) => void } = {}) {
   const [state, setState] = useState<LeagueLedgerState>(loadInitialState);
   // PCs and landscape tablets: the full Agenda is a fixed column beside every section, so there is
   // no separate Agenda page there and the app opens on Traspasos.
@@ -217,7 +221,7 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
   const [customModalOpen, setCustomModalOpen] = useState(false);
   const [customTradeSeed, setCustomTradeSeed] = useState<CustomTradeSeed | null>(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(initialToast);
   const [installBannerDismissed, setInstallBannerDismissed] = useState(false);
   const { isInstallable, isInstalled, isIOS } = usePWAInstall();
   const { t, formatDate, showAllMoves, seasonShort } = usePrefs();
@@ -238,7 +242,8 @@ export default function App({ initialTab = 'history' }: { initialTab?: ActiveTab
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activeTab]);
+    onTabChange?.(activeTab);
+  }, [activeTab, onTabChange]);
 
   useEffect(() => {
     if (!toastMessage) return;

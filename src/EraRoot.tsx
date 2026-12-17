@@ -1,13 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import App from './App';
 import { EraHome } from './components/EraHome';
 import type { ActiveTab } from './components/TopBar';
 import { setActiveEra } from './data/era';
 import { ERA_DATASETS, EraId } from './data/eras';
+import { applyModernLive, refreshModernLive } from './data/modern/live';
+import { usePrefs } from './i18n/PreferencesContext';
 import { EraContext } from './eraContext';
 import { resetEraSave } from './utils/eraReset';
 
 const ERA_KEY = 'ui-era';
+
+// Modern Era: moves read from the real NBA on an earlier visit (see data/modern/live.ts).
+applyModernLive();
 /** Set once the start screen has been passed in this app session (tab or PWA launch). */
 const HOME_SEEN_KEY = 'ui-home-seen';
 
@@ -44,6 +49,40 @@ export function EraRoot() {
   // Must run before <App> renders so every component reads this era's data.
   setActiveEra(eraId);
 
+  // Modern Era (season being played): on entering, and when coming back to the app, look up the
+  // real NBA's new trades and signings. If there are any, <App> is remounted on the same tab so
+  // every list and count includes them, and a notice says how many arrived.
+  const { t } = usePrefs();
+  const [liveVersion, setLiveVersion] = useState(0);
+  const [liveNotice, setLiveNotice] = useState<string | null>(null);
+  const tabRef = useRef<ActiveTab>(startTab);
+  const onTabChange = useCallback((tab: ActiveTab) => {
+    tabRef.current = tab;
+  }, []);
+  useEffect(() => {
+    if (eraId !== 'modern' || showHome) return;
+    let cancelled = false;
+    const check = () => {
+      refreshModernLive().then((r) => {
+        if (cancelled || !r || r.added === 0) return;
+        setStartTab(tabRef.current);
+        setLiveNotice(
+          r.added === 1 ? t('1 new move from the real NBA added') : t('{n} new moves from the real NBA added', { n: r.added })
+        );
+        setLiveVersion((v) => v + 1);
+      });
+    };
+    check();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [eraId, showHome, t]);
+
   useEffect(() => {
     try {
       localStorage.setItem(ERA_KEY, eraId);
@@ -79,6 +118,8 @@ export function EraRoot() {
     }
     setEraId(id);
     setStartTab(tab);
+    tabRef.current = tab;
+    setLiveNotice(null);
     setShowHome(false);
     setResetNotice(null);
     window.scrollTo({ top: 0 });
@@ -88,7 +129,7 @@ export function EraRoot() {
 
   return (
     <EraContext.Provider value={value}>
-      {showHome ? <EraHome eraId={eraId} onEnter={enterEra} onReset={resetEra} resetNotice={resetNotice} /> : <App key={eraId} initialTab={startTab} />}
+      {showHome ? <EraHome eraId={eraId} onEnter={enterEra} onReset={resetEra} resetNotice={resetNotice} /> : <App key={`${eraId}-${liveVersion}`} initialTab={startTab} initialToast={liveNotice} onTabChange={onTabChange} />}
     </EraContext.Provider>
   );
 }
