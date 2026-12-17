@@ -913,4 +913,13 @@ export const ES: Record<string, string> = {
   "Reset era": "Reiniciar era",
   "Reset {era}": "Reiniciar {era}",
   "{era} reset. Start a new simulation when you like.": "{era} reiniciada. Empieza una simulación nueva cuando quieras.",
+  "Season calendar": "Calendario de la temporada",
+  "Your games and the real moves, day by day. Tap a day to see it.": "Tus partidos y los movimientos reales, día a día. Toca un día para verlo.",
+  "your day": "tu día",
+  "Note result": "Apuntar resultado",
+  "Note a game this day": "Apuntar partido este día",
+  "{n} real moves this day": "Movimientos reales este día: {n}",
+  "Next games": "Próximos partidos",
+  "Note your games in the calendar to see the next ones here.": "Apunta tus partidos en el calendario para ver aquí los siguientes.",
+  "Open the calendar to note your games. The preview of your next game shows up here.": "Abre el calendario para apuntar tus partidos. Aquí verás la previa del siguiente.",
 };
