@@ -1,6 +1,6 @@
 import { FilterBar } from './FilterBar';
 import { useTeamLook } from '../teamLook';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { isSeasonReady } from '../data/eras';
 import { ERA, HISTORICAL_TRADES } from '../data/era';
 import { PLAYER_MAP } from '../data/era';
@@ -18,6 +18,8 @@ import { SwipeRow } from './SwipeRow';
 import { UndoBar, useUndo } from './UndoBar';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
+import { RumorsView } from './RumorsView';
+import { readRumors, refreshRumors } from '../data/modern/rumors';
 
 interface TradeQueueViewProps {
   state: LeagueLedgerState;
@@ -43,6 +45,20 @@ export function TradeQueueView({
     undo.show({ title, status, undo: () => onSetDecision(id, 'pending') });
   };
   const [searchQuery, setSearchQuery] = useState('');
+  // Modern Era (season being played): «Done» = real trades, «Rumors» = what the NBA talks about.
+  const hasRumors = ERA.id === 'modern';
+  const [view, setView] = useState<'done' | 'rumors'>('done');
+  const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.length ?? 0 : 0));
+  useEffect(() => {
+    if (!hasRumors) return;
+    let live = true;
+    refreshRumors().then((r) => {
+      if (live && r) setRumorCount(r.items.length);
+    });
+    return () => {
+      live = false;
+    };
+  }, [hasRumors, view]);
   const [scope, setScope] = useState<'season' | 'all'>('season');
   const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
   const [tierFilter, setTierFilter] = useState<'all' | TradeSignificance>('all');
@@ -131,6 +147,38 @@ export function TradeQueueView({
 
       </div>
 
+      {hasRumors && (
+        <div className="flex p-1 bg-slate-100 rounded-lg" role="tablist" aria-label={t('Trades')}>
+          {([
+            { id: 'done', label: t('Happened'), n: HISTORICAL_TRADES.filter((tr) => tr.season === state.activeSeason).length },
+            { id: 'rumors', label: t('Rumors'), n: rumorCount },
+          ] as const).map((tab) => (
+            <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}
+              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 min-h-10 rounded-md text-sm font-semibold cursor-pointer transition-colors ${
+                view === tab.id ? 'bg-white text-brand-navy shadow-xs dark:text-brand-cream' : 'text-slate-600 hover:text-slate-900'
+              }`}>
+              {tab.label}
+              {tab.n > 0 && (
+                <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
+                  {tab.n}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {hasRumors && view === 'rumors' ? (
+        <RumorsView
+          season={state.activeSeason}
+          onOpenTrade={(name) => {
+            setSearchQuery(name);
+            setScope('season');
+            setStatusFilter('all');
+            setView('done');
+          }}
+        />
+      ) : (<>
       {/* Filter & Search */}
       <FilterBar
         teamFilter={{ value: selectedTeamFilter, onChange: onSelectTeamFilter, season: scope === 'season' ? state.activeSeason : undefined }}
@@ -243,6 +291,7 @@ export function TradeQueueView({
           </div>
         </div>
       )}
+      </>)}
       <UndoBar entry={undo.entry} onClose={undo.clear} />
     </div>
   );
