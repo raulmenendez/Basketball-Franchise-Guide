@@ -1,6 +1,7 @@
 import { GameDayCard } from './GameDay';
-import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { SeasonCalendarSheet } from './SeasonCalendar';
+import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { ERA, PLAYER_MAP } from '../data/era';
 import { isSeasonReady } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -12,9 +13,7 @@ import {
   AgendaItem,
   agendaItems,
   daysBetween,
-  dueCount,
   isDecided,
-  isoOf,
   Milestone,
   seasonMilestones,
   seasonWindow,
@@ -337,7 +336,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
       {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
-        <GameDayCard state={state} onOpen={onOpenGameDay} onSetDay={onSetDay} />
+        <GameDayCard state={state} onOpen={onOpenGameDay} onOpenCalendar={() => setPickerOpen(true)} onSetDay={onSetDay} />
       )}
 
       {savedDay && overdue.length === 0 && today.length === 0 && (
@@ -400,21 +399,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
       <UndoBar entry={undo.entry} onClose={undo.clear} />
 
-      {pickerOpen && (
-        <DayPickerSheet
-          initial={savedDay ?? pending[0]?.date.slice(0, 10) ?? win.start}
-          hasSaved={Boolean(savedDay)}
-          window={win}
-          milestones={milestones}
-          items={items}
-          fmt={fmt}
-          onClose={() => setPickerOpen(false)}
-          onPick={(d) => {
-            onSetDay(d);
-            setPickerOpen(false);
-          }}
-        />
-      )}
+      {pickerOpen && <SeasonCalendarSheet state={state} onSetDay={onSetDay} onClose={() => setPickerOpen(false)} />}
     </div>
   );
 }
@@ -488,188 +473,6 @@ function PhaseRail({ milestones, day, fmt }: { milestones: Milestone[]; day: str
             </div>
           </div>
         ))}
-      </div>
-    </div>
-  );
-}
-
-const MILESTONE_CHIP: Record<Milestone['key'], string> = {
-  draft: 'Draft night',
-  freeAgency: 'Free agency opens',
-  season: 'Regular season',
-  deadline: 'Trade deadline',
-  playoffs: 'Playoffs',
-  finals: 'Finals',
-};
-
-/** Bottom sheet with a month calendar to set the day the save is on. */
-function DayPickerSheet({
-  initial,
-  hasSaved,
-  window: win,
-  milestones,
-  items,
-  fmt,
-  onClose,
-  onPick,
-}: {
-  initial: string;
-  hasSaved: boolean;
-  window: { start: string; end: string };
-  milestones: Milestone[];
-  items: AgendaItem[];
-  fmt: Fmt;
-  onClose: () => void;
-  onPick: (day: string | null) => void;
-}) {
-  const { t, lang } = usePrefs();
-  const [sel, setSel] = useState(initial);
-  const [month, setMonth] = useState(initial.slice(0, 7)); // YYYY-MM
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
-  const pendingByDay = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const i of items) if (!isDecided(i.status)) m.set(i.date.slice(0, 10), (m.get(i.date.slice(0, 10)) ?? 0) + 1);
-    return m;
-  }, [items]);
-  const deadline = milestones.find((m) => m.key === 'deadline');
-
-  const [y, mo] = month.split('-').map(Number);
-  const first = new Date(Date.UTC(y, mo - 1, 1, 12));
-  const daysInMonth = new Date(Date.UTC(y, mo, 0, 12)).getUTCDate();
-  const lead = (first.getUTCDay() + 6) % 7; // Monday first
-  const monthKey = (d: Date) => isoOf(d).slice(0, 7);
-  const shift = (n: number) => {
-    const d = new Date(Date.UTC(y, mo - 1 + n, 1, 12));
-    setMonth(monthKey(d));
-  };
-  const canPrev = month > win.start.slice(0, 7);
-  const canNext = month < win.end.slice(0, 7);
-  const weekdays = lang === 'es' ? ['L', 'M', 'X', 'J', 'V', 'S', 'D'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  const due = dueCount(items, sel);
-
-  const choose = (d: string) => {
-    setSel(d);
-    setMonth(d.slice(0, 7));
-  };
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('What day is your MyNBA save on?')}>
-      <button type="button" className="absolute inset-0 bg-brand-navy-deep/50 cursor-default" aria-label={t('Close')} onClick={onClose} />
-      <div className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
-        <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">{t('What day is your MyNBA save on?')}</h2>
-          <button type="button" onClick={onClose} className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-        <p className="text-[12.5px] text-slate-500 mt-0.5 mb-3">{t('Check the date at the top of the MyNBA menu and mark it here.')}</p>
-
-        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 mb-3 [scrollbar-width:none]">
-          {milestones.map((m) => {
-            const on = sel === m.date;
-            return (
-              <button
-                key={m.key}
-                type="button"
-                onClick={() => choose(m.date)}
-                className={`shrink-0 inline-flex items-baseline gap-1 px-2.5 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${
-                  on ? 'border-brand-orange bg-red-50 text-slate-900' : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400'
-                }`}
-              >
-                {t(MILESTONE_CHIP[m.key])}
-                <span className="font-mono text-[11px] font-normal text-slate-500">
-                  {m.approx ? '≈' : ''}
-                  {fmt(m.date, { day: 'numeric', month: 'short' })}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center justify-between mb-1.5">
-          <button type="button" disabled={!canPrev} onClick={() => shift(-1)} aria-label={t('Previous month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
-            <ChevronLeft className="w-4.5 h-4.5" />
-          </button>
-          <span className="font-condensed text-[17px] font-bold uppercase tracking-wider text-slate-900">
-            {fmt(`${month}-01`, { month: 'long', year: 'numeric' })}
-          </span>
-          <button type="button" disabled={!canNext} onClick={() => shift(1)} aria-label={t('Next month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
-            <ChevronRight className="w-4.5 h-4.5" />
-          </button>
-        </div>
-
-        <div className="grid grid-cols-7 gap-0.5">
-          {weekdays.map((w, i) => (
-            <div key={i} className="text-center text-[11px] font-semibold text-slate-500 pb-1">
-              {w}
-            </div>
-          ))}
-          {Array.from({ length: lead }, (_, i) => (
-            <div key={`b${i}`} />
-          ))}
-          {Array.from({ length: daysInMonth }, (_, i) => {
-            const d = `${month}-${String(i + 1).padStart(2, '0')}`;
-            const isSel = d === sel;
-            const count = pendingByDay.get(d) ?? 0;
-            const isDeadline = deadline && !deadline.approx && d === deadline.date;
-            const outside = d < addDays(win.start, -1) || d > win.end;
-            return (
-              <button
-                key={d}
-                type="button"
-                disabled={outside}
-                onClick={() => setSel(d)}
-                aria-pressed={isSel}
-                aria-label={fmt(d, { day: 'numeric', month: 'long' }) + (count ? ` · ${t('{n} moves', { n: count })}` : '')}
-                className={`h-10 rounded-lg flex flex-col items-center justify-center text-sm tabular-nums cursor-pointer disabled:opacity-25 disabled:cursor-default ${
-                  isSel
-                    ? 'bg-brand-navy text-white font-bold dark:bg-brand-cream dark:text-brand-navy'
-                    : `${d < sel ? 'text-slate-400' : 'text-slate-900'} hover:bg-slate-100 ${isDeadline ? 'ring-[1.5px] ring-inset ring-brand-orange' : ''}`
-                }`}
-              >
-                {i + 1}
-                <span className="h-[5px] mt-0.5 flex">
-                  {count > 0 && <i className={`block w-[5px] h-[5px] rounded-full ${d < sel ? 'bg-red-600' : 'bg-brand-orange'}`} />}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-slate-500 mt-2 mb-3">
-          <span className="inline-flex items-center gap-1"><i className="block w-[7px] h-[7px] rounded-full bg-brand-orange" />{t('day with moves')}</span>
-          <span className="inline-flex items-center gap-1"><i className="block w-[7px] h-[7px] rounded-full bg-red-600" />{t('overdue')}</span>
-          {deadline && !deadline.approx && (
-            <span className="inline-flex items-center gap-1"><i className="block w-[9px] h-[9px] rounded-sm ring-[1.5px] ring-inset ring-brand-orange" />{t('trade deadline')}</span>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onPick(sel)}
-          className="w-full min-h-12 rounded-xl bg-brand-orange text-brand-navy text-[15px] font-bold cursor-pointer"
-        >
-          {due > 0
-            ? t('I am on {date} · {n} to do', { date: fmt(sel, { day: 'numeric', month: 'short', year: 'numeric' }), n: due })
-            : t('I am on {date}', { date: fmt(sel, { day: 'numeric', month: 'short', year: 'numeric' }) })}
-        </button>
-        {hasSaved && (
-          <button type="button" onClick={() => onPick(null)} className="w-full min-h-10 mt-1 text-[13px] text-slate-500 hover:text-slate-900 cursor-pointer">
-            {t('Clear the day (count the whole season)')}
-          </button>
-        )}
       </div>
     </div>
   );

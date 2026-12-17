@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, MapPin, Pencil, Trash2, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
@@ -37,6 +37,7 @@ import {
   useGameDaySaved,
 } from '../utils/gameDay';
 import { computeLeagueRosters } from '../utils/rosterEngine';
+import { SeasonCalendarSheet } from './SeasonCalendar';
 import { TeamCrest } from './TeamCrest';
 
 /* ------------------------------------------------------------------ */
@@ -51,7 +52,7 @@ import { TeamCrest } from './TeamCrest';
  * `onSetDay` moves the Agenda's day: noting a result on a later day takes your save there, so
  * Game Day and the Agenda stay on the same day.
  */
-function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay?: (day: string) => void) {
+export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay?: (day: string) => void) {
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
@@ -142,7 +143,7 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay
   };
 }
 
-function useDateFmt() {
+export function useDateFmt() {
   const { lang } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   return (iso: string, opts: Intl.DateTimeFormatOptions) =>
@@ -150,7 +151,7 @@ function useDateFmt() {
 }
 
 /** Small team badge for the calendar and the upcoming list. */
-function MiniCrest({ teamId, away, faded, small }: { teamId: string; away?: boolean; faded?: boolean; small?: boolean }) {
+export function MiniCrest({ teamId, away, faded, small }: { teamId: string; away?: boolean; faded?: boolean; small?: boolean }) {
   const { getLook } = useTeamLook();
   const look = getLook(teamId);
   if (!look) return null;
@@ -312,7 +313,7 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
 }
 
 /** Label for the game in focus: "Today · home" / "Sat 14 Dec · away". */
-function useGameLabel() {
+export function useGameLabel() {
   const { t } = usePrefs();
   const fmt = useDateFmt();
   return (day: string, game: Game, today: string, short = false, noScore = false) => {
@@ -324,7 +325,7 @@ function useGameLabel() {
 }
 
 /** Sheet to note (or change) the game of a day: rival, home or away, and the final result. */
-function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
+export function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
   day: string;
   game?: Game;
   season: SeasonId;
@@ -478,15 +479,9 @@ function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
 /* Regular-season calendar                                             */
 /* ------------------------------------------------------------------ */
 
-const monthOf = (iso: string) => iso.slice(0, 7);
-const addMonths = (ym: string, n: number) => {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(Date.UTC(y, m - 1 + n, 1));
-  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-};
 
 /** Type your team's W-L by hand, for when you have not noted every game and result. */
-function RecordEditor({ record: rec, manual, fromGames, onSave }: {
+export function RecordEditor({ record: rec, manual, fromGames, onSave }: {
   record: { w: number; l: number };
   manual: boolean;
   fromGames: { w: number; l: number };
@@ -535,9 +530,6 @@ function RecordEditor({ record: rec, manual, fromGames, onSave }: {
   );
 }
 
-/** The calendar can be folded to leave the screen to the preview (remembered). */
-const CAL_OPEN_KEY = 'ui-game-day-calendar-open';
-
 /** Open/folded state of a Game Day section, remembered on this device. */
 function useFold(key: string, initial = true) {
   const [open, setOpen] = useState(() => {
@@ -560,7 +552,7 @@ function useFold(key: string, initial = true) {
 }
 
 /** Paste many games at once (e.g. copied from the 2K calendar), one per line. */
-function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDone: () => void }) {
+export function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDone: () => void }) {
   const { t } = usePrefs();
   const [text, setText] = useState('');
   const [msg, setMsg] = useState<{ n: number; bad: string[] } | null>(null);
@@ -626,89 +618,36 @@ function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDon
   );
 }
 
-function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
+/**
+ * Your games in Game Day: the next ones in a row, to jump between previews. The calendar
+ * itself is the Agenda's (one for games and moves), opened with «Calendar».
+ */
+function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
   m: ReturnType<typeof useMatchup>;
   selected: string | null;
   onSelect: (day: string) => void;
-  onEdit: (day: string) => void;
+  onOpenCalendar: () => void;
 }) {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  const first = monthOf(m.from);
-  const last = monthOf(m.to);
-  const clamp = (ym: string) => (ym < first ? first : ym > last ? last : ym);
-  const [month, setMonth] = useState(() => clamp(monthOf(selected ?? m.day)));
-  useEffect(() => {
-    if (selected) setMonth(clamp(monthOf(selected)));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selected]);
-
-  const [y, mo] = month.split('-').map(Number);
-  const days = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-  const lead = (new Date(Date.UTC(y, mo - 1, 1)).getUTCDay() + 6) % 7; // Monday first
-  const rec = m.record;
-  const [editingRecord, setEditingRecord] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const gameLabel = useGameLabel();
-  const selGame = selected ? m.allGames[selected] : undefined;
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
-  const [open, setOpen] = useState(() => {
-    try {
-      return localStorage.getItem(CAL_OPEN_KEY) !== '0';
-    } catch {
-      return true;
-    }
-  });
-  const toggle = () => {
-    setOpen(!open);
-    try {
-      localStorage.setItem(CAL_OPEN_KEY, open ? '0' : '1');
-    } catch {
-      /* ignore */
-    }
-  };
-  const ahead = m.games.filter(([d]) => d >= m.day).slice(0, 10);
-  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((d) =>
-    fmt(`2024-01-0${d}`, { weekday: 'narrow' }).toUpperCase()
-  );
-
+  const ahead = m.games.filter(([d]) => d >= m.day).slice(0, 12);
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-2 pb-2 mb-3" aria-label={t('Your schedule')}>
       <div className="flex items-center gap-2 min-h-8">
-        <button type="button" onClick={toggle} aria-expanded={open} className="flex-1 min-w-0 flex items-center gap-2 min-h-8 cursor-pointer text-left">
-          <CalendarDays className="w-4 h-4 text-slate-500 shrink-0" />
-          <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">{t('Your schedule')}</h2>
-          <span className="text-[12px] text-slate-500 whitespace-nowrap truncate">{t('{n} games', { n: m.games.length })}</span>
-        </button>
+        <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">{t('Next games')}</h2>
+        <span className="flex-1 min-w-0 text-[12px] text-slate-500 whitespace-nowrap truncate">
+          {t('Your W-L')} <b className="text-slate-900 tabular-nums">{m.record.w}-{m.record.l}</b>
+        </span>
         <button
           type="button"
-          onClick={() => setEditingRecord(!editingRecord)}
-          aria-expanded={editingRecord}
-          title={t('Your W-L')}
-          className="inline-flex items-center gap-1 min-h-8 px-2 rounded-md border border-slate-200 text-[12.5px] cursor-pointer shrink-0"
+          onClick={onOpenCalendar}
+          className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-900 cursor-pointer shrink-0"
         >
-          <b className="text-slate-900 tabular-nums">{rec.w}-{rec.l}</b>
-          <Pencil className="w-3 h-3 text-slate-500" />
-        </button>
-        <button type="button" onClick={toggle} aria-label={open ? t('Fold') : t('Open')} className="inline-flex items-center gap-0.5 min-h-8 text-[12px] font-semibold text-slate-700 shrink-0 cursor-pointer">
-          {open ? t('Fold') : t('Open')}
-          <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <CalendarDays className="w-4 h-4 text-slate-500" />
+          {t('Calendar')}
         </button>
       </div>
-      {editingRecord && (
-        <RecordEditor
-          record={rec}
-          manual={m.manualRecord}
-          fromGames={record(m.games)}
-          onSave={(v) => {
-            m.setRecord(v);
-            setEditingRecord(false);
-          }}
-        />
-      )}
-
-      {/* Folded: just the next games, to jump between previews */}
-      {!open && ahead.length > 0 && (
+      {ahead.length > 0 ? (
         <ul className="flex gap-1.5 overflow-x-auto pt-1.5 pb-0.5">
           {ahead.map(([d, g]) => (
             <li key={d} className="shrink-0">
@@ -724,104 +663,9 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
             </li>
           ))}
         </ul>
+      ) : (
+        <p className="text-[12px] text-slate-500 pt-1 pb-0.5">{t('Note your games in the calendar to see the next ones here.')}</p>
       )}
-
-      {open && (
-      <>
-      <div className="flex items-center justify-between mt-1 mb-1">
-        <button type="button" disabled={month <= first} onClick={() => setMonth(addMonths(month, -1))} aria-label={t('Previous month')} className="w-8 h-8 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <span className="font-condensed text-[15px] font-bold uppercase tracking-wide text-slate-900">
-          {fmt(`${month}-15`, { month: 'long', year: 'numeric' })}
-        </span>
-        <button type="button" disabled={month >= last} onClick={() => setMonth(addMonths(month, 1))} aria-label={t('Next month')} className="w-8 h-8 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-      <div className="grid grid-cols-7 gap-0.5 text-center">
-        {weekdays.map((w, i) => (
-          <div key={i} className="text-[10px] font-bold text-slate-500 pb-0.5">{w}</div>
-        ))}
-        {Array.from({ length: lead }, (_, i) => <div key={`l${i}`} />)}
-        {Array.from({ length: days }, (_, i) => {
-          const d = `${month}-${String(i + 1).padStart(2, '0')}`;
-          const g = m.allGames[d];
-          const inSeason = d >= m.from && d <= m.to;
-          const past = d < m.day;
-          const isSel = d === selected;
-          const isToday = d === m.day;
-          return (
-            <button
-              key={d}
-              type="button"
-              disabled={!inSeason}
-              onClick={() => (g ? onSelect(d) : onEdit(d))}
-              aria-label={fmt(d, { day: 'numeric', month: 'long' })}
-              aria-pressed={isSel}
-              className={`h-[42px] rounded-md flex flex-col items-center pt-0.5 gap-px cursor-pointer disabled:cursor-default disabled:opacity-30 ${
-                isSel ? 'bg-brand-navy text-[#fff]' : 'hover:bg-slate-100'
-              } ${isToday && !isSel ? 'ring-2 ring-brand-orange ring-inset' : ''}`}
-            >
-              <span className={`text-[12px] leading-[14px] font-semibold tabular-nums ${past && !isSel ? 'text-slate-400' : ''}`}>{i + 1}</span>
-              {g && <MiniCrest teamId={g.rival} away={g.away} faded={past && !isSel} small />}
-              {g?.result && (
-                <span className={`text-[8px] font-extrabold leading-none ${g.result === 'W' ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'} ${isSel ? 'text-[#fff]' : ''}`}>
-                  {g.result === 'W' ? t('W') : t('L')}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      </>
-      )}
-      {selected && selGame && (
-        <div className="flex items-center gap-2 mt-2 rounded-xl bg-slate-50 border border-slate-200 pl-2.5 pr-1.5 py-1.5">
-          <MiniCrest teamId={selGame.rival} away={selGame.away} />
-          <span className="flex-1 min-w-0 text-[12.5px] leading-tight text-slate-700">{gameLabel(selected, selGame, m.day, true)}</span>
-          {m.setDay && selected !== m.day && (
-            <button
-              type="button"
-              onClick={() => m.setDay?.(selected)}
-              title={t('Take the Agenda to this day')}
-              className="h-9 px-2 rounded-md border border-slate-200 bg-white text-[12px] font-semibold text-slate-900 cursor-pointer inline-flex items-center gap-1 shrink-0"
-            >
-              <MapPin className="w-3.5 h-3.5" />
-              {t("I'm here")}
-            </button>
-          )}
-          <button type="button" onClick={() => onEdit(selected)} aria-label={t('Edit game')} title={t('Edit game')} className="w-9 h-9 rounded-md border border-slate-200 bg-white text-slate-900 cursor-pointer inline-flex items-center justify-center shrink-0">
-            <Pencil className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (confirmDelete === selected) {
-                m.setGame(selected, null);
-                setConfirmDelete(null);
-              } else setConfirmDelete(selected);
-            }}
-            aria-label={confirmDelete === selected ? t('Yes, delete') : t('Delete game')}
-            title={t('Delete game')}
-            className={`h-9 rounded-md text-[12.5px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1 shrink-0 ${
-              confirmDelete === selected ? 'px-2.5 bg-rose-600 text-[#fff]' : 'w-9 border border-slate-200 bg-white text-rose-700 dark:text-rose-300'
-            }`}
-          >
-            <Trash2 className="w-4 h-4" />
-            {confirmDelete === selected && t('Yes, delete')}
-          </button>
-        </div>
-      )}
-      {open && (
-        <p className="text-[11px] text-slate-500 mt-1.5 leading-snug">
-          {t('Tap a day to note your game. @ = away. Orange ring = the day your save is on.')}{' '}
-          <button type="button" onClick={() => setImporting(!importing)} aria-expanded={importing} className="font-semibold text-slate-700 underline cursor-pointer">
-            {t('Paste a schedule')}
-          </button>
-        </p>
-      )}
-      {open && importing && <ScheduleImport m={m} onDone={() => setImporting(false)} />}
     </section>
   );
 }
@@ -1032,7 +876,8 @@ function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: stri
   );
 }
 
-export function GameDayCard({ state, onOpen, onSetDay }: { state: LeagueLedgerState; onOpen: () => void; onSetDay?: (day: string) => void }) {
+export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state: LeagueLedgerState; onOpen: () => void; onOpenCalendar?: () => void; onSetDay?: (day: string) => void }) {
+  const openCalendar = onOpenCalendar ?? onOpen;
   const { t } = usePrefs();
   const m = useMatchup(state, null, onSetDay);
   const gameLabel = useGameLabel();
@@ -1075,7 +920,7 @@ export function GameDayCard({ state, onOpen, onSetDay }: { state: LeagueLedgerSt
               <button type="button" onClick={() => setEditing(true)} className="flex-1 min-h-9 px-3 rounded-lg bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer">
                 {t("Today's game")}
               </button>
-              <button type="button" onClick={onOpen} className="flex-1 min-h-9 px-3 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-900 cursor-pointer inline-flex items-center justify-center gap-1.5">
+              <button type="button" onClick={openCalendar} className="flex-1 min-h-9 px-3 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-900 cursor-pointer inline-flex items-center justify-center gap-1.5">
                 <CalendarDays className="w-4 h-4" />
                 {t('Calendar')}
               </button>
@@ -1104,7 +949,7 @@ export function GameDayCard({ state, onOpen, onSetDay }: { state: LeagueLedgerSt
         label={`Game Day · ${gameLabel(m.focus, m.game, m.day, false, true)}`}
         game={m.game}
         action={
-          <button type="button" onClick={onOpen} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
+          <button type="button" onClick={openCalendar} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
             <CalendarDays className="w-3.5 h-3.5" />
             {t('Calendar')}
           </button>
@@ -1205,13 +1050,14 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
 }
 
 
-export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerState; onBack: () => void; onSetDay?: (day: string) => void }) {
+export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerState; onBack: () => void; onSetDay: (day: string | null) => void }) {
   const { t, seasonShort } = usePrefs();
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
   const m = useMatchup(state, selected, onSetDay);
   const gameLabel = useGameLabel();
   const [editDay, setEditDay] = useState<string | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
   // Picking a game in the calendar brings its preview into view.
   const pick = (day: string) => {
@@ -1270,7 +1116,21 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
   );
 
   const [dnaOpen, toggleDna] = useFold('ui-game-day-dna-open');
-  const calendar = <ScheduleCalendar m={m} selected={m.focus} onSelect={pick} onEdit={setEditDay} />;
+  const calendar = (
+    <>
+      <GamesStrip m={m} selected={m.focus} onSelect={pick} onOpenCalendar={() => setCalendarOpen(true)} />
+      {calendarOpen && (
+        <SeasonCalendarSheet
+          state={state}
+          onSetDay={(d) => {
+            setSelected(null);
+            onSetDay(d);
+          }}
+          onClose={() => setCalendarOpen(false)}
+        />
+      )}
+    </>
+  );
 
   if (!m.rival || !m.focus || !m.game) {
     return (
@@ -1279,7 +1139,7 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
         {title}
         {calendar}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[14px] text-slate-700 mb-6">
-          {t('Tap a day in the calendar to note your game. The preview of your next game shows up here.')}
+          {t('Open the calendar to note your games. The preview of your next game shows up here.')}
         </div>
         {editor}
       </div>

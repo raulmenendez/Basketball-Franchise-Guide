@@ -1,0 +1,328 @@
+import { ChevronLeft, ChevronRight, ClipboardPaste, MapPin, Pencil, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ERA } from '../data/era';
+import { usePrefs } from '../i18n/PreferencesContext';
+import { LeagueLedgerState } from '../types/nba';
+import {
+  addDays,
+  agendaDateOf,
+  agendaItems,
+  dueCount,
+  isDecided,
+  isoOf,
+  Milestone,
+  seasonMilestones,
+  seasonWindow,
+} from '../utils/agenda';
+import { gameDayAvailable, record } from '../utils/gameDay';
+import { GameEditor, MiniCrest, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
+
+const MILESTONE_CHIP: Record<Milestone['key'], string> = {
+  draft: 'Draft night',
+  freeAgency: 'Free agency opens',
+  season: 'Regular season',
+  deadline: 'Trade deadline',
+  playoffs: 'Playoffs',
+  finals: 'Finals',
+};
+
+/**
+ * The season calendar: the only one in the app. Each day shows your game (rival, @ when away,
+ * W/L) and a dot when real moves happen. From here you set the day your save is on, note games
+ * and results, paste a schedule and type your W-L. Opened from the Agenda and from Game Day.
+ */
+export function SeasonCalendarSheet({
+  state,
+  onSetDay,
+  onClose,
+}: {
+  state: LeagueLedgerState;
+  onSetDay: (day: string | null) => void;
+  onClose: () => void;
+}) {
+  const { t, showAllMoves } = usePrefs();
+  const fmt = useDateFmt();
+  const gameLabel = useGameLabel();
+  const season = state.activeSeason;
+  const items = useMemo(() => agendaItems(state, season, showAllMoves), [state, season, showAllMoves]);
+  const win = useMemo(() => seasonWindow(season, items), [season, items]);
+  const milestones = useMemo(() => seasonMilestones(season), [season]);
+  const savedDay = agendaDateOf(state, season);
+  const m = useMatchup(state, null, (d) => onSetDay(d));
+  const games = gameDayAvailable(ERA.id, season) && Boolean(m.myTeam);
+
+  const initial = savedDay ?? items.find((i) => !isDecided(i.status))?.date.slice(0, 10) ?? win.start;
+  const [sel, setSel] = useState(initial);
+  const [month, setMonth] = useState(initial.slice(0, 7)); // YYYY-MM
+  const [editDay, setEditDay] = useState<string | null>(null);
+  const [tool, setTool] = useState<'record' | 'paste' | null>(null);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !editDay && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose, editDay]);
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
+
+  const pendingByDay = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const i of items) if (!isDecided(i.status)) map.set(i.date.slice(0, 10), (map.get(i.date.slice(0, 10)) ?? 0) + 1);
+    return map;
+  }, [items]);
+  const deadline = milestones.find((x) => x.key === 'deadline');
+
+  const [y, mo] = month.split('-').map(Number);
+  const first = new Date(Date.UTC(y, mo - 1, 1, 12));
+  const daysInMonth = new Date(Date.UTC(y, mo, 0, 12)).getUTCDate();
+  const lead = (first.getUTCDay() + 6) % 7; // Monday first
+  const shift = (n: number) => setMonth(isoOf(new Date(Date.UTC(y, mo - 1 + n, 1, 12))).slice(0, 7));
+  const canPrev = month > win.start.slice(0, 7);
+  const canNext = month < win.end.slice(0, 7);
+  const weekdays = [1, 2, 3, 4, 5, 6, 7].map((d) => fmt(`2024-01-0${d}`, { weekday: 'narrow' }).toUpperCase());
+  const due = dueCount(items, sel);
+
+  const choose = (d: string) => {
+    setSel(d);
+    setMonth(d.slice(0, 7));
+  };
+
+  const selGame = games ? m.allGames[sel] : undefined;
+  const selInSeason = sel >= m.from && sel <= m.to;
+  const selMoves = pendingByDay.get(sel) ?? 0;
+
+  // On the body, so the sticky header and season strip never cover it.
+  return createPortal(
+    <div className="fixed inset-0 z-[55] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Season calendar')}>
+      <button type="button" className="absolute inset-0 bg-brand-navy-deep/50 cursor-default" aria-label={t('Close')} onClick={onClose} />
+      <div className="relative w-full sm:max-w-md max-h-[92vh] overflow-y-auto bg-white rounded-t-2xl sm:rounded-2xl px-4 pt-2 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">{t('What day is your MyNBA save on?')}</h2>
+          <button type="button" onClick={onClose} className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+        <p className="text-[12.5px] text-slate-500 mt-0.5 mb-3">
+          {games ? t('Your games and the real moves, day by day. Tap a day to see it.') : t('Check the date at the top of the MyNBA menu and mark it here.')}
+        </p>
+
+        <div className="flex gap-1.5 overflow-x-auto pb-1 -mx-4 px-4 mb-3 [scrollbar-width:none]">
+          {milestones.map((x) => {
+            const on = sel === x.date;
+            return (
+              <button
+                key={x.key}
+                type="button"
+                onClick={() => choose(x.date)}
+                className={`shrink-0 inline-flex items-baseline gap-1 px-2.5 py-1.5 rounded-full border text-xs font-semibold cursor-pointer ${
+                  on ? 'border-brand-orange bg-red-50 text-slate-900' : 'border-slate-200 bg-white text-slate-900 hover:border-slate-400'
+                }`}
+              >
+                {t(MILESTONE_CHIP[x.key])}
+                <span className="font-mono text-[11px] font-normal text-slate-500">
+                  {x.approx ? '≈' : ''}
+                  {fmt(x.date, { day: 'numeric', month: 'short' })}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center justify-between mb-1.5">
+          <button type="button" disabled={!canPrev} onClick={() => shift(-1)} aria-label={t('Previous month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
+            <ChevronLeft className="w-4.5 h-4.5" />
+          </button>
+          <span className="font-condensed text-[17px] font-bold uppercase tracking-wider text-slate-900">
+            {fmt(`${month}-15`, { month: 'long', year: 'numeric' })}
+          </span>
+          <button type="button" disabled={!canNext} onClick={() => shift(1)} aria-label={t('Next month')} className="w-9 h-9 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
+            <ChevronRight className="w-4.5 h-4.5" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-7 gap-0.5">
+          {weekdays.map((w, i) => (
+            <div key={i} className="text-center text-[11px] font-semibold text-slate-500 pb-1">
+              {w}
+            </div>
+          ))}
+          {Array.from({ length: lead }, (_, i) => (
+            <div key={`b${i}`} />
+          ))}
+          {Array.from({ length: daysInMonth }, (_, i) => {
+            const d = `${month}-${String(i + 1).padStart(2, '0')}`;
+            const isSel = d === sel;
+            const isSave = d === savedDay;
+            const count = pendingByDay.get(d) ?? 0;
+            const g = games ? m.allGames[d] : undefined;
+            const isDeadline = deadline && !deadline.approx && d === deadline.date;
+            const outside = d < addDays(win.start, -1) || d > win.end;
+            const past = d < sel;
+            const label = [
+              fmt(d, { day: 'numeric', month: 'long' }),
+              g ? `${g.away ? '@' : ''}${g.rival}${g.result ? ` ${g.result === 'W' ? t('W') : t('L')}` : ''}` : '',
+              count ? t('{n} moves', { n: count }) : '',
+            ].filter(Boolean).join(' · ');
+            return (
+              <button
+                key={d}
+                type="button"
+                disabled={outside}
+                onClick={() => setSel(d)}
+                aria-pressed={isSel}
+                aria-label={label}
+                className={`h-[46px] rounded-lg flex flex-col items-center pt-1 gap-px text-[13px] leading-[14px] tabular-nums cursor-pointer disabled:opacity-25 disabled:cursor-default ${
+                  isSel
+                    ? 'bg-brand-navy text-white font-bold dark:bg-brand-cream dark:text-brand-navy'
+                    : `${past ? 'text-slate-400' : 'text-slate-900'} hover:bg-slate-100 ${
+                        isSave ? 'ring-2 ring-inset ring-brand-orange' : isDeadline ? 'ring-[1.5px] ring-inset ring-brand-orange' : ''
+                      }`
+                }`}
+              >
+                {i + 1}
+                {g && <MiniCrest teamId={g.rival} away={g.away} faded={past && !isSel} small />}
+                <span className="h-[8px] flex items-center gap-0.5">
+                  {g?.result && (
+                    <span className={`text-[8px] font-extrabold leading-none ${isSel ? '' : g.result === 'W' ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'}`}>
+                      {g.result === 'W' ? t('W') : t('L')}
+                    </span>
+                  )}
+                  {count > 0 && <i className={`block w-[5px] h-[5px] rounded-full ${past ? 'bg-red-600' : 'bg-brand-orange'}`} />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11.5px] text-slate-500 mt-2 mb-3">
+          <span className="inline-flex items-center gap-1"><i className="block w-[7px] h-[7px] rounded-full bg-brand-orange" />{t('day with moves')}</span>
+          <span className="inline-flex items-center gap-1"><i className="block w-[7px] h-[7px] rounded-full bg-red-600" />{t('overdue')}</span>
+          {savedDay && (
+            <span className="inline-flex items-center gap-1"><i className="block w-[9px] h-[9px] rounded-sm ring-2 ring-inset ring-brand-orange" />{t('your day')}</span>
+          )}
+          {games && <span>@ = {t('Away').toLowerCase()}</span>}
+        </div>
+
+        {/* The picked day: your game and its moves */}
+        {(selGame || (games && selInSeason) || selMoves > 0) && (
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 mb-3 space-y-1.5">
+            <div className="font-condensed text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+              {fmt(sel, { weekday: 'long', day: 'numeric', month: 'long' })}
+            </div>
+            {selGame ? (
+              <div className="flex items-center gap-2">
+                <MiniCrest teamId={selGame.rival} away={selGame.away} />
+                <span className="flex-1 min-w-0 text-[13px] leading-tight text-slate-800">{gameLabel(sel, selGame, savedDay ?? '', true)}</span>
+                <button type="button" onClick={() => setEditDay(sel)} className="h-9 px-2.5 rounded-md border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-900 cursor-pointer inline-flex items-center gap-1 shrink-0">
+                  <Pencil className="w-3.5 h-3.5" />
+                  {selGame.result ? t('Edit') : t('Note result')}
+                </button>
+              </div>
+            ) : (
+              games &&
+              selInSeason && (
+                <button type="button" onClick={() => setEditDay(sel)} className="inline-flex items-center gap-1 min-h-9 px-2.5 rounded-md border border-dashed border-slate-300 bg-white text-[12.5px] font-semibold text-slate-700 cursor-pointer">
+                  <Plus className="w-3.5 h-3.5" />
+                  {t('Note a game this day')}
+                </button>
+              )
+            )}
+            {selMoves > 0 && (
+              <div className="flex items-center gap-1.5 text-[12.5px] text-slate-700">
+                <i className="block w-[7px] h-[7px] rounded-full bg-brand-orange shrink-0" />
+                {t('{n} real moves this day', { n: selMoves })}
+              </div>
+            )}
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => {
+            onSetDay(sel);
+            onClose();
+          }}
+          className="w-full min-h-12 rounded-xl bg-brand-orange text-brand-navy text-[15px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+        >
+          <MapPin className="w-4 h-4" />
+          {due > 0
+            ? t('I am on {date} · {n} to do', { date: fmt(sel, { day: 'numeric', month: 'short', year: 'numeric' }), n: due })
+            : t('I am on {date}', { date: fmt(sel, { day: 'numeric', month: 'short', year: 'numeric' }) })}
+        </button>
+        {savedDay && (
+          <button
+            type="button"
+            onClick={() => {
+              onSetDay(null);
+              onClose();
+            }}
+            className="w-full min-h-10 mt-1 text-[13px] text-slate-500 hover:text-slate-900 cursor-pointer"
+          >
+            {t('Clear the day (count the whole season)')}
+          </button>
+        )}
+
+        {/* Your games: W-L by hand and paste a whole schedule */}
+        {games && (
+          <div className="mt-2 pt-3 border-t border-slate-200">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTool(tool === 'record' ? null : 'record')}
+                aria-expanded={tool === 'record'}
+                className="inline-flex items-center gap-1.5 min-h-9 px-2.5 rounded-md border border-slate-200 text-[12.5px] text-slate-700 cursor-pointer"
+              >
+                {t('Your W-L')} <b className="text-slate-900 tabular-nums">{m.record.w}-{m.record.l}</b>
+                <Pencil className="w-3 h-3 text-slate-500" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setTool(tool === 'paste' ? null : 'paste')}
+                aria-expanded={tool === 'paste'}
+                className="inline-flex items-center gap-1.5 min-h-9 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-700 cursor-pointer"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5" />
+                {t('Paste a schedule')}
+              </button>
+              <span className="text-[11.5px] text-slate-500">{t('{n} games', { n: m.games.length })}</span>
+            </div>
+            {tool === 'record' && (
+              <RecordEditor
+                record={m.record}
+                manual={m.manualRecord}
+                fromGames={record(m.games)}
+                onSave={(v) => {
+                  m.setRecord(v);
+                  setTool(null);
+                }}
+              />
+            )}
+            {tool === 'paste' && <ScheduleImport m={m} onDone={() => setTool(null)} />}
+          </div>
+        )}
+      </div>
+
+      {editDay && m.myTeam && (
+        <GameEditor
+          day={editDay}
+          game={m.allGames[editDay]}
+          season={season}
+          myTeam={m.myTeam}
+          onSave={(g) => {
+            m.setGame(editDay, g);
+            setEditDay(null);
+          }}
+          onClose={() => setEditDay(null)}
+        />
+      )}
+    </div>,
+    document.body
+  );
+}
