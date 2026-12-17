@@ -64,6 +64,7 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
 
   const items = useMemo(() => {
     return (list?.items ?? []).filter((r) => {
+      if (r.kind === 'injury') return false; // injury reports are not shown (older lists may hold some)
       if (scope === 'mine' && myTeam && !r.teams.includes(myTeam)) return false;
       if (tradesOnly && r.kind !== 'trade') return false;
       return true;

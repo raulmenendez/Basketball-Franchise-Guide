@@ -48,12 +48,12 @@ export function TradeQueueView({
   // Modern Era (season being played): «Done» = real trades, «Rumors» = what the NBA talks about.
   const hasRumors = ERA.id === 'modern';
   const [view, setView] = useState<'done' | 'rumors'>('done');
-  const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.length ?? 0 : 0));
+  const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.filter((r) => r.kind !== 'injury').length ?? 0 : 0));
   useEffect(() => {
     if (!hasRumors) return;
     let live = true;
     refreshRumors().then((r) => {
-      if (live && r) setRumorCount(r.items.length);
+      if (live && r) setRumorCount(r.items.filter((x) => x.kind !== 'injury').length);
     });
     return () => {
       live = false;

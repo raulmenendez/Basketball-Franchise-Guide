@@ -123,7 +123,7 @@ export function playersIn(title, body, players) {
 export function kindOf(text) {
   const s = text.toLowerCase();
   if (/\b(trade[sd]?|trading|deal for|acquire[sd]?|swap)\b/.test(s)) return 'trade';
-  if (/\b(injur\w*|surgery|sprain\w*|strain\w*|torn|fracture\w*|out for|sidelined|mri)\b/.test(s)) return 'injury';
+  if (/\b(injur\w*|surgery|sprain\w*|strain\w*|torn|tear|fracture\w*|out for|sidelined|mri|soreness|inflammation|concussion|hamstring|ankle|knee|achilles|cleared for|day-to-day|ruled out|out indefinitely|rehab\w*|re-?evaluat\w*|health and safety)\b/.test(s)) return 'injury';
   if (/\b(sign\w*|free agen\w*|waive[sd]?|release[sd]?|buyout|extension|contract|two-way|10-day)\b/.test(s))
     return 'signing';
   return 'other';
@@ -159,13 +159,16 @@ export function parseFeed(xml, source, players) {
     // Site promos and chats («Subscriber Chat», «Get your latest news…»): about no team or player.
     if (!teams.length && !who.length) continue;
     if (/subscriber chat|wiretap/i.test(title)) continue;
+    const kind = kindOf(`${title} ${body.slice(0, 300)}`);
+    // Only market news (trades, signings, rumors): injury reports are left out (Raúl, 17-dic).
+    if (kind === 'injury') continue;
     items.push({
       id: link.replace(/^https:\/\/(www\.)?/, '').replace(/[?#].*$/, '').replace(/\/$/, ''),
       title,
       link,
       date: when.toISOString(),
       source,
-      kind: kindOf(`${title} ${body.slice(0, 300)}`),
+      kind,
       teams: teams.slice(0, 5),
       players: who.slice(0, 8).map((p) => p.name),
     });
@@ -213,7 +216,7 @@ async function main() {
 
   const cutoff = Date.now() - RUMOR_DAYS * 86400e3;
   const byId = new Map();
-  for (const item of [...previous, ...fresh]) byId.set(item.id, item); // fresh wins
+  for (const item of [...previous, ...fresh]) if (item.kind !== 'injury') byId.set(item.id, item); // fresh wins
   const items = [...byId.values()]
     .filter((i) => Date.parse(i.date) >= cutoff)
     .sort((a, b) => b.date.localeCompare(a.date))
