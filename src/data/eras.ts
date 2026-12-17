@@ -433,15 +433,17 @@ const MODERN: EraDataset = {
   meta: {
     id: 'modern',
     name: 'Modern Era',
-    range: '2026–27',
+    range: '2022–27',
+    // The era starts in 2022–23, but only 2026–27 is built: it is the base rosters and where the
+    // app opens until the earlier seasons are ready.
     startSeason: '2026-27',
     startLabel: '2026–27',
     endLabel: '2026–27',
     storageKey: 'modern-era-trade-ledger-v1',
     legacyStorageKeys: [],
-    // The season is being played: the moves made so far are listed and more are added as they happen.
-    readySeasons: 'all',
-    signingsReadySeasons: 'all',
+    // Only 2026–27 is built (the season being played: moves are added as they happen).
+    readySeasons: ['2026-27'],
+    signingsReadySeasons: ['2026-27'],
     rosters: {
       kicker: 'NBA 2K Modern Era Start · Opening Night 2026–27 Rosters (30 Teams)',
       title: '2K Modern Era Starting Rosters',

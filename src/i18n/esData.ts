@@ -47,6 +47,10 @@ export const ERA_NOTES_ES: Record<SeasonId, string> = {
     'Shaq a Cleveland, Vince Carter a Orlando y Richard Jefferson a San Antonio; los Lakers repiten ante Boston y cierran la Era Kobe.',
   '2010-11':
     'Noche inaugural de la Era LeBron en NBA 2K (26 oct. 2010): tras «The Decision», LeBron James y Chris Bosh se unen a Dwyane Wade en Miami. Amar’e Stoudemire es knick, Carlos Boozer bull y los Lakers buscan el tercer anillo seguido. Carmelo Anthony (Nueva York) y Deron Williams (New Jersey) cambian de equipo en febrero, Derrick Rose es el MVP más joven y los Mavericks de Dirk Nowitzki ganan la final a Miami.',
+  '2022-23': 'Temporada en preparación. La Era Moderna empieza aquí (NBA 2K23): faltan las plantillas y movimientos de 2022–23; su calendario real ya está listo.',
+  '2023-24': 'Temporada en preparación (NBA 2K24 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
+  '2024-25': 'Temporada en preparación (NBA 2K25 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
+  '2025-26': 'Temporada en preparación (NBA 2K26 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
   '2026-27':
     'Noche inaugural de la Era Moderna en NBA 2K (20 oct. 2026): los Knicks defienden el título de 2026, Giannis Antetokounmpo empieza su primera temporada en Miami, Jaylen Brown y Paul George han cambiado Boston por Filadelfia y viceversa, Kawhi Leonard es raptor, Ja Morant juega en Portland y LaMelo Ball en Minnesota. La final de la NBA Cup es en Indianápolis (11 dic.) y el cierre de mercado, el 11 feb. 2027.',
 };
