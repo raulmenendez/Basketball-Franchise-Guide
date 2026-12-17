@@ -7,6 +7,7 @@ import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { seasonMilestones } from '../utils/agenda';
+import { MODERN_BASE_EDITION, MODERN_EDITIONS, ModernEditionId, editionShift, setModernEdition, shiftDay, useModernEdition } from '../data/modern/editions';
 import {
   DNA_SKILLS,
   Game,
@@ -56,10 +57,18 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
   const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id, myTeam ?? '');
+  // Modern Era: the schedule is the one of the season your NBA 2K edition starts in. The Agenda
+  // stays on 2026–27, so Game Day moves its days by whole weeks to that season and back.
+  const edition = useModernEdition();
+  const byEdition = ERA.id === 'modern' && season === MODERN_BASE_EDITION.season;
+  const shift = byEdition ? -editionShift(edition) : 0;
+  // Seasons before 2026–27 only exist in the Modern Era as a Game Day schedule.
+  const schedSeason = (byEdition ? edition.season : season) as SeasonId;
+  const toAgenda = (d: string) => shiftDay(d, -shift);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
-  const from = milestones.find((m) => m.key === 'season')!.date;
-  const to = milestones.find((m) => m.key === 'finals')!.date;
-  const day = state.agendaDates?.[season] ?? from;
+  const from = shiftDay(milestones.find((m) => m.key === 'season')!.date, shift);
+  const to = shiftDay(milestones.find((m) => m.key === 'finals')!.date, shift);
+  const day = shiftDay(state.agendaDates?.[season] ?? milestones.find((m) => m.key === 'season')!.date, shift);
   const games = useMemo(() => seasonGames(saved.games, from, to), [saved.games, from, to]);
   const nextDay = games.find(([d]) => d >= day)?.[0] ?? null;
   const focus = focusDay && saved.games[focusDay] ? focusDay : nextDay;
@@ -68,26 +77,26 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay
 
   // First season of an era: 2K plays the real schedule, so it loads on its own (once).
   const empty = games.length === 0;
-  const seededTeam = saved.seeded[season];
+  const seededTeam = saved.seeded[schedSeason];
   useEffect(() => {
-    if (!myTeam || !empty || seededTeam === myTeam || !realScheduleAvailable(ERA.id, season)) return;
+    if (!myTeam || !empty || seededTeam === myTeam || !realScheduleAvailable(ERA.id, schedSeason)) return;
     let alive = true;
-    loadRealSchedule(ERA.id, season, myTeam).then((list) => {
-      if (alive && list) loadSchedule(season, myTeam, list, from, to);
+    loadRealSchedule(ERA.id, schedSeason, myTeam).then((list) => {
+      if (alive && list) loadSchedule(schedSeason, myTeam, list, from, to);
     });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [myTeam, empty, seededTeam, season, from, to]);
+  }, [myTeam, empty, seededTeam, schedSeason, from, to]);
   const loadReal = async () => {
     if (!myTeam) return 0;
-    const list = await loadRealSchedule(ERA.id, season, myTeam);
-    if (list) loadSchedule(season, myTeam, list, from, to);
+    const list = await loadRealSchedule(ERA.id, schedSeason, myTeam);
+    if (list) loadSchedule(schedSeason, myTeam, list, from, to);
     return list?.length ?? 0;
   };
 
-  const realSchedule = useRealSchedule(ERA.id, season);
+  const realSchedule = useRealSchedule(ERA.id, schedSeason);
   const h2h = useMemo(
     () => (focus && rival && myTeam ? headToHead(realSchedule?.[myTeam], games, focus, rival) : undefined),
     [focus, rival, myTeam, realSchedule, games]
@@ -118,23 +127,25 @@ function useMatchup(state: LeagueLedgerState, focusDay?: string | null, onSetDay
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame: (d: string, g: Game | null) => {
       setGame(d, g);
-      if (g?.result && d > day) onSetDay?.(d);
+      if (g?.result && d > day) onSetDay?.(toAgenda(d));
     },
     h2h,
     importGames: (list: [string, Game][]) => {
       importGames(list);
       const last = list.filter(([d, g]) => g.result && d >= from && d <= to).map(([d]) => d).sort().pop();
-      if (last && last > day) onSetDay?.(last);
+      if (last && last > day) onSetDay?.(toAgenda(last));
     },
     /** Takes the Agenda (your save) to that day. */
-    setDay: onSetDay,
-    hasRealSchedule: realScheduleAvailable(ERA.id, season),
+    setDay: onSetDay && ((d: string) => onSetDay(toAgenda(d))),
+    /** Modern Era: the NBA 2K edition whose schedule Game Day uses (null in other eras). */
+    edition: byEdition ? edition : null,
+    hasRealSchedule: realScheduleAvailable(ERA.id, schedSeason),
     loadReal,
     setOvr,
     /** Your W-L: typed by hand plus the results noted since, else from the results you noted. */
-    record: totalRecord(saved.records[season], record(games)),
-    manualRecord: Boolean(saved.records[season]),
-    setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec, record(games)),
+    record: totalRecord(saved.records[schedSeason], record(games)),
+    manualRecord: Boolean(saved.records[schedSeason]),
+    setRecord: (rec: { w: number; l: number } | null) => setRecord(schedSeason, rec, record(games)),
     mine,
     theirs,
     keys: useMemo(() => gameKeys(mine, theirs), [mine, theirs]),
@@ -626,6 +637,30 @@ function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDon
   );
 }
 
+/**
+ * Modern Era: which NBA 2K you play it in. Each edition starts the era in its own season, with
+ * that season's real schedule (2K25 → 2024–25).
+ */
+function EditionPicker({ edition }: { edition: ModernEditionId }) {
+  const { t } = usePrefs();
+  return (
+    <label className="flex items-center gap-2 mt-1.5 mb-0.5 text-[12.5px] text-slate-700">
+      <span className="whitespace-nowrap">{t('Your game')}</span>
+      <select
+        value={edition}
+        onChange={(e) => setModernEdition(e.target.value as ModernEditionId)}
+        className="h-8 min-w-0 flex-1 max-w-56 rounded-md border border-slate-300 bg-white px-2 text-[13px] font-semibold text-slate-900 cursor-pointer"
+      >
+        {MODERN_EDITIONS.map((e) => (
+          <option key={e.id} value={e.id}>
+            {t('{edition} · {season} schedule', { edition: e.id, season: e.season.replace('-', '–') })}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
   m: ReturnType<typeof useMatchup>;
   selected: string | null;
@@ -728,6 +763,7 @@ function ScheduleCalendar({ m, selected, onSelect, onEdit }: {
 
       {open && (
       <>
+      {m.edition && <EditionPicker edition={m.edition.id} />}
       <div className="flex items-center justify-between mt-1 mb-1">
         <button type="button" disabled={month <= first} onClick={() => setMonth(addMonths(month, -1))} aria-label={t('Previous month')} className="w-8 h-8 rounded-full bg-slate-100 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer">
           <ChevronLeft className="w-4 h-4" />
