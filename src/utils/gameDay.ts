@@ -58,6 +58,11 @@ const SCHEDULES: Partial<Record<string, () => Promise<{ default: unknown }>>> = 
   'jordan:1991-92': () => import('../data/gameDay/schedule-jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/schedule-kobe-2002-03.json'),
   'lebron:2010-11': () => import('../data/gameDay/schedule-lebron-2010-11.json'),
+  // Modern Era: the first season of each NBA 2K edition (see data/modern/editions.ts).
+  'modern:2022-23': () => import('../data/gameDay/schedule-modern-2022-23.json'),
+  'modern:2023-24': () => import('../data/gameDay/schedule-modern-2023-24.json'),
+  'modern:2024-25': () => import('../data/gameDay/schedule-modern-2024-25.json'),
+  'modern:2025-26': () => import('../data/gameDay/schedule-modern-2025-26.json'),
   'modern:2026-27': () => import('../data/gameDay/schedule-modern-2026-27.json'),
 };
 
