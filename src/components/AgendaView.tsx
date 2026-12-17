@@ -395,7 +395,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
           {showDone && <ul className="space-y-2 mt-1 opacity-80">{done.map((i) => row(i, 'done'))}</ul>}
         </div>
       )}
-      {items.length === 0 && <p className="mt-4 text-sm text-slate-600">{t('No historical moves this season.')}</p>}
+      {items.length === 0 && <p className="mt-4 text-sm text-slate-600">{t('No real-life moves this season.')}</p>}
 
       <UndoBar entry={undo.entry} onClose={undo.clear} />
 

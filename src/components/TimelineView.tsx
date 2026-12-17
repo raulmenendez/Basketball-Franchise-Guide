@@ -549,13 +549,13 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
           <SectionHeader
             num="03"
             Icon={UserMinus}
-            title={t('Player Retirements Workflow (Historical & Manual)')}
+            title={t('Player Retirements Workflow (Real-life & Manual)')}
             aside={t('Reversible Anytime')}
           />
 
           <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StepBlock step={t('Step 1 · Historical Moves')} title={t('Follow Real-Life Departures')}>
+              <StepBlock step={t('Step 1 · Real-life Moves')} title={t('Follow Real-Life Departures')}>
                 <Rich text={t(g.retireStep1)} />
               </StepBlock>
               <StepBlock step={t('Step 2 · Sync 2K Offseasons')} title={t('Force or Delay CPU Retirements')}>

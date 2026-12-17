@@ -783,7 +783,7 @@ export function LeagueRostersView({
                                   {ret.player.name}
                                 </span>
                                 <span className="ml-1.5 font-mono text-[11px] text-slate-500 tabular-nums">
-                                  {ret.displayDate} · {ret.source === 'manual' ? t('Manual') : t('Historical')}
+                                  {ret.displayDate} · {ret.source === 'manual' ? t('Manual') : t('Real')}
                                 </span>
                               </div>
                               <button

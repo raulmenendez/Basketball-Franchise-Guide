@@ -131,7 +131,7 @@ export function TradeQueueView({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
-            {t('Historical Trades')}
+            {t('Trades')}
             {selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
                 {' '}· {fullName(selectedTeamFilter)}
@@ -269,7 +269,7 @@ export function TradeQueueView({
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
           <h3 className="font-display text-base font-semibold text-slate-900">
-            {t('No matching historical trades')}
+            {t('No matching trades')}
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
             {t('Try clearing your search query, switching to All {range} seasons, or resetting the status filter.', { range: ERA.range })}
