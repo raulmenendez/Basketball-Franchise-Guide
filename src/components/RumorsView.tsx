@@ -1,6 +1,6 @@
 import { ArrowRight, ExternalLink, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { readRumors, refreshRumors, Rumor, RumorKind, RumorList, tradeForRumor } from '../data/modern/rumors';
+import { markRumorsSeen, readRumors, refreshRumors, Rumor, RumorKind, RumorList, tradeForRumor, unseenRumorIds } from '../data/modern/rumors';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity } from '../teamLook';
@@ -49,18 +49,27 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
   const [failed, setFailed] = useState(false);
   const [scope, setScope] = useState<'all' | 'mine'>('all');
   const [tradesOnly, setTradesOnly] = useState(false);
+  // Headlines that were new when this tab opened: they keep their «New» mark while you are here,
+  // and are remembered as seen right away (so the counters go back to zero).
+  const [fresh, setFresh] = useState<Set<string>>(() => unseenRumorIds(list));
 
   const load = (force = false) => {
     setLoading(true);
     refreshRumors(force).then((r) => {
       setLoading(false);
       if (r) {
+        const unseen = unseenRumorIds(r);
+        setFresh((prev) => new Set([...prev, ...unseen]));
         setList(r);
         setFailed(false);
+        markRumorsSeen(r);
       } else setFailed(true);
     });
   };
-  useEffect(() => load(), []);
+  useEffect(() => {
+    if (list) markRumorsSeen(list);
+    load();
+  }, []);
 
   const items = useMemo(() => {
     return (list?.items ?? []).filter((r) => {
@@ -113,7 +122,7 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
 
       <div className="space-y-2">
         {items.map((r) => (
-          <RumorCard key={r.id} rumor={r} color={color} ago={ago} onOpenTrade={onOpenTrade} />
+          <RumorCard key={r.id} rumor={r} isNew={fresh.has(r.id)} color={color} ago={ago} onOpenTrade={onOpenTrade} />
         ))}
       </div>
 
@@ -134,8 +143,9 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
   );
 }
 
-function RumorCard({ rumor, color, ago, onOpenTrade }: {
+function RumorCard({ rumor, isNew, color, ago, onOpenTrade }: {
   rumor: Rumor;
+  isNew: boolean;
   color: (teamId: string) => string;
   ago: (iso: string) => string;
   onOpenTrade: (playerName: string) => void;
@@ -152,6 +162,11 @@ function RumorCard({ rumor, color, ago, onOpenTrade }: {
         ) : (
           <span className={`px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wider ${KIND_STYLE[rumor.kind]}`}>
             {t(KIND_LABEL[rumor.kind])}
+          </span>
+        )}
+        {isNew && (
+          <span className="px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white">
+            {t('New')}
           </span>
         )}
         <span>{rumor.source} · {ago(rumor.date)}</span>
