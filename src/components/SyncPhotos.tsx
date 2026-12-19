@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState } from '../types/nba';
+import { useTouch } from '../hooks/useTouch';
 import { readLineupsPhoto } from '../utils/lineupOcr';
 import { guessKind, photoClues, PhotoKind, readPhoto } from '../utils/photoOcr';
 import { saveStandings, useStandings } from '../utils/standings';
@@ -487,7 +488,3 @@ function MoreButton({ open, onClick, children }: { open: boolean; onClick: () =>
 }
 
 /** Phones and tablets (a finger, not a mouse): there the button opens the camera. */
-function useTouch() {
-  const [touch] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches));
-  return touch;
-}
