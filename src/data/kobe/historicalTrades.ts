@@ -282,6 +282,19 @@ export const KOBE_TRADES: HistoricalTrade[] = [
     nba2kExecutionNote: "Execute on Sep 30, 2003. Brevin Knight and Robert Archibald are not tracked.",
   },
   {
+    id: 'k-2003-jahidi-white-suns',
+    date: '2003-11-05',
+    displayDate: 'Early Nov 2003',
+    season: '2003-04',
+    title: 'Jahidi White to Phoenix for Brevin Knight',
+    significance: 'Notable',
+    teamsInvolved: ['PHX', 'WAS'],
+    legs: [leg('PHX', ['Jahidi White']), leg('WAS', [], ['Brevin Knight'])],
+    historicalImpact:
+      'Three games into the season Phoenix flipped Brevin Knight to Washington for the bruising center, who joined the Suns’ frontcourt rotation.',
+    nba2kExecutionNote: 'Execute in the first week of November 2003. Brevin Knight is not tracked.',
+  },
+  {
     id: 'k-2003-walker-dallas',
     date: '2003-10-20',
     displayDate: 'Oct 20, 2003',

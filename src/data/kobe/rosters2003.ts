@@ -314,6 +314,7 @@ export const KOBE_PLAYERS: Player[] = [
     ["DeShawn Stevenson", 'SG', '2'],
     ["Jarron Collins", 'C', '31'],
     ["Carlos Arroyo", 'PG', '30'],
+    ["Mark Jackson", 'PG', '13', 0, "Veteran Backup Point Guard"],
     ["Raül López", 'PG', '24', 0, "(Knee Injury, Out for Season)"],
   ]),
   ...team('GSW', '2002-03', [
@@ -530,7 +531,6 @@ export const KOBE_ARRIVALS_2003: Player[] = [
 // ── FREE AGENTS NOT ON AN OPENING-NIGHT ROSTER (signed later; see Fichajes) ───
 export const KOBE_FREE_AGENTS: Player[] = [
   ...team('FA', '2003-04', [
-    ['Mark Jackson', 'PG', '31', 0, 'Veteran Point Guard (Unsigned)'],
     ['Matt Barnes', 'SF', '22', 0, 'Undrafted Forward'],
   ]),
   ...team('FA', '2004-05', [['Andrés Nocioni', 'SF', '5', 0, 'Argentine Olympic Champion (from Spain)']]),
