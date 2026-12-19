@@ -1,4 +1,6 @@
 import { GameDayCard } from './GameDay';
+import type { MovePlayer } from './LineupPhoto';
+import { SyncPhotosButton } from './SyncPhotos';
 import { SeasonCalendarSheet } from './SeasonCalendar';
 import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -31,6 +33,8 @@ interface AgendaViewProps {
   onOpenItem: (item: AgendaItem) => void;
   /** Open the full Game Day preview. */
   onOpenGameDay?: () => void;
+  /** Move a player to another team (lineups read from a photo). */
+  onMovePlayer?: MovePlayer;
 }
 
 export const KIND_ICON = { trade: ArrowLeftRight, signing: PenLine, retirement: UserMinus } as const;
@@ -90,7 +94,7 @@ export function useItemText() {
  * Agenda: the user says what day their MyNBA save is on and gets the real moves as tasks:
  * overdue, due today, the next 7 days and later on. Lives next to the Historical Timeline.
  */
-export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay }: AgendaViewProps) {
+export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onMovePlayer }: AgendaViewProps) {
   const { t, lang, showAllMoves, seasonLabel } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   const season = state.activeSeason;
@@ -336,7 +340,11 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
       {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
-        <GameDayCard state={state} onOpen={onOpenGameDay} onOpenCalendar={() => setPickerOpen(true)} onSetDay={onSetDay} />
+        <>
+          <GameDayCard state={state} onOpen={onOpenGameDay} onOpenCalendar={() => setPickerOpen(true)} onSetDay={onSetDay} />
+          {/* Sync with photos: standings, calendar and lineups of your save in one review */}
+          <SyncPhotosButton state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} />
+        </>
       )}
 
       {savedDay && overdue.length === 0 && today.length === 0 && (

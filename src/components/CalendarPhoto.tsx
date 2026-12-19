@@ -44,6 +44,35 @@ interface Row {
   include: boolean;
 }
 
+/** Results read from calendar photos, matched with your games by day, to check before saving. */
+export function useCalendarReview(m: Matchup) {
+  const [rows, setRows] = useState<Row[]>([]);
+  const merge = (read: ReadGame[]) =>
+    setRows((prev) => {
+      const next = [...prev];
+      for (const r of read) {
+        if (next.some((x) => x.day === r.day)) continue;
+        const game = m.allGames[r.day];
+        const same = Boolean(game?.score && game.score[0] === r.score[0] && game.score[1] === r.score[1]);
+        next.push({ day: r.day, a: String(r.score[0]), b: String(r.score[1]), game, same, include: Boolean(game) && !same });
+      }
+      return next.sort((p, q) => p.day.localeCompare(q.day));
+    });
+  const set = (day: string, p: Partial<Row>) => setRows((prev) => prev.map((r) => (r.day === day ? { ...r, ...p } : r)));
+  const toSave = rows.filter((r) => r.game && r.include && validRow(r));
+  const save = () =>
+    m.importGames(
+      toSave.map((r) => {
+        const score: [number, number] = [Number(r.a), Number(r.b)];
+        return [r.day, { ...r.game!, score, result: score[0] > score[1] ? 'W' : 'L' }];
+      }),
+    );
+  return { rows, merge, set, toSave, save };
+}
+
+export type CalendarReview = ReturnType<typeof useCalendarReview>;
+const validRow = (r: Row) => /^\d{2,3}$/.test(r.a) && /^\d{2,3}$/.test(r.b) && r.a !== r.b;
+
 interface Photo {
   url: string;
   status: 'waiting' | 'reading' | 'done' | 'error';
@@ -57,9 +86,9 @@ interface Photo {
  */
 function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; onClose: () => void }) {
   const { t } = usePrefs();
-  const fmt = useDateFmt();
   const startYear = Number(m.season.slice(0, 4));
-  const [rows, setRows] = useState<Row[]>([]);
+  const review = useCalendarReview(m);
+  const { rows, merge, toSave } = review;
   const [photos, setPhotos] = useState<Photo[]>([]);
   const queue = useRef<{ file: File; index: number }[]>([]);
   const count = useRef(0);
@@ -77,18 +106,6 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
   }, []);
 
   const patch = (i: number, p: Partial<Photo>) => setPhotos((prev) => prev.map((x, j) => (j === i ? { ...x, ...p } : x)));
-
-  const merge = (read: ReadGame[]) =>
-    setRows((prev) => {
-      const next = [...prev];
-      for (const r of read) {
-        if (next.some((x) => x.day === r.day)) continue;
-        const game = m.allGames[r.day];
-        const same = Boolean(game?.score && game.score[0] === r.score[0] && game.score[1] === r.score[1]);
-        next.push({ day: r.day, a: String(r.score[0]), b: String(r.score[1]), game, same, include: Boolean(game) && !same });
-      }
-      return next.sort((p, q) => p.day.localeCompare(q.day));
-    });
 
   const run = async () => {
     if (busy.current) return;
@@ -124,18 +141,10 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const set = (day: string, p: Partial<Row>) => setRows((prev) => prev.map((r) => (r.day === day ? { ...r, ...p } : r)));
-  const valid = (r: Row) => /^\d{2,3}$/.test(r.a) && /^\d{2,3}$/.test(r.b) && r.a !== r.b;
-  const toSave = rows.filter((r) => r.game && r.include && valid(r));
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
 
   const save = () => {
-    m.importGames(
-      toSave.map((r) => {
-        const score: [number, number] = [Number(r.a), Number(r.b)];
-        return [r.day, { ...r.game!, score, result: score[0] > score[1] ? 'W' : 'L' }];
-      }),
-    );
+    review.save();
     onClose();
   };
 
@@ -145,8 +154,6 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
     if (list.length) enqueue(list);
   };
 
-  const input =
-    'w-12 h-9 rounded-lg border border-slate-200 bg-white text-center text-[15px] font-semibold tabular-nums text-slate-900 focus:border-brand-orange focus:outline-none';
 
   return createPortal(
     <div
@@ -217,6 +224,52 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
             </button>
           </div>
 
+          <CalendarRows review={review} />
+          {!reading && photos.length > 0 && rows.length === 0 && (
+            <p className="mt-2 text-[13px] text-slate-600">
+              {t('No result found. Try a straighter photo of the Calendar, closer to the TV.')}
+            </p>
+          )}
+          <p className="mt-2 text-[11.5px] text-slate-500">
+            {t(
+              'Days with no score in the photo (games not played or not read) are left as they were. The photo is read on your device and is neither saved nor sent.',
+            )}
+          </p>
+        </div>
+
+        <div className="px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-200 flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 h-11 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 cursor-pointer"
+          >
+            {t('Discard')}
+          </button>
+          <button
+            type="button"
+            onClick={save}
+            disabled={reading || toSave.length === 0}
+            className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
+          >
+            {reading ? t('Reading…') : t('Save {n} results', { n: toSave.length })}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** Results read, one per day, with your game that day and the score to correct. */
+export function CalendarRows({ review }: { review: CalendarReview }) {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  const { rows, set } = review;
+  const valid = validRow;
+  const input =
+    'w-12 h-9 rounded-lg border border-slate-200 bg-white text-center text-[15px] font-semibold tabular-nums text-slate-900 focus:border-brand-orange focus:outline-none';
+  return (
+    <>
           {rows.length > 0 && (
             <ul className="mt-1">
               {rows.map((r) => {
@@ -284,37 +337,6 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
               })}
             </ul>
           )}
-          {!reading && photos.length > 0 && rows.length === 0 && (
-            <p className="mt-2 text-[13px] text-slate-600">
-              {t('No result found. Try a straighter photo of the Calendar, closer to the TV.')}
-            </p>
-          )}
-          <p className="mt-2 text-[11.5px] text-slate-500">
-            {t(
-              'Days with no score in the photo (games not played or not read) are left as they were. The photo is read on your device and is neither saved nor sent.',
-            )}
-          </p>
-        </div>
-
-        <div className="px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-200 flex gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 h-11 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 cursor-pointer"
-          >
-            {t('Discard')}
-          </button>
-          <button
-            type="button"
-            onClick={save}
-            disabled={reading || toSave.length === 0}
-            className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
-          >
-            {reading ? t('Reading…') : t('Save {n} results', { n: toSave.length })}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
+    </>
   );
 }
