@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { EraId } from '../data/eras';
 import { Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
+import { LIVE_RESULTS_EVENT, LIVE_RESULTS_KEY, playedCount, readLiveResults, refreshLiveResults } from './liveResults';
 
 /**
  * Game Day: a preview of your next game, your starting five against the rival's, with an
@@ -87,27 +88,42 @@ const isPlayed = (g: RealGame): g is [string, string, number, number, number] =>
 
 const realCache: Record<string, Record<string, RealGame[]>> = {};
 
+/** The newer of the bundled real schedule and the one read from the live file (Modern Era in progress). */
+function withLive(key: string, bundled: Record<string, RealGame[]>): Record<string, RealGame[]> {
+  if (key !== LIVE_RESULTS_KEY) return bundled;
+  const live = readLiveResults();
+  return live && playedCount(live.teams) >= playedCount(bundled) ? (live.teams as Record<string, RealGame[]>) : bundled;
+}
+const bundledCache: Record<string, Record<string, RealGame[]>> = {};
+
 /** The real schedule (with real results) of that season, by team; null when there is none. */
 export function useRealSchedule(era: EraId, season: SeasonId): Record<string, RealGame[]> | null {
   const key = `${era}:${season}`;
   const [teams, setTeams] = useState<Record<string, RealGame[]> | null>(realCache[key] ?? null);
   useEffect(() => {
-    if (realCache[key]) {
-      setTeams(realCache[key]);
-      return;
-    }
-    const load = SCHEDULES[key];
-    if (!load) {
-      setTeams(null);
-      return;
-    }
     let alive = true;
-    load().then((m) => {
-      realCache[key] = (m.default as { teams: Record<string, RealGame[]> }).teams;
+    const pickNewest = () => {
+      if (!bundledCache[key]) return;
+      realCache[key] = withLive(key, bundledCache[key]);
       if (alive) setTeams(realCache[key]);
-    });
+    };
+    if (key === LIVE_RESULTS_KEY) {
+      window.addEventListener(LIVE_RESULTS_EVENT, pickNewest);
+      void refreshLiveResults();
+    }
+    if (realCache[key]) setTeams(realCache[key]);
+    else {
+      const load = SCHEDULES[key];
+      if (!load) setTeams(null);
+      else
+        load().then((m) => {
+          bundledCache[key] = (m.default as { teams: Record<string, RealGame[]> }).teams;
+          pickNewest();
+        });
+    }
     return () => {
       alive = false;
+      window.removeEventListener(LIVE_RESULTS_EVENT, pickNewest);
     };
   }, [key]);
   return teams;

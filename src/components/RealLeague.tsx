@@ -1,0 +1,322 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { usePrefs } from '../i18n/PreferencesContext';
+import { useTeamLook } from '../teamLook';
+import { SeasonId } from '../types/nba';
+import type { Game, RealGame } from '../utils/gameDay';
+import { myLeaguePlaces, RealResult, RealTeamLine, realPower, resultDays, resultsOn } from '../utils/realLeague';
+import { gamesBehind, sortStandings, WL } from '../utils/standings';
+import { TeamCrest } from './TeamCrest';
+
+/**
+ * Clasificación → NBA real: the real standings, the app's power ranking and the real results of
+ * each day, next to your league. Data: Wikipedia game logs (CC BY-SA 4.0).
+ */
+
+function TeamName({ id, season, full = true }: { id: string; season: SeasonId; full?: boolean }) {
+  const { getLook } = useTeamLook();
+  const look = getLook(id, season);
+  if (!look) return <>{id}</>;
+  return (
+    <>
+      <span className={full ? 'sm:hidden' : ''}>{look.name}</span>
+      {full && (
+        <span className="hidden sm:inline">
+          {look.city} {look.name}
+        </span>
+      )}
+    </>
+  );
+}
+
+export function useDayLabel() {
+  const { lang } = usePrefs();
+  return (day: string, weekday = false) =>
+    new Date(`${day}T12:00:00`).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', {
+      ...(weekday ? { weekday: 'short' } : {}),
+      day: 'numeric',
+      month: 'short',
+    });
+}
+
+const th = 'py-1.5 px-1 text-right font-semibold';
+
+function Place({ place }: { place: number }) {
+  return <td className="py-1.5 text-center text-slate-500 font-medium">{place}</td>;
+}
+
+function TeamCell({ id, season, mine, full }: { id: string; season: SeasonId; mine: boolean; full?: boolean }) {
+  return (
+    <td className="py-1.5 pl-1">
+      <span className="flex items-center gap-2 min-w-0">
+        <TeamCrest teamId={id} size="sm" season={season} />
+        <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
+          <TeamName id={id} season={season} full={full} />
+        </span>
+      </span>
+    </td>
+  );
+}
+
+const rowClass = (mine: boolean, line = 'border-t border-slate-100 dark:border-slate-200') =>
+  `${line} ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`;
+
+/** Real standings of a conference or division, with your league's W-L next to them. */
+export function RealStandingsTable({
+  lines,
+  season,
+  myTeam,
+  mineRows,
+  cuts,
+}: {
+  lines: RealTeamLine[];
+  season: SeasonId;
+  myTeam: string | null;
+  mineRows?: Record<string, WL>;
+  cuts?: { direct: number; playIn?: number };
+}) {
+  const { t } = usePrefs();
+  const rows = sortStandings(lines);
+  const leader = rows[0]?.wl;
+  const showMine = Boolean(mineRows && Object.keys(mineRows).length);
+  return (
+    <table className="w-full text-[13px] sm:text-sm tabular-nums">
+      <thead>
+        <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+          <th className="w-6 py-1.5 text-center font-semibold">#</th>
+          <th className="py-1.5 pl-1 text-left font-semibold">{t('Team')}</th>
+          <th className={th}>{t('W-L')}</th>
+          <th className={`${th} hidden min-[400px]:table-cell`}>{t('GB')}</th>
+          <th className={th} title={t('Last 10 games')}>
+            {t('L10')}
+          </th>
+          <th className={`${th} hidden min-[400px]:table-cell`}>{t('Streak')}</th>
+          {showMine && <th className={`${th} pr-0.5`}>{t('Your league')}</th>}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => {
+          const mine = r.id === myTeam;
+          const gb = leader ? gamesBehind(leader, r.wl) : 0;
+          const line =
+            cuts && (i === cuts.direct || i === cuts.playIn)
+              ? i === cuts.direct && cuts.playIn
+                ? 'border-t-2 border-dashed border-t-amber-400'
+                : 'border-t-2 border-t-slate-400'
+              : undefined;
+          const my = mineRows?.[r.id];
+          return (
+            <tr key={r.id} className={rowClass(mine, line)}>
+              <Place place={i + 1} />
+              <TeamCell id={r.id} season={season} mine={mine} />
+              <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
+                {r.wl.w}-{r.wl.l}
+              </td>
+              <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{gb ? gb.toFixed(1) : '–'}</td>
+              <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
+                {r.last10.w}-{r.last10.l}
+              </td>
+              <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{streakLabel(r.streak, t)}</td>
+              {showMine && (
+                <td className="py-1.5 pl-1 pr-0.5 text-right text-slate-500 font-normal whitespace-nowrap">
+                  {my ? `${my.w}-${my.l}` : '–'}
+                </td>
+              )}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/** "W3" → "G3" in Spanish (ganados / perdidos). */
+function streakLabel(streak: string, t: (s: string) => string) {
+  if (!streak) return '–';
+  return `${t(streak[0] === 'W' ? 'W' : 'L')}${streak.slice(1)}`;
+}
+
+/** Power ranking of the real league, with each team's place in your league. */
+export function RealPowerPanel({
+  table,
+  season,
+  myTeam,
+  mineRows,
+}: {
+  table: RealTeamLine[];
+  season: SeasonId;
+  myTeam: string | null;
+  mineRows?: Record<string, WL>;
+}) {
+  const { t } = usePrefs();
+  const ranked = useMemo(() => realPower(table), [table]);
+  const places = useMemo(() => (mineRows ? myLeaguePlaces(mineRows) : {}), [mineRows]);
+  const showMine = Object.keys(places).length > 0;
+  return (
+    <>
+      <table className="w-full text-[13px] sm:text-sm tabular-nums">
+        <thead>
+          <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+            <th className="w-6 py-1.5 text-center font-semibold">#</th>
+            <th className="py-1.5 pl-1 text-left font-semibold">{t('Real')}</th>
+            <th className={th}>{t('W-L')}</th>
+            <th className={th} title={t('Points of difference per game')}>
+              {t('Pt. diff.')}
+            </th>
+            <th className={`${th} hidden min-[440px]:table-cell`}>{t('L10')}</th>
+            {showMine && (
+              <>
+                <th className={th}>{t('Your league')}</th>
+                <th className={`${th} pr-0.5`}>±</th>
+              </>
+            )}
+          </tr>
+        </thead>
+        <tbody>
+          {ranked.map((r, i) => {
+            const mine = r.id === myTeam;
+            const my = places[r.id];
+            const d = my ? i + 1 - my : 0;
+            return (
+              <tr key={r.id} className={rowClass(mine)}>
+                <Place place={i + 1} />
+                <TeamCell id={r.id} season={season} mine={mine} />
+                <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
+                  {r.wl.w}-{r.wl.l}
+                </td>
+                <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
+                  {r.net > 0 ? '+' : r.net < 0 ? '−' : ''}
+                  {Math.abs(r.net).toFixed(1)}
+                </td>
+                <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap hidden min-[440px]:table-cell">
+                  {r.last10.w}-{r.last10.l}
+                </td>
+                {showMine && (
+                  <>
+                    <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">{my ? `${my}.º` : '–'}</td>
+                    <td
+                      className={`py-1.5 pl-1 pr-0.5 text-right font-bold ${
+                        !my ? '' : d > 0 ? 'text-emerald-700 dark:text-emerald-400' : d < 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-400 font-normal'
+                      }`}
+                      title={t('Places better (+) or worse (−) in your league than in the real power ranking')}
+                    >
+                      {!my ? '' : d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '='}
+                    </td>
+                  </>
+                )}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
+        {t('The app’s own ranking: points of difference per game plus the form of the last 10 games.')}{' '}
+        {showMine
+          ? t('«Your league»: place by win percentage in your standings (the photo has no points).')
+          : t('Read a photo of your standings to see your league’s place next to each team.')}
+      </p>
+    </>
+  );
+}
+
+/** Real games of a day, with arrows to move between days with games. */
+export function RealResultsPanel({
+  schedule,
+  season,
+  myTeam,
+  initialDay,
+  myGames,
+}: {
+  schedule: Record<string, RealGame[]>;
+  season: SeasonId;
+  myTeam: string | null;
+  /** Day shown first: the last one with games on or before your Agenda day. */
+  initialDay: string | null;
+  /** Your noted games (Game Day), to show your result of the same game. */
+  myGames?: Record<string, Game>;
+}) {
+  const { t } = usePrefs();
+  const label = useDayLabel();
+  const days = useMemo(() => resultDays(schedule), [schedule]);
+  const [day, setDay] = useState<string | null>(initialDay);
+  useEffect(() => setDay(initialDay), [initialDay]);
+  const shown = day ?? days[days.length - 1] ?? null;
+  const at = shown ? days.indexOf(shown) : -1;
+  const games = shown ? resultsOn(schedule, shown) : [];
+  // Your team's game first.
+  const ordered = [...games].sort((a, b) => Number(isMine(b, myTeam)) - Number(isMine(a, myTeam)));
+  if (!shown) return <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games played yet.')}</p>;
+  return (
+    <>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <button
+          type="button"
+          disabled={at <= 0}
+          onClick={() => setDay(days[at - 1])}
+          aria-label={t('Previous day')}
+          className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <div className="text-center">
+          <div className="text-[14px] font-semibold text-slate-900 first-letter:uppercase">{label(shown, true)}</div>
+          <div className="text-[11.5px] text-slate-500">{t('{n} games', { n: games.length })}</div>
+        </div>
+        <button
+          type="button"
+          disabled={at < 0 || at >= days.length - 1}
+          onClick={() => setDay(days[at + 1])}
+          aria-label={t('Next day')}
+          className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+        {ordered.map((g) => (
+          <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} mine={myGames?.[g.day]} />
+        ))}
+      </div>
+    </>
+  );
+}
+
+const isMine = (g: RealResult, team: string | null) => Boolean(team && (g.away === team || g.home === team));
+
+function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: SeasonId; myTeam: string | null; mine?: Game }) {
+  const { t } = usePrefs();
+  const yours = isMine(game, myTeam);
+  const side = (id: string, pts: number, won: boolean, home: boolean) => (
+    <div className={`flex items-center gap-2 ${won ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
+      <TeamCrest teamId={id} size="sm" season={season} />
+      <span className="truncate">
+        {home && <span className="text-slate-400 font-normal mr-0.5">@</span>}
+        <TeamName id={id} season={season} full={false} />
+      </span>
+      <span className="ml-auto tabular-nums">{pts}</span>
+    </div>
+  );
+  // Your result of this same game, when you noted it for that day.
+  const rival = yours ? (game.away === myTeam ? game.home : game.away) : null;
+  const noted = yours && mine && mine.rival === rival && mine.result ? mine : null;
+  const realWon = yours ? (game.away === myTeam ? game.awayPts > game.homePts : game.homePts > game.awayPts) : false;
+  return (
+    <div
+      className={`rounded-xl border px-3 py-2 text-[13.5px] ${
+        yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10' : 'border-slate-200 bg-white'
+      }`}
+    >
+      {side(game.away, game.awayPts, game.awayPts > game.homePts, false)}
+      {side(game.home, game.homePts, game.homePts > game.awayPts, true)}
+      {noted && (
+        <div className={`mt-1 text-[12px] ${(noted.result === 'W') === realWon ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600'}`}>
+          {t('In your league: {result}', {
+            result: `${t(noted.result === 'W' ? 'Won' : 'Lost')}${noted.score ? ` ${noted.score[0]}-${noted.score[1]}` : ''}`,
+          })}
+          {(noted.result === 'W') === realWon ? ` · ${t('same as real life')}` : ` · ${t('different from real life')}`}
+        </div>
+      )}
+    </div>
+  );
+}
+
