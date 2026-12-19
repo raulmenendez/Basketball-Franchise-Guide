@@ -214,6 +214,7 @@ interface OcrData {
 }
 
 type Worker = {
+  setParameters: (params: Record<string, string>) => Promise<unknown>;
   recognize: (img: Blob, opts?: object, output?: { text?: boolean; blocks?: boolean }) => Promise<{ data: OcrData }>;
   terminate: () => Promise<unknown>;
 };
@@ -249,9 +250,11 @@ function getWorker(): Promise<Worker> {
 
 /**
  * Prepares a photo of the TV for the OCR: up to 2400 px wide, in grey, inverted (the game shows
- * light text on dark) and with the contrast stretched.
+ * light text on dark) and with the contrast stretched. With `threshold` (0–1, share of the
+ * brightest grey), only the brightest pixels become black text on white: it keeps the white
+ * letters of a busy screen (photos, logos behind) and drops the rest.
  */
-async function prepare(file: Blob): Promise<Blob> {
+async function prepare(file: Blob, threshold?: number): Promise<Blob> {
   const bitmap = await createImageBitmap(file, {
     imageOrientation: 'from-image',
   });
@@ -280,19 +283,31 @@ async function prepare(file: Blob): Promise<Blob> {
   for (let acc = 0; lo < 255 && (acc += hist[lo]) < total * 0.01; lo++);
   for (let acc = 0; hi > 0 && (acc += hist[hi]) < total * 0.01; hi--);
   const span = Math.max(1, hi - lo);
+  // Inverted grey: 0 is the brightest pixel of the photo.
+  const cut = threshold === undefined ? -1 : Math.round(lo + threshold * span);
   for (let i = 0; i < px.length; i += 4) {
-    const g = Math.max(0, Math.min(255, Math.round(((px[i] - lo) * 255) / span)));
+    const g =
+      cut >= 0 ? (px[i] <= cut ? 0 : 255) : Math.max(0, Math.min(255, Math.round(((px[i] - lo) * 255) / span)));
     px[i] = px[i + 1] = px[i + 2] = g;
   }
   ctx.putImageData(img, 0, 0);
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('blob'))), 'image/png'));
 }
 
-/** Reads a photo on the device: its text and every word with its position. */
-export async function readPhoto(file: Blob, onProgress?: (p: number) => void): Promise<{ text: string; words: OcrWord[] }> {
+/**
+ * Reads a photo on the device: its text and every word with its position. `sparse` looks for
+ * loose words all over the screen (not lines of a table); `threshold`: see prepare().
+ */
+export async function readPhoto(
+  file: Blob,
+  onProgress?: (p: number) => void,
+  opts: { threshold?: number; sparse?: boolean } = {},
+): Promise<{ text: string; words: OcrWord[] }> {
   progressListener = onProgress ?? null;
   try {
-    const [worker, image] = await Promise.all([getWorker(), prepare(file)]);
+    const [worker, image] = await Promise.all([getWorker(), prepare(file, opts.threshold)]);
+    // Tesseract's own default is one block of text ('6').
+    await worker.setParameters({ tessedit_pageseg_mode: opts.sparse ? '11' : '6' });
     const { data } = await worker.recognize(image, {}, { text: true, blocks: true });
     onProgress?.(1);
     const words: OcrWord[] = [];

@@ -26,6 +26,9 @@ import {
   headToHead,
   useRealSchedule,
   useInjuries,
+  useLineups,
+  lineupFor,
+  slotOf,
   HeadToHead,
   loadRealSchedule,
   realScheduleAvailable,
@@ -39,6 +42,7 @@ import {
   useGameDaySaved,
 } from '../utils/gameDay';
 import { computeLeagueRosters } from '../utils/rosterEngine';
+import { LineupNote, LineupPhotoButton, MovePlayer } from './LineupPhoto';
 import { SeasonCalendarSheet } from './SeasonCalendar';
 import { TeamCrest } from './TeamCrest';
 
@@ -60,6 +64,7 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const { teamId: myTeam, openPicker } = useMyTeam();
   const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id, myTeam ?? '');
   const { injured } = useInjuries(ERA.id);
+  const { lineups } = useLineups(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
   const to = milestones.find((m) => m.key === 'finals')!.date;
@@ -99,12 +104,12 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
 
   const rosters = useMemo(() => (data ? computeLeagueRosters(state) : {}), [data, state]);
   const mine = useMemo(
-    () => (data && myTeam ? startingFive(rosters[myTeam], data, saved.ovr, injured) : []),
-    [data, myTeam, rosters, saved.ovr, injured]
+    () => (data && myTeam ? startingFive(rosters[myTeam], data, saved.ovr, injured, lineupFor(lineups, myTeam, season)) : []),
+    [data, myTeam, rosters, saved.ovr, injured, lineups, season]
   );
   const theirs = useMemo(
-    () => (data && rival ? startingFive(rosters[rival], data, saved.ovr, injured) : []),
-    [data, rival, rosters, saved.ovr, injured]
+    () => (data && rival ? startingFive(rosters[rival], data, saved.ovr, injured, lineupFor(lineups, rival, season)) : []),
+    [data, rival, rosters, saved.ovr, injured, lineups, season]
   );
   return {
     season,
@@ -141,6 +146,10 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
     setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec, record(games)),
     mine,
     theirs,
+    rosters,
+    /** Starting fives read from a photo of your save, for this season. */
+    myLineup: lineupFor(lineups, myTeam, season),
+    rivalLineup: lineupFor(lineups, rival, season),
     keys: useMemo(() => gameKeys(mine, theirs), [mine, theirs]),
     duel: useMemo(() => starDuel(mine, theirs), [mine, theirs]),
   };
@@ -1329,7 +1338,7 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
             <Chips p={p} max={3} />
           </div>
         </div>
-        <span className="text-[10px] font-extrabold text-[#fff] bg-slate-400 rounded px-1.5 py-0.5 mt-0.5">{p.player.pos}</span>
+        <span className="text-[10px] font-extrabold text-[#fff] bg-slate-400 rounded px-1.5 py-0.5 mt-0.5">{slotOf(p)}</span>
         <div className="min-w-0 flex flex-row-reverse items-start gap-1.5 text-right">
           <Jersey p={q} teamId={rival} home={!myHome} size={36} />
           <div className="min-w-0 flex-1">
@@ -1348,7 +1357,13 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
 }
 
 
-export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerState; onBack: () => void; onSetDay: (day: string | null) => void }) {
+export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
+  state: LeagueLedgerState;
+  onBack: () => void;
+  onSetDay: (day: string | null) => void;
+  /** Release a player from his team and sign him with another (a move of your save the app missed). */
+  onMovePlayer?: MovePlayer;
+}) {
   const { t, seasonShort } = usePrefs();
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
@@ -1552,7 +1567,10 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white px-3.5 pt-3 pb-1 mb-3" aria-label={t('Matchups by position')}>
-        <h2 className={sectionTitle}>{t('Matchups by position')}</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className={sectionTitle}>{t('Matchups by position')}</h2>
+          <LineupPhotoButton m={m} onMovePlayer={onMovePlayer} />
+        </div>
         <ul className="mt-1">
           {m.mine.map((p, i) => (m.theirs[i] ? <Duel key={p.player.id} p={p} q={m.theirs[i]} onSetOvr={m.setOvr} myTeam={m.myTeam!} rival={m.rival!} myHome={!m.game!.away} /> : null))}
         </ul>
@@ -1560,6 +1578,7 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
           <Pencil className="w-3 h-3 mt-0.5 shrink-0" />
           {t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')}
         </p>
+        <LineupNote m={m} />
       </section>
 
       {m.keys.length > 0 && (
