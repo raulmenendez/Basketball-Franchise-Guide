@@ -598,6 +598,7 @@ export function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>
         <div className="mt-1.5 text-[11.5px] text-rose-700 font-mono break-all">{msg.bad.slice(0, 5).join(' · ')}</div>
       )}
       <div className="text-[11px] text-slate-500 mt-1.5">{t('Results you already noted are kept, unless the line brings one.')}</div>
+      <div className="text-[11px] text-slate-500 mt-1">{t('Coming from another device? Tap «Send results» there and paste it here.')}</div>
       {m.hasRealSchedule && m.myTeam && (
         <div className="mt-2.5 pt-2.5 border-t border-slate-200">
           <div className="text-[12px] text-slate-700 mb-1.5">{t('First season of the era: 2K plays the real schedule.')}</div>

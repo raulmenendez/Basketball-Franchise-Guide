@@ -1,4 +1,5 @@
-import { MyTeamProvider } from './myTeam';
+import { MyTeamProvider, setStoredMyTeam } from './myTeam';
+import { gameDayBackup, restoreGameDayBackup } from './utils/gameDay';
 import { TeamLookProvider } from './teamLook';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery, WIDE_QUERY } from './hooks/useMediaQuery';
@@ -341,7 +342,16 @@ export default function App({
   };
 
   const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
+    // The ledger plus your Game Day (games, results, W-L, OVRs) and team, so another device gets it all.
+    let myTeam: string | null = null;
+    try {
+      myTeam = localStorage.getItem(`ui-my-team-${ERA.id}`);
+    } catch {
+      /* ignore */
+    }
+    const gameDay = gameDayBackup(ERA.id);
+    const backup = { ...state, ...(gameDay ? { gameDay } : {}), ...(myTeam !== null ? { myTeam } : {}) };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -357,9 +367,11 @@ export default function App({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState>;
+        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown };
         setState(normalizeState(parsed));
-        setToastMessage(t('Imported league ledger backup.'));
+        if (typeof parsed.myTeam === 'string') setStoredMyTeam(parsed.myTeam);
+        const withGames = restoreGameDayBackup(ERA.id, parsed.gameDay);
+        setToastMessage(t(withGames ? 'Imported backup with your games and results.' : 'Imported league ledger backup.'));
       } catch {
         setToastMessage(t('Could not read backup file. Please select a valid JSON export.'));
       }
