@@ -6,6 +6,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
+import { TeamStanding, useTeamStandings } from '../utils/standings';
 import { seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
@@ -234,7 +235,26 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h, game, onScore }: {
+/** "39-21 · 4th West": W-L and conference rank from your saved standings. */
+function StandingLine({ s, align }: { s?: TeamStanding; align?: 'right' }) {
+  const { t } = usePrefs();
+  if (!s) return null;
+  return (
+    <div
+      className={`text-[11.5px] text-[#cbd5e1] tabular-nums whitespace-nowrap truncate ${align === 'right' ? 'text-right' : ''}`}
+      title={t('#{rank} {conf}', { rank: s.rank, conf: t(s.conference) })}
+    >
+      <b className="text-[#fff]">
+        {s.wl.w}-{s.wl.l}
+      </b>{' '}
+      · {t('#{rank}', { rank: s.rank })}
+      <span className="hidden sm:inline"> {t(s.conference)}</span>
+    </div>
+  );
+}
+
+function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, game, onScore }: {
+  season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
   onScore?: () => void;
   myRecord?: { w: number; l: number };
@@ -252,6 +272,7 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
   const { getLook } = useTeamLook();
   const me = getLook(myTeam);
   const them = getLook(rival);
+  const standings = useTeamStandings(ERA.id, season);
   return (
     <div className="bg-brand-navy text-[#fff]">
       <div className="flex items-center gap-2 px-3.5 pt-2.5">
@@ -265,8 +286,11 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
           <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap truncate">
             {t('Average')} <b className="text-[#fff]">{teamOvr(mine)}</b>
           </div>
-          {myRecord && myRecord.w + myRecord.l > 0 && (
-            <div className="text-[11.5px] text-[#cbd5e1] tabular-nums">{myRecord.w}-{myRecord.l}</div>
+          {standings[myTeam] ? (
+            <StandingLine s={standings[myTeam]} />
+          ) : (
+            myRecord &&
+            myRecord.w + myRecord.l > 0 && <div className="text-[11.5px] text-[#cbd5e1] tabular-nums">{myRecord.w}-{myRecord.l}</div>
           )}
         </div>
         {game?.result ? (
@@ -292,6 +316,7 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
         <div className="min-w-0 flex-1 leading-tight text-right">
           <div className="font-bold text-[15px] truncate">{them?.name}</div>
           <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap truncate">{t('Average')} <b className="text-[#fff]">{teamOvr(theirs)}</b></div>
+          <StandingLine s={standings[rival]} align="right" />
         </div>
         <TeamCrest teamId={rival} size="lg" />
       </div>
@@ -1196,6 +1221,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
     <JerseySeason.Provider value={m.season}>
     <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
       <MatchHeader
+        season={m.season}
         myTeam={m.myTeam}
         rival={m.rival}
         mine={m.mine}
@@ -1462,6 +1488,7 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
       {calendar}
       <section ref={previewRef} className="rounded-2xl overflow-hidden border border-slate-200 mb-3 scroll-mt-20" aria-label={t('Game preview')}>
         <MatchHeader
+          season={m.season}
           myTeam={m.myTeam}
           rival={m.rival}
           mine={m.mine}
