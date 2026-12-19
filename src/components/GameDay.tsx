@@ -293,38 +293,39 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
         </div>
         <TeamCrest teamId={rival} size="lg" />
       </div>
-      {onScore && (
-        <div className="flex justify-center px-3.5 pb-1.5 -mt-1.5">
-          <button
-            type="button"
-            onClick={onScore}
-            className="inline-flex items-center gap-1.5 min-h-8 px-2 text-[12.5px] font-semibold text-brand-orange underline underline-offset-2 cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            {game?.result ? t('Change result') : t('Note result')}
-          </button>
-        </div>
-      )}
-      {h2h && (h2h.real || h2h.series || h2h.mine.w + h2h.mine.l > 0) && (
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5 px-3.5 py-2 border-t border-[#ffffff1f] text-[11.5px] text-[#cbd5e1] leading-snug">
-          {h2h.real && (
+      {(onScore || (h2h && (h2h.real || h2h.series || h2h.mine.w + h2h.mine.l > 0))) && (
+        <div className="flex items-end gap-2 px-3.5 py-2 border-t border-[#ffffff1f] text-[11.5px] text-[#cbd5e1] leading-snug">
+          <div className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-0.5">
+          {h2h?.real && (
             <span>
               {t('In real life')}:{' '}
-              <b className={h2h.real.won ? 'text-[#86efac]' : 'text-[#fda4af]'}>
+              <b className={`whitespace-nowrap ${h2h.real.won ? 'text-[#86efac]' : 'text-[#fda4af]'}`}>
                 {h2h.real.won ? t('W') : t('L')} {h2h.real.pts}-{h2h.real.opp}
               </b>
               {h2h.series && h2h.series.n > 1 && <> ({t('game {i} of {n}', { i: h2h.real.game, n: h2h.series.n })})</>}
             </span>
           )}
-          {h2h.series && (
+          {h2h?.series && (
             <span>
               {t('Real season series')}: <b className="text-[#fff] tabular-nums">{h2h.series.w}-{h2h.series.l}</b>
             </span>
           )}
-          {h2h.mine.w + h2h.mine.l > 0 && (
+          {h2h && h2h.mine.w + h2h.mine.l > 0 && (
             <span>
               {t('Your series')}: <b className="text-[#fff] tabular-nums">{h2h.mine.w}-{h2h.mine.l}</b>
             </span>
+          )}
+          </div>
+          {onScore && (
+            <button
+              type="button"
+              onClick={onScore}
+              aria-label={game?.result ? t('Change result') : t('Note result')}
+              className="shrink-0 -my-1.5 inline-flex items-center gap-1 min-h-8 text-[12.5px] font-semibold text-brand-orange underline underline-offset-2 cursor-pointer whitespace-nowrap"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              {t('Result')}
+            </button>
           )}
         </div>
       )}
