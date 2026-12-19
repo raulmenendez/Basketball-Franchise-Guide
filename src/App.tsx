@@ -1,5 +1,6 @@
 import { MyTeamProvider, setStoredMyTeam } from './myTeam';
 import { gameDayBackup, restoreGameDayBackup } from './utils/gameDay';
+import { restoreStandingsBackup, standingsBackup } from './utils/standings';
 import { TeamLookProvider } from './teamLook';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery, WIDE_QUERY } from './hooks/useMediaQuery';
@@ -29,6 +30,7 @@ import type { AgendaItem } from './utils/agenda';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
+import { StandingsView } from './components/StandingsView';
 import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
@@ -353,7 +355,13 @@ export default function App({
       /* ignore */
     }
     const gameDay = gameDayBackup(ERA.id);
-    const backup = { ...state, ...(gameDay ? { gameDay } : {}), ...(myTeam !== null ? { myTeam } : {}) };
+    const standings = standingsBackup(ERA.id);
+    const backup = {
+      ...state,
+      ...(gameDay ? { gameDay } : {}),
+      ...(standings ? { standings } : {}),
+      ...(myTeam !== null ? { myTeam } : {}),
+    };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: 'application/json',
     });
@@ -370,10 +378,11 @@ export default function App({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown };
+        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown; standings?: unknown };
         setState(normalizeState(parsed));
         if (typeof parsed.myTeam === 'string') setStoredMyTeam(parsed.myTeam);
         const withGames = restoreGameDayBackup(ERA.id, parsed.gameDay);
+        restoreStandingsBackup(ERA.id, parsed.standings);
         setToastMessage(t(withGames ? 'Imported backup with your games and results.' : 'Imported league ledger backup.'));
       } catch {
         setToastMessage(t('Could not read backup file. Please select a valid JSON export.'));
@@ -769,6 +778,7 @@ export default function App({
           )}
 
           {activeTab === 'draft' && <DraftStars state={state} />}
+          {activeTab === 'standings' && <StandingsView state={state} />}
 
           {activeTab === 'log' && (
             <TransactionLogView
