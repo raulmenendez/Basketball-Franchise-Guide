@@ -92,6 +92,19 @@ export function saveStandings(era: EraId, season: SeasonId, rows: Record<string,
   });
 }
 
+/** Takes one team out of the season's standings. */
+export function removeStandingsTeam(era: EraId, season: SeasonId, teamId: string) {
+  const all = read(era);
+  const current = all[season];
+  if (!current?.rows[teamId]) return;
+  const rows = { ...current.rows };
+  delete rows[teamId];
+  const next = { ...all };
+  if (Object.keys(rows).length) next[season] = { rows, updated: new Date().toISOString() };
+  else delete next[season];
+  write(era, next);
+}
+
 /** Forgets the season's standings. */
 export function clearSeasonStandings(era: EraId, season: SeasonId) {
   const all = { ...read(era) };
