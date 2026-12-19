@@ -199,6 +199,8 @@ export interface PlayerProfile {
   noData: boolean;
   /** Stats from an earlier season (the player did not play this one in real life). */
   fromSeason?: SeasonId;
+  /** Starts in place of this injured teammate (noted by you in the roster). */
+  replaces?: Player;
 }
 
 export function profileOf(player: Player, data: GameDayData, ovrOverrides: Record<string, number>): PlayerProfile {
@@ -311,13 +313,23 @@ const POS_RANK: Record<Player['pos'], number> = { PG: 0, SG: 1, SF: 2, PF: 3, C:
 export function startingFive(
   snap: TeamRosterSnapshot | undefined,
   data: GameDayData,
-  ovrOverrides: Record<string, number>
+  ovrOverrides: Record<string, number>,
+  injured: Record<string, Injury> = {}
 ): PlayerProfile[] {
   if (!snap) return [];
-  const all = snap.activePlayers.map((e) => profileOf(e.player, data, ovrOverrides));
+  const team = snap.team.id;
+  const out = (id: string) => injured[id]?.team === team;
+  const all = snap.activePlayers.filter((e) => !out(e.player.id)).map((e) => profileOf(e.player, data, ovrOverrides));
   // Your save's roster rules: a starter you kept (e.g. a retirement you skipped) still starts.
   const five = all.filter((p) => p.player.isStarter).slice(0, 5);
-  const rest = all.filter((p) => !five.includes(p)).sort((a, b) => b.ovr - a.ovr);
+  // Injured starters: the teammate you picked takes their place (no OVR change, just who starts).
+  for (const e of snap.activePlayers) {
+    if (!out(e.player.id) || !e.player.isStarter || five.length >= 5) continue;
+    const sub = all.find((p) => p.player.id === injured[e.player.id].sub && !five.includes(p));
+    if (sub) five.push({ ...sub, replaces: e.player });
+  }
+  const taken = new Set(five.map((p) => p.player.id));
+  const rest = all.filter((p) => !taken.has(p.player.id)).sort((a, b) => b.ovr - a.ovr);
   while (five.length < 5 && rest.length) {
     // Prefer someone for the missing position.
     const missing = (['PG', 'SG', 'SF', 'PF', 'C'] as const).find((pos) => !five.some((p) => p.player.pos === pos));
@@ -444,10 +456,19 @@ interface Saved extends TeamSaved {
   ovr: Record<string, number>;
 }
 
+/** An injury you noted in the roster: the player's team and who starts in their place. */
+export interface Injury {
+  team: string;
+  /** Teammate who moves into the starting five (only for injured starters). */
+  sub?: string;
+}
+
 /** Stored per era: the calendar of each team you played with, so changing team starts a clean one. */
 interface Stored {
   ovr: Record<string, number>;
   teams: Record<string, TeamSaved>;
+  /** Injured players by id (any team). */
+  injured?: Record<string, Injury>;
 }
 
 export interface Record_ {
@@ -494,7 +515,7 @@ function read(era: EraId): Stored {
       // Save the move now, so changing team before any new note does not hand it to the new team.
       if (parsed) localStorage.setItem(storeKey(era), JSON.stringify({ ovr: parsed.ovr ?? {}, teams }));
     }
-    snapshots[era] = { ovr: parsed?.ovr ?? {}, teams };
+    snapshots[era] = { ovr: parsed?.ovr ?? {}, teams, injured: parsed?.injured ?? {} };
   } catch {
     snapshots[era] = EMPTY;
   }
@@ -525,7 +546,9 @@ export function clearGameDaySaved(era: EraId) {
 /** Everything Game Day keeps for the era (all teams' games and results, and your OVRs), for a full backup. */
 export function gameDayBackup(era: EraId): Stored | null {
   const stored = read(era);
-  return Object.keys(stored.teams).length || Object.keys(stored.ovr).length ? stored : null;
+  return Object.keys(stored.teams).length || Object.keys(stored.ovr).length || Object.keys(stored.injured ?? {}).length
+    ? stored
+    : null;
 }
 
 /** Restores a full backup of Game Day (replaces what the era had). Returns false if it does not look like one. */
@@ -542,7 +565,12 @@ export function restoreGameDayBackup(era: EraId, input: unknown): boolean {
       seeded: tm.seeded && typeof tm.seeded === 'object' ? tm.seeded : {},
     };
   }
-  write(era, { ovr: raw.ovr && typeof raw.ovr === 'object' ? raw.ovr : {}, teams });
+  const injured: Record<string, Injury> = {};
+  for (const [id, inj] of Object.entries(raw.injured && typeof raw.injured === 'object' ? raw.injured : {})) {
+    if (inj && typeof inj === 'object' && typeof inj.team === 'string')
+      injured[id] = typeof inj.sub === 'string' ? { team: inj.team, sub: inj.sub } : { team: inj.team };
+  }
+  write(era, { ovr: raw.ovr && typeof raw.ovr === 'object' ? raw.ovr : {}, teams, injured });
   return true;
 }
 
@@ -559,6 +587,26 @@ function viewOf(stored: Stored, team: string): Saved {
   let v = byTeam.get(team);
   if (!v) byTeam.set(team, (v = { ...(stored.teams[team] ?? EMPTY_TEAM), ovr: stored.ovr }));
   return v;
+}
+
+const NO_INJURIES: Record<string, Injury> = {};
+
+/** Injured players of the era (noted in the roster) and how to note or clear one. */
+export function useInjuries(era: EraId) {
+  const injured = useSyncExternalStore(subscribe, () => read(era).injured ?? NO_INJURIES, () => NO_INJURIES);
+  const put = (next: Record<string, Injury>) => write(era, { ...read(era), injured: next });
+  return {
+    injured,
+    /** Notes a player as injured (with who starts instead), or clears it with null. */
+    setInjury: (playerId: string, injury: Injury | null) => {
+      const next = { ...(read(era).injured ?? {}) };
+      if (injury) next[playerId] = injury;
+      else delete next[playerId];
+      // Nobody keeps covering for a player who is back.
+      for (const [id, inj] of Object.entries(next)) if (inj.sub === playerId) next[id] = { team: inj.team };
+      put(next);
+    },
+  };
 }
 
 /** Game Day data of the team you play with in the era (team '' = none picked). */
