@@ -12,6 +12,9 @@ import { isMoveShown } from '../data/keyMoves';
 import { SigningCard } from './SigningCard';
 import { SwipeRow } from './SwipeRow';
 import { UndoBar, useUndo } from './UndoBar';
+import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
+
+const TIERS = ['all', 'Blockbuster', 'Major', 'Notable'] as const;
 
 interface SigningQueueViewProps {
   state: LeagueLedgerState;
@@ -38,9 +41,8 @@ export function SigningQueueView({
   };
   const nameOf = (playerId: string) => resolvePlayer(playerId, state.customPlayers)?.name ?? PLAYER_MAP[playerId]?.name ?? playerId;
   const [searchQuery, setSearchQuery] = useState('');
-  const [scope, setScope] = useState<'season' | 'all'>('season');
-  const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | TradeSignificance>('all');
+  const { scope, setScope, statusFilter, setStatusFilter, sort, setSort } = useMoveFilters(ERA.id, 'signings');
+  const [tierFilter, setTierFilter] = useStickyState<'all' | TradeSignificance>(`ui-filter-${ERA.id}-signings-tier`, 'all', TIERS);
 
   const locations = useMemo(() => computePlayerLocations(state), [state]);
   const seasonReady = areSigningsReady(ERA, state.activeSeason);
@@ -71,7 +73,7 @@ export function SigningQueueView({
       return true;
     });
   }, [searchQuery, scope, state, selectedTeamFilter, statusFilter, tierFilter]);
-  const filtered = matched.filter((sg) => isMoveShown(sg.id, showAllMoves));
+  const filtered = sortByDate(matched.filter((sg) => isMoveShown(sg.id, showAllMoves)), sort);
 
   const showPreparation = !eraHasSignings || (scope === 'season' && !seasonReady);
 
@@ -98,6 +100,7 @@ export function SigningQueueView({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={t('Search player or team...')}
+        sort={{ value: sort, onChange: setSort }}
         activeFilterCount={
           (scope !== 'season' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (tierFilter !== 'all' ? 1 : 0)
         }

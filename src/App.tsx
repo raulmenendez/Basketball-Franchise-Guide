@@ -49,6 +49,7 @@ import { computeLeagueRosters, resolvePlayer } from './utils/rosterEngine';
 import { useLeagueReality } from './hooks/useLeagueReality';
 import { computeNavBadges } from './utils/pendingBadges';
 import { useNewRumors } from './hooks/useNewRumors';
+import { hasLiveRumors } from './data/modern/rumors';
 import { ModernNews } from './components/ModernNews';
 
 function defaultState(): LeagueLedgerState {
@@ -233,7 +234,9 @@ export default function App({
   const { leagueReality } = useLeagueReality(state, liveRosters);
   const realityPct = leagueReality?.pct ?? null;
   // Modern Era: rumors not seen yet put a dot on Traspasos when there is no trade count to show.
-  const newRumors = useNewRumors();
+  // Rumors only count on the season being played (Modern Era 2026–27).
+  const liveRumors = useNewRumors();
+  const newRumors = hasLiveRumors(ERA.id, state.activeSeason) ? liveRumors : 0;
   const navBadges = useMemo(() => {
     const badges = computeNavBadges(state, realityPct, showAllMoves);
     if (newRumors > 0 && !badges.queue) badges.queue = { dot: true, label: 'New rumors' };

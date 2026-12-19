@@ -4,6 +4,7 @@ import { markRumorsSeen, readRumors, refreshRumors, Rumor, RumorKind, RumorList,
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity } from '../teamLook';
+import { useStickyState } from '../hooks/useStickyState';
 import { SeasonId } from '../types/nba';
 
 const KIND_LABEL: Record<RumorKind, string> = {
@@ -42,12 +43,14 @@ interface RumorsViewProps {
 /** Traspasos → Rumores (Modern Era): what the real NBA is talking about, with links to the source. */
 export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
   const { t } = usePrefs();
-  const { teamId: myTeam } = useMyTeam();
+  const { teamId: myTeam, openPicker } = useMyTeam();
   const ago = useRelativeTime();
   const [list, setList] = useState<RumorList | null>(readRumors);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [scope, setScope] = useState<'all' | 'mine'>('all');
+  // «Whole league» or «My team» (the team you run in your save); remembered between visits.
+  const [scopePick, setScope] = useStickyState<'all' | 'mine'>('ui-rumors-scope', 'all', ['all', 'mine']);
+  const scope = myTeam ? scopePick : 'all';
   const [tradesOnly, setTradesOnly] = useState(false);
   // Headlines that were new when this tab opened: they keep their «New» mark while you are here,
   // and are remembered as seen right away (so the counters go back to zero).
@@ -92,9 +95,20 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
         <button type="button" className={chip(scope === 'all')} onClick={() => setScope('all')}>
           {t('Whole league')}
         </button>
-        {myTeam && (
+        {myTeam ? (
           <button type="button" className={chip(scope === 'mine')} onClick={() => setScope('mine')}>
-            {t('My team · {team}', { team: myTeam })}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color(myTeam) }} aria-hidden="true" />
+              {t('My team · {team}', { team: myTeam })}
+            </span>
+          </button>
+        ) : (
+          // No team picked yet: the chip asks for it, then filters by it.
+          <button type="button" className={chip(false)} onClick={() => {
+            setScope('mine');
+            openPicker();
+          }}>
+            {t('My team…')}
           </button>
         )}
         <button type="button" className={chip(tradesOnly)} onClick={() => setTradesOnly((v) => !v)}>

@@ -17,6 +17,9 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { SeasonInPreparation } from './SeasonInPreparation';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
+import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
+
+const TIERS = ['all', 'Legend', 'All-Star', 'Veteran'] as const;
 
 interface RetirementQueueViewProps {
   state: LeagueLedgerState;
@@ -41,9 +44,8 @@ export function RetirementQueueView({
     undo.show({ title, status, undo: () => onSetRetirementDecision(id, 'pending') });
   };
   const nameOf = (playerId: string) => resolvePlayer(playerId, state.customPlayers)?.name ?? PLAYER_MAP[playerId]?.name ?? playerId;
-  const [scope, setScope] = useState<'season' | 'all'>('season');
-  const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | RetirementTier>('all');
+  const { scope, setScope, statusFilter, setStatusFilter, sort, setSort } = useMoveFilters(ERA.id, 'retirements');
+  const [tierFilter, setTierFilter] = useStickyState<'all' | RetirementTier>(`ui-filter-${ERA.id}-retirements-tier`, 'all', TIERS);
 
   const playerLiveTeamMap = useMemo(() => {
     const snapshots = computeLeagueRosters(state, 'live');
@@ -118,7 +120,7 @@ export function RetirementQueueView({
     tierFilter,
     playerLiveTeamMap,
   ]);
-  const filteredRetirements = matchedRetirements.filter((r) => isMoveShown(r.id, showAllMoves));
+  const filteredRetirements = sortByDate(matchedRetirements.filter((r) => isMoveShown(r.id, showAllMoves)), sort);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -148,6 +150,7 @@ export function RetirementQueueView({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={t('Search player, team, or retirement note...')}
+        sort={{ value: sort, onChange: setSort }}
         activeFilterCount={
           (scope !== 'season' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (tierFilter !== 'all' ? 1 : 0)
         }

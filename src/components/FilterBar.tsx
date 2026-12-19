@@ -1,4 +1,5 @@
-import { ChevronDown, Filter, Search, Shield, X } from 'lucide-react';
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, Filter, Search, Shield, X } from 'lucide-react';
+import type { MoveSort } from '../hooks/useStickyState';
 import { ReactNode, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -93,6 +94,8 @@ interface FilterBarProps {
   hideSearch?: boolean;
   /** Franchise filter pill next to the search box. */
   teamFilter?: TeamFilter;
+  /** Date order of the list, switched from the results line. */
+  sort?: { value: MoveSort; onChange: (v: MoveSort) => void };
 }
 
 /**
@@ -110,6 +113,7 @@ export function FilterBar({
   resultCount,
   hideSearch,
   teamFilter,
+  sort,
 }: FilterBarProps) {
   const { t } = usePrefs();
   const isMobile = useIsMobile();
@@ -191,7 +195,22 @@ export function FilterBar({
 
       {/* Results count */}
       {resultCount && (
-        <div className="text-xs text-slate-500 font-mono tabular-nums">{resultCount}</div>
+        <div className="flex items-center justify-between gap-2 min-h-8">
+          <div className="text-xs text-slate-500 font-mono tabular-nums">{resultCount}</div>
+          {sort && (
+            <button
+              type="button"
+              onClick={() => sort.onChange(sort.value === 'newest' ? 'oldest' : 'newest')}
+              aria-label={t('Order: {order}. Tap to switch', { order: t(sort.value === 'newest' ? 'Newest first' : 'Oldest first') })}
+              className={`inline-flex items-center gap-1 min-h-8 px-2 -mr-1 rounded-md text-xs font-semibold cursor-pointer transition-colors ${
+                sort.value === 'newest' ? 'text-brand-ink bg-slate-100' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              {sort.value === 'newest' ? <ArrowDownWideNarrow className="w-4 h-4" aria-hidden="true" /> : <ArrowUpNarrowWide className="w-4 h-4" aria-hidden="true" />}
+              {t(sort.value === 'newest' ? 'Newest first' : 'Oldest first')}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

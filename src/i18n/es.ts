@@ -949,4 +949,8 @@ export const ES: Record<string, string> = {
   "Headlines from {sources} · updated {when}": "Titulares de {sources} (en inglés) · actualizado {when}",
   "Updating…": "Actualizando…",
   "Refresh": "Actualizar",
+  "Newest first": "Más reciente primero",
+  "Oldest first": "Más antiguo primero",
+  "Order: {order}. Tap to switch": "Orden: {order}. Toca para cambiar",
+  "My team…": "Mi equipo…",
 };
