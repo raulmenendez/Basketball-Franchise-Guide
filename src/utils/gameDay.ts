@@ -812,3 +812,9 @@ export function record(list: [string, Game][]) {
     l: list.filter(([, g]) => g.result === 'L').length,
   };
 }
+
+/** Drops what was read from localStorage, after a save from another device was written there. */
+export function forgetGameDayCache(era: EraId) {
+  delete snapshots[era];
+  listeners.forEach((l) => l());
+}

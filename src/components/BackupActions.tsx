@@ -3,6 +3,7 @@ import { ChangeEvent, useRef } from 'react';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { PWAInstallButton } from './PWAInstallButton';
+import { CloudSyncPanel } from './CloudSync';
 import { APP_VERSION, UNOFFICIAL_NOTICE } from '../pwaUpdate';
 
 export interface BackupActionsProps {
@@ -36,6 +37,7 @@ export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDon
         {t('2K {start} Base Rosters stay locked. Auto-saved offline.', { start: ERA.startLabel })}
       </div>
       <PWAInstallButton variant="full" />
+      <CloudSyncPanel />
       <div className="text-[11px] leading-snug text-slate-500">{t('Moves, Agenda day, team and your games and results of every season.')}</div>
       <div className="grid grid-cols-2 gap-2">
         <button
