@@ -868,6 +868,7 @@ export const ES: Record<string, string> = {
   "Your series": "Tu serie",
   "Star duel": "Duelo de estrellas",
   "You win": "Ganas",
+  "Even": "Igualados",
   "of {n} matchups": "de {n} duelos",
   "Tap to compare them skill by skill": "Toca para compararlos en cada faceta",
   "Tap a matchup to compare them skill by skill.": "Toca un duelo para compararlos en cada faceta.",
