@@ -1069,4 +1069,8 @@ export const ES: Record<string, string> = {
   "— Not read: automatic —": "— Sin leer: automático —",
   "1 change": "1 cambio",
   "1 change to the five · {o} OVR": "1 cambio de quinteto · {o} OVR",
+  "See all": "Ver todo",
+  "Read a photo of Team Standings from your save to follow the playoff race here.": "Lee una foto de Team Standings de tu partida para seguir aquí la carrera a playoffs.",
+  "Open the standings": "Abrir la clasificación",
+  "Playoff race · {conf}": "Carrera a playoffs · {conf}",
 };

@@ -6,7 +6,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
-import { TeamStanding, useTeamStandings } from '../utils/standings';
+import { openStandings, TeamStanding, useTeamStandings } from '../utils/standings';
 import { seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
@@ -250,7 +250,16 @@ function StandingLine({ s, align }: { s?: TeamStanding; align?: 'right' }) {
   if (!s) return null;
   return (
     <div
-      className={`text-[11.5px] text-[#cbd5e1] tabular-nums whitespace-nowrap truncate ${align === 'right' ? 'text-right' : ''}`}
+      role="button"
+      tabIndex={0}
+      onClick={(e) => {
+        e.stopPropagation();
+        openStandings();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') openStandings();
+      }}
+      className={`text-[11.5px] text-[#cbd5e1] tabular-nums whitespace-nowrap truncate cursor-pointer hover:underline ${align === 'right' ? 'text-right' : ''}`}
       title={t('#{rank} {conf}', { rank: s.rank, conf: t(s.conference) })}
     >
       <b className="text-[#fff]">

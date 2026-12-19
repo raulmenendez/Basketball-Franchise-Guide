@@ -1,4 +1,5 @@
 import { GameDayCard } from './GameDay';
+import { PlayoffRaceCard } from './StandingsView';
 import { SeasonCalendarSheet } from './SeasonCalendar';
 import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -332,6 +333,11 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
             </span>
           </p>
         </div>
+      )}
+
+      {/* Your place in the standings (on mobile the Standings tab is reached from here) */}
+      {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
+        <PlayoffRaceCard state={state} />
       )}
 
       {/* Game Day: your next game, during the regular season and the playoffs */}

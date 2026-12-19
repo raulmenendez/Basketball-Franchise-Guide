@@ -79,13 +79,13 @@ function AgendaButton({ active, badge, onClick }: { active: boolean; badge?: Nav
 
 export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileBottomNavProps) {
   const { t, lang } = usePrefs();
-  const items = NAV_ITEMS.filter((item) => item.id !== 'timeline' && item.id !== 'log' && item.id !== 'history');
+  const items = NAV_ITEMS.filter((item) => item.id !== 'timeline' && item.id !== 'log' && item.id !== 'history' && item.id !== 'standings');
   return (
     <nav
       aria-label={t('Mobile primary navigation')}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_56px_repeat(4,minmax(0,1fr))] h-16 max-w-2xl mx-auto">
+      <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_64px_repeat(3,minmax(0,1fr))] h-16 max-w-2xl mx-auto">
         {items.slice(0, 3).map((item) => tabButton(item))}
         <AgendaButton active={activeTab === 'history' || activeTab === 'gameDay'} badge={badges.history} onClick={() => onSelectTab('history')} />
         {items.slice(3).map((item) => tabButton(item))}
@@ -118,7 +118,7 @@ export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileB
           <IconBadge badge={badge} />
         </span>
         <span
-          className={`text-[9.5px] tracking-[-0.02em] min-[390px]:text-[10px] min-[420px]:text-[11px] min-[420px]:tracking-normal leading-none mt-1 whitespace-nowrap ${
+          className={`text-[10.5px] min-[400px]:text-[11px] leading-none mt-1 whitespace-nowrap ${
             isActive ? 'font-semibold' : 'font-medium'
           }`}
         >
