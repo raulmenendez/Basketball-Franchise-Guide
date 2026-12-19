@@ -23,6 +23,7 @@ import { hasLiveRumors, readRumors, refreshRumors } from '../data/modern/rumors'
 import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
 
 const TIERS = ['all', 'Blockbuster', 'Major', 'Notable'] as const;
+import { useNewRumors } from '../hooks/useNewRumors';
 
 interface TradeQueueViewProps {
   state: LeagueLedgerState;
@@ -30,6 +31,8 @@ interface TradeQueueViewProps {
   onSelectTeamFilter: (teamId: string) => void;
   onSetDecision: (tradeId: string, status: TradeDecisionStatus) => void;
   onCustomizeTrade: (trade: HistoricalTrade) => void;
+  /** Opens on «Rumors», or on «Happened» showing only the trades still pending (What's new notice). */
+  initialView?: 'done' | 'rumors' | 'pending';
 }
 
 export function TradeQueueView({
@@ -38,6 +41,7 @@ export function TradeQueueView({
   onSelectTeamFilter,
   onSetDecision,
   onCustomizeTrade,
+  initialView = 'done',
 }: TradeQueueViewProps) {
   const { fullName } = useTeamLook();
   const { t, eraNote, tradeTitle, showAllMoves } = usePrefs();
@@ -51,7 +55,8 @@ export function TradeQueueView({
   // Modern Era, season being played: «Done» = real trades, «Rumors» = what the NBA talks about.
   // Earlier seasons (and the other eras) are history: no rumors there.
   const hasRumors = hasLiveRumors(ERA.id, state.activeSeason);
-  const [view, setView] = useState<'done' | 'rumors'>('done');
+  const [view, setView] = useState<'done' | 'rumors'>(hasRumors && initialView === 'rumors' ? 'rumors' : 'done');
+  const newRumors = useNewRumors();
   const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.filter((r) => r.kind !== 'injury').length ?? 0 : 0));
   useEffect(() => {
     if (!hasRumors) return;
@@ -65,6 +70,10 @@ export function TradeQueueView({
   }, [hasRumors, view]);
   const { scope, setScope, statusFilter, setStatusFilter, sort, setSort } = useMoveFilters(ERA.id, 'trades');
   const [tierFilter, setTierFilter] = useStickyState<'all' | TradeSignificance>(`ui-filter-${ERA.id}-trades-tier`, 'all', TIERS);
+  // «What's new» notice: open on the trades still pending (the choice then stays, like any filter).
+  useEffect(() => {
+    if (initialView === 'pending') setStatusFilter('pending');
+  }, [initialView, setStatusFilter]);
 
   const matchedTrades = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -154,14 +163,19 @@ export function TradeQueueView({
         <div className="flex p-1 bg-slate-100 rounded-lg" role="tablist" aria-label={t('Trades')}>
           {([
             { id: 'done', label: t('Happened'), n: HISTORICAL_TRADES.filter((tr) => tr.season === state.activeSeason).length },
-            { id: 'rumors', label: t('Rumors'), n: rumorCount },
+            { id: 'rumors', label: t('Rumors'), n: rumorCount, fresh: view === 'rumors' ? 0 : newRumors },
           ] as const).map((tab) => (
             <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}
               className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 min-h-10 rounded-md text-sm font-semibold cursor-pointer transition-colors ${
                 view === tab.id ? 'bg-white text-brand-navy shadow-xs dark:text-brand-cream' : 'text-slate-600 hover:text-slate-900'
               }`}>
               {tab.label}
-              {tab.n > 0 && (
+              {'fresh' in tab && tab.fresh > 0 ? (
+                <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-white bg-red-600"
+                  aria-label={tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}>
+                  {tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}
+                </span>
+              ) : tab.n > 0 && (
                 <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
                   {tab.n}
                 </span>

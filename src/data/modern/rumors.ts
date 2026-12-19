@@ -58,6 +58,7 @@ export async function refreshRumors(force = false): Promise<RumorList | null> {
     } catch {
       /* storage full: still show it */
     }
+    window.dispatchEvent(new Event(RUMORS_CHANGED_EVENT));
     return list;
   } catch {
     return null;
@@ -96,4 +97,48 @@ export const RUMORS_SEASON = '2026-27';
 /** Whether the Rumors tab shows: Modern Era, on the season being played now. */
 export function hasLiveRumors(eraId: string, season: string): boolean {
   return eraId === 'modern' && season === RUMORS_SEASON;
+}
+
+// ── New since your last look ────────────────────────────────────────────────────────────────
+// The ids of the headlines already seen in Traspasos → Rumores are kept on this device, so the
+// app can say how many are new (notice on entering the era, counter on the tab, «New» on cards).
+const SEEN_KEY = 'hoops-era-modern-rumors-seen-v1';
+/** Fired on window when the seen set or the stored list changes, so counters update. */
+export const RUMORS_CHANGED_EVENT = 'hoops-era-rumors-changed';
+/** The first time (nothing seen yet), only the last day's headlines count as new. */
+const FIRST_LOOK_WINDOW_MS = 24 * 3600e3;
+
+const marketItems = (list: RumorList | null) => (list?.items ?? []).filter((r) => r.kind !== 'injury');
+
+function readSeen(): Set<string> | null {
+  try {
+    const raw = localStorage.getItem(SEEN_KEY);
+    return raw ? new Set(JSON.parse(raw) as string[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Headlines not seen yet in the Rumors tab (injury reports never count). */
+export function unseenRumorIds(list: RumorList | null = readRumors()): Set<string> {
+  const seen = readSeen();
+  const items = marketItems(list);
+  if (!seen) {
+    const since = Date.now() - FIRST_LOOK_WINDOW_MS;
+    return new Set(items.filter((r) => Date.parse(r.date) >= since).map((r) => r.id));
+  }
+  return new Set(items.filter((r) => !seen.has(r.id)).map((r) => r.id));
+}
+
+/** Marks every headline in the list as seen (called when the Rumors tab shows it). */
+export function markRumorsSeen(list: RumorList | null = readRumors()) {
+  const ids = (list?.items ?? []).map((r) => r.id);
+  if (!ids.length) return;
+  try {
+    // The list only keeps two weeks, so the current ids are all that is worth remembering.
+    localStorage.setItem(SEEN_KEY, JSON.stringify(ids));
+  } catch {
+    /* storage full: they will show as new again */
+  }
+  window.dispatchEvent(new Event(RUMORS_CHANGED_EVENT));
 }
