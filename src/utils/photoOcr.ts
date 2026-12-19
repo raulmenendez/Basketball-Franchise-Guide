@@ -368,7 +368,7 @@ const med = (xs: number[], fallback: number) => {
  * that day's label was not read, it is worked out from the labels around it (7 days per row).
  * Months from July on belong to the season's first year, the rest to the second.
  */
-export function parseCalendarWords(words: OcrWord[], seasonStartYear: number): ReadGame[] {
+function calendarLabels(words: OcrWord[], seasonStartYear: number) {
   const labels: { day: string; x: number; y: number; h: number }[] = [];
   for (let i = 0; i < words.length - 1; i++) {
     const month = monthOf(words[i].text);
@@ -383,6 +383,11 @@ export function parseCalendarWords(words: OcrWord[], seasonStartYear: number): R
     if (d.getUTCMonth() !== month) continue;
     labels.push({ day: iso(d), x: words[i].x0, y: words[i].y0, h });
   }
+  return labels;
+}
+
+export function parseCalendarWords(words: OcrWord[], seasonStartYear: number): ReadGame[] {
+  const labels = calendarLabels(words, seasonStartYear);
   if (!labels.length) return [];
 
   // Size of a square: typical gap between neighbouring labels.
@@ -433,4 +438,44 @@ export function parseCalendarWords(words: OcrWord[], seasonStartYear: number): R
 export async function readCalendarPhoto(file: Blob, seasonStartYear: number, onProgress?: (p: number) => void): Promise<ReadGame[]> {
   const { words } = await readPhoto(file, onProgress);
   return parseCalendarWords(words, seasonStartYear);
+}
+
+/* ------------------------------------------------------------------ */
+/* Which screen of the game a photo shows                               */
+/* ------------------------------------------------------------------ */
+
+export type PhotoKind = 'standings' | 'calendar' | 'lineups';
+
+/** Clues of each screen in a first reading of the photo (the usual one: readPhoto without options). */
+export interface PhotoClues {
+  /** Teams with their W-L (Team Standings). */
+  standings: ReadRow[];
+  /** Day labels like «Nov 5» (Calendar). */
+  dayLabels: number;
+  /** Results found under those labels. */
+  results: ReadGame[];
+  /** Words PG, SG, SF, PF (lineups screen). */
+  positions: number;
+}
+
+export function photoClues(text: string, words: OcrWord[], teams: TeamNames[], seasonStartYear: number): PhotoClues {
+  return {
+    standings: parseStandingsText(text, teams),
+    dayLabels: calendarLabels(words, seasonStartYear).length,
+    results: parseCalendarWords(words, seasonStartYear),
+    positions: words.filter((w) => /^(PG|SG|SF|PF)$/.test(w.text.replace(/[^A-Z]/g, ''))).length,
+  };
+}
+
+/**
+ * The screen a photo shows, from its clues: a calendar has day labels in a grid, the standings
+ * several teams with a W-L, the lineups the positions of the starters. Null when it is not clear
+ * (then the app asks).
+ */
+export function guessKind(c: PhotoClues): PhotoKind | null {
+  if (c.dayLabels >= 5) return 'calendar';
+  if (c.standings.length >= 4) return 'standings';
+  if (c.positions >= 3) return 'lineups';
+  if (c.dayLabels >= 2) return 'calendar';
+  return null;
 }

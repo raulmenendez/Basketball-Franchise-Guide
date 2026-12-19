@@ -1,0 +1,456 @@
+import { AlertTriangle, CalendarDays, Camera, ChevronDown, Loader2, Trophy, Users, X } from 'lucide-react';
+import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ERA } from '../data/era';
+import { usePrefs } from '../i18n/PreferencesContext';
+import { LeagueLedgerState } from '../types/nba';
+import { readLineupsPhoto } from '../utils/lineupOcr';
+import { guessKind, photoClues, PhotoKind, readPhoto } from '../utils/photoOcr';
+import { saveStandings, useStandings } from '../utils/standings';
+import { CalendarRows, useCalendarReview } from './CalendarPhoto';
+import { useMatchup } from './GameDay';
+import { LineupSides, MovePlayer, useLineupReview } from './LineupPhoto';
+import { editRow, EditRow, mergeReadRows, namesFor, ReviewRow, seasonTeams, validWL } from './StandingsView';
+
+/**
+ * «Sync with photos»: one button in the Agenda for every screen of your save. You pick several
+ * photos at once (Team Standings, Calendar, the lineups before a game); the app tells which
+ * screen each one is and shows a single review with everything, applied with one tap.
+ */
+export function SyncPhotosButton({
+  state,
+  onSetDay,
+  onMovePlayer,
+}: {
+  state: LeagueLedgerState;
+  onSetDay: (day: string) => void;
+  onMovePlayer?: MovePlayer;
+}) {
+  const { t } = usePrefs();
+  const input = useRef<HTMLInputElement>(null);
+  const [files, setFiles] = useState<File[] | null>(null);
+  const onFiles = (e: ChangeEvent<HTMLInputElement>) => {
+    const list = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (list.length) setFiles(list);
+  };
+  return (
+    <>
+      <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        className="mt-2.5 w-full flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left cursor-pointer hover:border-slate-400 active:scale-[0.99]"
+      >
+        <span className="w-8 h-8 rounded-full bg-brand-navy text-[#fff] dark:bg-brand-cream dark:text-brand-navy inline-flex items-center justify-center shrink-0" aria-hidden="true">
+          <Camera className="w-4 h-4" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-[14px] font-bold text-slate-900">{t('Sync with photos')}</span>
+          <span className="block text-[12px] text-slate-500 leading-snug">{t('Standings, calendar and lineups of your save, all at once')}</span>
+        </span>
+      </button>
+      {files && <SyncSheet state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} files={files} onClose={() => setFiles(null)} />}
+    </>
+  );
+}
+
+interface Photo {
+  url: string;
+  status: 'waiting' | 'reading' | 'done' | 'error';
+  progress: number;
+  kind?: PhotoKind | null;
+  /** What it found: teams, results or players. */
+  found: number;
+}
+
+function SyncSheet({
+  state,
+  onSetDay,
+  onMovePlayer,
+  files,
+  onClose,
+}: {
+  state: LeagueLedgerState;
+  onSetDay: (day: string) => void;
+  onMovePlayer?: MovePlayer;
+  files: File[];
+  onClose: () => void;
+}) {
+  const { t } = usePrefs();
+  const m = useMatchup(state, null, onSetDay);
+  const season = state.activeSeason;
+  const startYear = Number(season.slice(0, 4));
+  const teams = useMemo(() => seasonTeams(season), [season]);
+  const names = useMemo(() => namesFor(teams, season), [teams, season]);
+  const savedStandings = useStandings(ERA.id, season)?.rows ?? {};
+
+  const [standings, setStandings] = useState<EditRow[]>([]);
+  const calendar = useCalendarReview(m);
+  const lineups = useLineupReview(m, onMovePlayer);
+  const [use, setUse] = useState<Record<PhotoKind, boolean>>({ standings: true, calendar: true, lineups: true });
+  const [open, setOpen] = useState<Record<PhotoKind, boolean>>({ standings: false, calendar: true, lineups: false });
+
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const queue = useRef<{ file: File; index: number }[]>([]);
+  const count = useRef(0);
+  const busy = useRef(false);
+  const alive = useRef(true);
+  const urls = useRef<string[]>([]);
+  const more = useRef<HTMLInputElement>(null);
+  // The latest values for the reading loop (it outlives renders).
+  const latest = useRef({ names, startYear, calendar, lineups });
+  latest.current = { names, startYear, calendar, lineups };
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      urls.current.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
+
+  const patch = (i: number, p: Partial<Photo>) => setPhotos((prev) => prev.map((x, j) => (j === i ? { ...x, ...p } : x)));
+
+  /** First the usual reading (standings and calendar); when it is neither, the lineups reader. */
+  const readOne = async (file: File, index: number) => {
+    const progress = (p: number) => alive.current && patch(index, { progress: p });
+    const { names: n, startYear: year } = latest.current;
+    const { text, words } = await readPhoto(file, (p) => progress(p * 0.4));
+    const clues = photoClues(text, words, n, year);
+    const kind = guessKind(clues);
+    if (kind === 'standings') {
+      setStandings((prev) => mergeReadRows(prev, clues.standings));
+      return { kind, found: clues.standings.length };
+    }
+    if (kind === 'calendar') {
+      latest.current.calendar.merge(clues.results);
+      return { kind, found: clues.results.length };
+    }
+    const read = await readLineupsPhoto(file, latest.current.lineups.league, (p) => progress(0.4 + p * 0.6));
+    const players = read.reduce((s, side) => s + side.starters.length, 0);
+    if (players >= 4) {
+      latest.current.lineups.addRead(read);
+      return { kind: 'lineups' as const, found: players };
+    }
+    return { kind: null, found: 0 };
+  };
+
+  const run = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    while (queue.current.length && alive.current) {
+      const { file, index } = queue.current.shift()!;
+      patch(index, { status: 'reading' });
+      try {
+        const { kind, found } = await readOne(file, index);
+        if (!alive.current) break;
+        patch(index, { status: 'done', progress: 1, kind, found });
+      } catch {
+        if (alive.current) patch(index, { status: 'error' });
+      }
+    }
+    busy.current = false;
+  };
+
+  const enqueue = (list: File[]) => {
+    const added = list.map((file) => {
+      const url = URL.createObjectURL(file);
+      urls.current.push(url);
+      return { file, index: count.current++, url };
+    });
+    setPhotos((prev) => [...prev, ...added.map(({ url }) => ({ url, status: 'waiting' as const, progress: 0, found: 0 }))]);
+    queue.current.push(...added.map(({ file, index }) => ({ file, index })));
+    void run();
+  };
+
+  useEffect(() => {
+    enqueue(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const onMore = (e: ChangeEvent<HTMLInputElement>) => {
+    const list = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (list.length) enqueue(list);
+  };
+
+  // Standings
+  const setRow = (id: string, p: Partial<EditRow>) => setStandings((prev) => prev.map((r) => (r.id === id ? editRow(r, p) : r)));
+  const standingsToSave = standings.filter(validWL);
+  const doubtful = standings.filter((r) => r.read?.status === 'check');
+  const changedTeams = standings.filter((r) => {
+    const b = savedStandings[r.id];
+    return !b || String(b.w) !== r.w || String(b.l) !== r.l;
+  });
+  // Folded, only what needs a look: doubtful readings first, then the teams that change.
+  const standingsShown = open.standings ? standings : [...doubtful, ...changedTeams.filter((r) => !doubtful.includes(r))].slice(0, Math.max(3, doubtful.length));
+
+  const has: Record<PhotoKind, boolean> = {
+    standings: standings.length > 0,
+    calendar: calendar.rows.length > 0,
+    lineups: lineups.sides.length > 0,
+  };
+  const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
+  const willApply =
+    (use.standings && standingsToSave.length > 0) || (use.calendar && calendar.toSave.length > 0) || (use.lineups && lineups.sides.length > 0);
+
+  const apply = () => {
+    if (use.standings && standingsToSave.length)
+      saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])));
+    if (use.calendar && calendar.toSave.length) calendar.save();
+    if (use.lineups && lineups.sides.length) lineups.apply();
+    onClose();
+  };
+
+  const KIND_LABEL: Record<PhotoKind, string> = {
+    standings: t('Standings'),
+    calendar: t('Calendar'),
+    lineups: t('Lineups'),
+  };
+  const foundLabel = (p: Photo) =>
+    p.kind === 'standings'
+      ? t('{n} teams read', { n: p.found })
+      : p.kind === 'calendar'
+        ? t('{n} results read', { n: p.found })
+        : p.kind === 'lineups'
+          ? t('{n} players read', { n: p.found })
+          : t('Not recognised');
+
+  return createPortal(
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Check the sync')}>
+      <button type="button" className="absolute inset-0 bg-brand-navy-deep/50 cursor-default" aria-label={t('Close')} onClick={onClose} />
+      <div className="relative w-full sm:max-w-md max-h-[92vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl">
+        <div className="px-4 pt-2">
+          <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">{t('Check the sync')}</h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0"
+              aria-label={t('Close')}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+          <p className="text-[12.5px] text-slate-500 mt-0.5 mb-2">{t('One review for every photo. Correct what you need and apply it all at once.')}</p>
+        </div>
+
+        <div className="overflow-y-auto px-4 pb-3">
+          <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 [scrollbar-width:none]">
+            {photos.map((p, i) => (
+              <div key={i} className="shrink-0 w-[118px]">
+                <div className="relative h-[66px] rounded-lg overflow-hidden bg-slate-800">
+                  <img src={p.url} alt="" className="w-full h-full object-cover" />
+                  {p.status !== 'done' ? (
+                    <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center text-[#fff] text-[11px] font-semibold gap-1">
+                      {p.status === 'error' ? (
+                        <>
+                          <AlertTriangle className="w-4 h-4" />
+                          {t('Could not read it')}
+                        </>
+                      ) : (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {p.status === 'waiting' ? t('Waiting') : `${Math.round(p.progress * 100)}%`}
+                        </>
+                      )}
+                    </div>
+                  ) : (
+                    <span
+                      className={`absolute left-1 bottom-1 px-1.5 py-px rounded text-[10.5px] font-bold ${
+                        p.kind ? 'bg-[#fff]/90 text-slate-900' : 'bg-amber-100 text-amber-900'
+                      }`}
+                    >
+                      {p.kind ? KIND_LABEL[p.kind] : '?'}
+                    </span>
+                  )}
+                </div>
+                <div className={`mt-1 text-[11px] truncate ${p.status === 'done' && !p.kind ? 'text-amber-800 dark:text-amber-300 font-semibold' : 'text-slate-500'}`}>
+                  {p.status === 'done' ? foundLabel(p) : p.status === 'error' ? t('Check your connection') : t('Reading…')}
+                </div>
+              </div>
+            ))}
+            <input ref={more} type="file" accept="image/*" multiple className="hidden" onChange={onMore} />
+            <button
+              type="button"
+              onClick={() => more.current?.click()}
+              className="shrink-0 w-[96px] h-[66px] rounded-lg border-2 border-dashed border-slate-300 text-slate-600 text-[12px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-slate-400"
+            >
+              <Camera className="w-4 h-4" />
+              {t('Another photo')}
+            </button>
+          </div>
+
+          {photos.some((p) => p.status === 'done' && !p.kind) && (
+            <p className="text-[12px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-2.5 py-1.5 mb-1">
+              {t('A photo was not recognised. Take it straighter and closer to the TV: Standings › Team Standings, the Calendar, or the lineups before a game.')}
+            </p>
+          )}
+
+          {has.standings && (
+            <Section
+              icon={<Trophy className="w-4 h-4" />}
+              title={t('Standings')}
+              badge={
+                doubtful.length
+                  ? { text: t('{n} to check', { n: doubtful.length }), tone: 'warn' }
+                  : { text: t('{n} teams', { n: standings.length }), tone: 'ok' }
+              }
+              summary={t('{n} of {total} teams · {c} change', { n: standings.length, total: teams.length, c: changedTeams.length })}
+              on={use.standings}
+              onToggle={(v) => setUse((u) => ({ ...u, standings: v }))}
+            >
+              <ul>
+                {standingsShown.map((r) => (
+                  <ReviewRow
+                    key={r.id}
+                    row={r}
+                    season={season}
+                    before={savedStandings[r.id]}
+                    manual={false}
+                    onChange={setRow}
+                    onAccept={(id, wl) => setRow(id, { w: String(wl.w), l: String(wl.l) })}
+                    onRemove={(id) => setStandings((prev) => prev.filter((x) => x.id !== id))}
+                  />
+                ))}
+              </ul>
+              {standings.length > standingsShown.length || open.standings ? (
+                <MoreButton open={open.standings} onClick={() => setOpen((o) => ({ ...o, standings: !o.standings }))}>
+                  {open.standings ? t('Show fewer') : t('See the {n} teams', { n: standings.length })}
+                </MoreButton>
+              ) : null}
+            </Section>
+          )}
+
+          {has.calendar && (
+            <Section
+              icon={<CalendarDays className="w-4 h-4" />}
+              title={t('Results')}
+              badge={{ text: calendar.toSave.length === 1 ? t('1 new') : t('{n} new', { n: calendar.toSave.length }), tone: 'ok' }}
+              summary={!m.myTeam ? t('Pick your team to note your results.') : undefined}
+              on={use.calendar}
+              onToggle={(v) => setUse((u) => ({ ...u, calendar: v }))}
+            >
+              <CalendarRows review={calendar} />
+            </Section>
+          )}
+
+          {has.lineups && (
+            <Section
+              icon={<Users className="w-4 h-4" />}
+              title={t('Starting fives')}
+              badge={{ text: lineups.sides.map((s) => s.team).join(' @ '), tone: 'ok' }}
+              summary={
+                lineups.changes === 1
+                  ? t('1 change to the five · {o} OVR', { o: lineups.ovrs })
+                  : t('{n} changes to the five · {o} OVR', { n: lineups.changes, o: lineups.ovrs })
+              }
+              on={use.lineups}
+              onToggle={(v) => setUse((u) => ({ ...u, lineups: v }))}
+            >
+              {open.lineups ? (
+                <LineupSides review={lineups} />
+              ) : (
+                <ul className="text-[13px]">
+                  {lineups.sides.map((s) => {
+                    const now = new Set(lineups.current(s.team).map((p) => p.player.id));
+                    const enter = s.rows.filter((r) => lineups.inFive(r, s.team) && !now.has(r.playerId));
+                    return (
+                      <li key={s.team} className="flex items-center gap-2 py-1.5 border-t border-slate-100 dark:border-slate-200 first:border-t-0">
+                        <b className="w-12 shrink-0 text-slate-900">{s.team}</b>
+                        <span className="flex-1 min-w-0 text-slate-600 truncate">
+                          {enter.length
+                            ? t('{names} enter', { names: enter.map((r) => lastName(lineups.byId.get(r.playerId)?.name ?? '')).join(', ') })
+                            : t('Same starting five')}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              <MoreButton open={open.lineups} onClick={() => setOpen((o) => ({ ...o, lineups: !o.lineups }))}>
+                {open.lineups ? t('Show fewer') : t('Check player by player')}
+              </MoreButton>
+            </Section>
+          )}
+
+          {!reading && photos.length > 0 && !has.standings && !has.calendar && !has.lineups && (
+            <p className="mt-2 text-[13px] text-slate-600">{t('Nothing read yet. Try straighter photos, closer to the TV.')}</p>
+          )}
+          <p className="mt-3 text-[11.5px] text-slate-500">
+            {t('The photos are read on your device and are neither saved nor sent. The first time, the reader is downloaded (about 7 MB).')}
+          </p>
+        </div>
+
+        <div className="px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-200 flex gap-2">
+          <button type="button" onClick={onClose} className="flex-1 h-11 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 cursor-pointer">
+            {t('Discard')}
+          </button>
+          <button
+            type="button"
+            onClick={apply}
+            disabled={reading || !willApply}
+            className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
+          >
+            {reading ? t('Reading…') : t('Apply all')}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+const lastName = (name: string) => name.split(' ').slice(1).join(' ') || name;
+
+function Section({
+  icon,
+  title,
+  badge,
+  summary,
+  on,
+  onToggle,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  badge: { text: string; tone: 'ok' | 'warn' };
+  summary?: string;
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  children: ReactNode;
+}) {
+  const { t } = usePrefs();
+  return (
+    <section className="mt-2.5 rounded-xl border border-slate-200 px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        <span className="text-slate-700">{icon}</span>
+        <b className="text-[15px] text-slate-900">{title}</b>
+        <span
+          className={`px-2 py-px rounded-full text-[11px] font-bold truncate ${
+            badge.tone === 'warn' ? 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300'
+          }`}
+        >
+          {badge.text}
+        </span>
+        <label className="ml-auto inline-flex items-center gap-1.5 text-[12px] text-slate-600 cursor-pointer shrink-0">
+          <input type="checkbox" checked={on} onChange={(e) => onToggle(e.target.checked)} className="w-4 h-4 accent-[var(--color-brand-orange)]" />
+          {t('Apply')}
+        </label>
+      </div>
+      {summary && <p className="text-[12px] text-slate-500 mt-0.5">{summary}</p>}
+      <div className={`mt-1 ${on ? '' : 'opacity-40 pointer-events-none'}`}>{children}</div>
+    </section>
+  );
+}
+
+function MoreButton({ open, onClick, children }: { open: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="mt-1 inline-flex items-center gap-1 min-h-8 text-[12.5px] font-semibold text-slate-700 cursor-pointer">
+      {children}
+      <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+    </button>
+  );
+}
