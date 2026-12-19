@@ -15,7 +15,7 @@ import {
   seasonMilestones,
   seasonWindow,
 } from '../utils/agenda';
-import { gameDayAvailable, record } from '../utils/gameDay';
+import { gameDayAvailable, record, scheduleText } from '../utils/gameDay';
 import { GameEditor, MiniCrest, ScoreSheet, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
 
 const MILESTONE_CHIP: Record<Milestone['key'], string> = {
