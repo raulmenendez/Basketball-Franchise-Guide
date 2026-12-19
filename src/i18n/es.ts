@@ -1040,4 +1040,7 @@ export const ES: Record<string, string> = {
   "No result found. Try a straighter photo of the Calendar, closer to the TV.": "No se encontró ningún resultado. Prueba una foto más recta y cerca de la tele, del Calendar.",
   "Days with no score in the photo (games not played or not read) are left as they were. The photo is read on your device and is neither saved nor sent.": "Los días sin marcador en la foto (no jugados o no leídos) se quedan como estaban. La foto se lee en tu dispositivo y no se guarda ni se envía.",
   "Save {n} results": "Guardar {n} resultados",
+  "Tap to correct": "Toca para corregir",
+  "Wrong number? Tap the team to correct it.": "¿Algún dato mal? Toca el equipo para corregirlo.",
+  "Correct W-L": "Corregir balance",
 };
