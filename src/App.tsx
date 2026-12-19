@@ -814,6 +814,7 @@ export default function App({
                 setActiveTab('queue');
               }}
               onOpenGameDay={() => setActiveTab('gameDay')}
+              onMovePlayer={handleBringToRealTeam}
             />
           )}
           {activeTab === 'gameDay' && <GameDayPage state={state} onBack={() => openAgenda('date')} onSetDay={handleSetAgendaDay} onMovePlayer={handleBringToRealTeam} />}
@@ -845,6 +846,7 @@ export default function App({
                   setActiveTab('queue');
                 }}
                 onOpenGameDay={() => setActiveTab('gameDay')}
+                onMovePlayer={handleBringToRealTeam}
               />
             </div>
           </aside>

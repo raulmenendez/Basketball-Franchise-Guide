@@ -28,13 +28,13 @@ import { TeamCrest } from './TeamCrest';
 type Mode = 'East' | 'West' | 'Division';
 const MODE_KEY = 'ui-standings-mode';
 
-interface SeasonTeam {
+export interface SeasonTeam {
   id: string;
   conference: Conference;
   division: Division;
 }
 
-function seasonTeams(season: SeasonId): SeasonTeam[] {
+export function seasonTeams(season: SeasonId): SeasonTeam[] {
   return TEAMS.filter((t) => isTeamActiveInSeason(t.id, season)).map((t) => ({
     id: t.id,
     ...teamAlignment(t, season),
@@ -42,7 +42,7 @@ function seasonTeams(season: SeasonId): SeasonTeam[] {
 }
 
 /** Every name the game may show for each team that season (2K and real names, with and without city). */
-function namesFor(teams: SeasonTeam[], season: SeasonId): TeamNames[] {
+export function namesFor(teams: SeasonTeam[], season: SeasonId): TeamNames[] {
   return teams.map(({ id }) => {
     const names = new Set<string>();
     for (const real of [false, true]) {
@@ -437,12 +437,39 @@ function MissingLine({ ids, season, total }: { ids: SeasonTeam[]; season: Season
 /* Review what was read (or type it by hand) before saving              */
 /* ------------------------------------------------------------------ */
 
-interface EditRow {
+export interface EditRow {
   id: string;
   w: string;
   l: string;
   read?: ReadRow;
 }
+
+/** Adds the teams a photo read to the rows to check. */
+export function mergeReadRows(prev: EditRow[], read: ReadRow[], manual = false): EditRow[] {
+  const next = [...prev];
+  for (const r of read) {
+    const row: EditRow = {
+      id: r.teamId,
+      w: String(r.wl.w),
+      l: String(r.wl.l),
+      read: r,
+    };
+    const at = next.findIndex((x) => x.id === r.teamId);
+    // A later photo that agrees with its PCT wins over an earlier doubtful reading.
+    if (at < 0) next.push(row);
+    else if (manual || next[at].read?.status !== 'ok' || r.status === 'ok') next[at] = row;
+  }
+  return next;
+}
+
+/** After an edit the row counts as checked. */
+export const editRow = (r: EditRow, patch: Partial<EditRow>): EditRow => ({
+  ...r,
+  ...patch,
+  read: r.read ? { ...r.read, status: 'ok', suggestion: undefined } : undefined,
+});
+
+export const validWL = (r: EditRow) => /^\d{1,2}$/.test(r.w) && /^\d{1,2}$/.test(r.l);
 
 interface Photo {
   url: string;
@@ -526,23 +553,7 @@ function ReviewSheet({
         const read = await readStandingsPhoto(file, names, (p) => alive.current && patchPhoto(i, { progress: p }));
         if (!alive.current) break;
         patchPhoto(i, { status: 'done', progress: 1, found: read.length });
-        setRows((prev) => {
-          const next = [...prev];
-          for (const r of read) {
-            const row: EditRow = {
-              id: r.teamId,
-              w: String(r.wl.w),
-              l: String(r.wl.l),
-              read: r,
-            };
-            const at = next.findIndex((x) => x.id === r.teamId);
-            // A later photo that agrees with its PCT wins over an earlier doubtful reading.
-            if (at < 0) next.push(row);
-            else if (!manual && (next[at].read?.status !== 'ok' || r.status === 'ok')) next[at] = row;
-            else if (manual) next[at] = row;
-          }
-          return next;
-        });
+        setRows((prev) => mergeReadRows(prev, read, manual));
       } catch {
         if (alive.current) patchPhoto(i, { status: 'error' });
       }
@@ -556,22 +567,11 @@ function ReviewSheet({
   }, []);
 
   const set = (id: string, patch: Partial<EditRow>) =>
-    setRows((prev) =>
-      prev.map((r) =>
-        r.id === id
-          ? {
-              ...r,
-              ...patch,
-              read: r.read ? { ...r.read, status: 'ok', suggestion: undefined } : undefined,
-            }
-          : r,
-      ),
-    );
+    setRows((prev) => prev.map((r) => (r.id === id ? editRow(r, patch) : r)));
   const accept = (id: string, wl: WL) => set(id, { w: String(wl.w), l: String(wl.l) });
   const remove = (id: string) => setRows((prev) => prev.filter((r) => r.id !== id));
 
-  const valid = (r: EditRow) => /^\d{1,2}$/.test(r.w) && /^\d{1,2}$/.test(r.l);
-  const toSave = rows.filter(valid);
+  const toSave = rows.filter(validWL);
   const doubtful = rows.filter((r) => r.read?.status === 'check').length;
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
 
@@ -727,7 +727,7 @@ function ReviewSheet({
   );
 }
 
-function ReviewRow({
+export function ReviewRow({
   row,
   season,
   before,
