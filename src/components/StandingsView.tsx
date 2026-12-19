@@ -8,7 +8,6 @@ import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
 import { useGameDaySaved, useRealSchedule } from '../utils/gameDay';
 import { lastPlayedDay, realTable } from '../utils/realLeague';
-import { useMediaQuery } from '../hooks/useMediaQuery';
 import { RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import {
@@ -229,17 +228,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   );
   const realLines = useMemo(() => (real && realDay ? realTable(real, realDay) : null), [real, realDay]);
   const hasRealLeague = Boolean(realLines);
-  const wide = useMediaQuery('(min-width: 1280px)');
-  const shownView: View = !hasRealLeague ? 'mine' : wide && (view === 'power' || view === 'results') ? 'mine' : view;
-  const [sideView, setSideView] = useState<View>(() => (localStorage.getItem(VIEW_KEY + '-side') === 'results' ? 'results' : 'power'));
-  const pickSide = (v: View) => {
-    setSideView(v);
-    try {
-      localStorage.setItem(VIEW_KEY + '-side', v);
-    } catch {
-      /* ignore */
-    }
-  };
+  const shownView: View = hasRealLeague ? view : 'mine';
   const myGames = useGameDaySaved(ERA.id, myTeam ?? '').saved.games;
   const dayLabel = useDayLabel();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
@@ -303,7 +292,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
 
   const viewTabs = hasRealLeague && (
     <div role="tablist" className="flex gap-1 mb-3 border-b border-slate-200 overflow-x-auto">
-      {VIEWS.filter((v) => !wide || v === 'mine' || v === 'real').map((v) => (
+      {VIEWS.map((v) => (
         <button
           key={v}
           type="button"
@@ -371,13 +360,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   );
 
   return (
-    <div
-      className={
-        wide && hasRealLeague
-          ? 'grid grid-cols-2 gap-5 items-start'
-          : 'max-w-3xl'
-      }
-    >
+    <div className="max-w-3xl">
       <div className="min-w-0">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -536,27 +519,6 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       {sourceLine}
       </div>
 
-      {wide && hasRealLeague && (
-        <div className="min-w-0 pt-16">
-          <div role="tablist" className="flex gap-1 mb-3 border-b border-slate-200">
-            {(['power', 'results'] as View[]).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="tab"
-                aria-selected={sideView === v}
-                onClick={() => pickSide(v)}
-                className={`shrink-0 px-3 h-9 -mb-px border-b-2 text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
-                  sideView === v ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {t(v === 'power' ? 'Power ranking' : 'Real results')}
-              </button>
-            ))}
-          </div>
-          {sideView === 'power' ? powerPanel : resultsPanel}
-        </div>
-      )}
 
       {sheet && (
         <ReviewSheet

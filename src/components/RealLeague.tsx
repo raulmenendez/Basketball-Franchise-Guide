@@ -272,7 +272,7 @@ export function RealResultsPanel({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-1">
+      <div className="grid gap-2 sm:grid-cols-2">
         {ordered.map((g) => (
           <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} mine={myGames?.[g.day]} />
         ))}
