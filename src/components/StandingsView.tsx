@@ -10,6 +10,7 @@ import { useRealSchedule } from '../utils/gameDay';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import {
   clearSeasonStandings,
+  removeStandingsTeam,
   compareWithReal,
   conferenceCuts,
   gamesBehind,
@@ -97,12 +98,15 @@ function StandingsTable({
   myTeam,
   cuts,
   hasReal,
+  onEdit,
 }: {
   rows: Row[];
   season: SeasonId;
   myTeam: string | null;
   cuts?: { direct: number; playIn?: number };
   hasReal: boolean;
+  /** Tapping a team opens its W-L to correct it. */
+  onEdit: (teamId: string) => void;
 }) {
   const { t } = usePrefs();
   const leader = rows[0]?.wl;
@@ -134,7 +138,12 @@ function StandingsTable({
                 : 'border-t-2 border-t-slate-400'
               : 'border-t border-slate-100 dark:border-slate-200';
           return (
-            <tr key={r.id} className={`${line} ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}>
+            <tr
+              key={r.id}
+              onClick={() => onEdit(r.id)}
+              title={t('Tap to correct')}
+              className={`${line} cursor-pointer hover:bg-slate-50 ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}
+            >
               <td className="py-1.5 text-center text-slate-500 font-medium">{i + 1}</td>
               <td className="py-1.5 pl-1">
                 <span className="flex items-center gap-2 min-w-0">
@@ -189,7 +198,8 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       /* ignore */
     }
   };
-  const [sheet, setSheet] = useState<{ files: File[] } | { manual: true } | null>(null);
+  const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
+  const edit = (id: string) => setSheet({ manual: true, only: id });
   const fileInput = useRef<HTMLInputElement>(null);
 
   const rowsOf = (list: SeasonTeam[]): Row[] =>
@@ -239,14 +249,26 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Standings')}</h1>
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
-        <button
-          type="button"
-          onClick={() => fileInput.current?.click()}
-          className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
-        >
-          <Camera className="w-4 h-4" />
-          {t('Read photo')}
-        </button>
+        <div className="shrink-0 flex items-center gap-2">
+          {saved && (
+            <button
+              type="button"
+              onClick={() => setSheet({ manual: true })}
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 cursor-pointer active:scale-[0.98]"
+            >
+              <PenLine className="w-4 h-4" />
+              {t('Edit')}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
+          >
+            <Camera className="w-4 h-4" />
+            {t('Read photo')}
+          </button>
+        </div>
       </header>
 
       {!saved ? (
@@ -297,7 +319,14 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
                 return (
                   <>
                     {rows.length > 0 && (
-                      <StandingsTable rows={rows} season={season} myTeam={myTeam} cuts={conferenceCuts(season)} hasReal={hasReal} />
+                      <StandingsTable
+                        rows={rows}
+                        season={season}
+                        myTeam={myTeam}
+                        cuts={conferenceCuts(season)}
+                        hasReal={hasReal}
+                        onEdit={edit}
+                      />
                     )}
                     <MissingLine ids={gone} season={season} total={list.length} />
                   </>
@@ -321,7 +350,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
                       <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">
                         {t(division)}
                       </h2>
-                      {rows.length > 0 && <StandingsTable rows={rows} season={season} myTeam={myTeam} hasReal={hasReal} />}
+                      {rows.length > 0 && <StandingsTable rows={rows} season={season} myTeam={myTeam} hasReal={hasReal} onEdit={edit} />}
                       <MissingLine ids={missing(list)} season={season} total={list.length} />
                     </section>
                   );
@@ -335,7 +364,8 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
               (partial
                 ? t('«Real»: the real team after the same games; real life has played fewer, so ± is scaled to your games.')
                 : t('«Real»: the real team after the same number of games. ±: wins above or below it.'))}
-            {!hasReal && t('No real results loaded for this season, so there is no comparison.')}
+            {!hasReal && t('No real results loaded for this season, so there is no comparison.')}{' '}
+            {t('Wrong number? Tap the team to correct it.')}
           </p>
 
           {compared.length > 0 && (
@@ -382,6 +412,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           saved={saved?.rows ?? {}}
           files={'files' in sheet ? sheet.files : []}
           manual={'manual' in sheet}
+          only={'only' in sheet ? sheet.only : undefined}
           onClose={() => setSheet(null)}
         />
       )}
@@ -425,6 +456,7 @@ function ReviewSheet({
   saved,
   files,
   manual,
+  only,
   onClose,
 }: {
   season: SeasonId;
@@ -432,6 +464,8 @@ function ReviewSheet({
   saved: Record<string, WL>;
   files: File[];
   manual: boolean;
+  /** Correct just this team. */
+  only?: string;
   onClose: () => void;
 }) {
   const { t } = usePrefs();
@@ -439,6 +473,7 @@ function ReviewSheet({
   const [rows, setRows] = useState<EditRow[]>(() =>
     manual
       ? [...teams]
+          .filter((x) => !only || x.id === only)
           .sort((a, b) => a.conference.localeCompare(b.conference) || a.id.localeCompare(b.id))
           .map((x) => ({
             id: x.id,
@@ -563,7 +598,7 @@ function ReviewSheet({
           <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">
-              {manual ? t('Standings by hand') : t('Check what was read')}
+              {only ? t('Correct W-L') : manual ? t('Standings by hand') : t('Check what was read')}
             </h2>
             <button
               type="button"
@@ -655,11 +690,12 @@ function ReviewSheet({
             </p>
           )}
           <div className="flex gap-2">
-            {manual && Object.keys(saved).length > 0 && (
+            {manual && (only ? Boolean(saved[only]) : Object.keys(saved).length > 0) && (
               <button
                 type="button"
                 onClick={() => {
-                  clearSeasonStandings(ERA.id, season);
+                  if (only) removeStandingsTeam(ERA.id, season, only);
+                  else clearSeasonStandings(ERA.id, season);
                   onClose();
                 }}
                 className="h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-red-700 cursor-pointer"
@@ -680,7 +716,7 @@ function ReviewSheet({
               disabled={reading || toSave.length === 0}
               className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
             >
-              {reading ? t('Reading…') : t('Save standings')}
+              {reading ? t('Reading…') : only ? t('Save') : t('Save standings')}
             </button>
           </div>
         </div>
