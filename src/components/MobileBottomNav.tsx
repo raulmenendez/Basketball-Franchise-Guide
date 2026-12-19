@@ -71,7 +71,8 @@ function AgendaButton({ active, badge, onClick }: { active: boolean; badge?: Nav
             </span>
           ))}
       </span>
-      <span className={`text-[10.5px] leading-none font-semibold ${active ? 'text-brand-ink' : 'text-slate-900'}`}>{t('Agenda')}</span>
+      {/* No visible label under the button (Raúl, 19-dic): the calendar says it; screen readers keep it. */}
+      <span className="sr-only">{t('Agenda')}</span>
       {badge && <span className="sr-only">, {badgeLabel(badge, t)}</span>}
     </button>
   );
