@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { EraId } from '../data/eras';
 import { TEAM_MAP } from '../data/era';
+import { useMyTeam } from '../myTeam';
 import { Conference, SeasonId } from '../types/nba';
+import { seasonMilestones } from './agenda';
 import { teamAlignment } from './rosterEngine';
-import type { RealGame } from './gameDay';
+import { Game, notedGamesOf, RealGame, useGameDaySaved } from './gameDay';
 
 /* ------------------------------------------------------------------ */
 /* Saved standings: W-L of each team in your save, by season           */
@@ -19,7 +21,15 @@ export interface SeasonStandings {
   rows: Record<string, WL>;
   /** When they were last saved (ISO). */
   updated: string;
+  /**
+   * Your team's results (noted in Game Day) that these rows already count, from when they were saved:
+   * results you note later are added on top (to your team and the rival), so the table follows your games.
+   */
+  base?: { team: string; results: NotedResults };
 }
+
+/** Results of your team by day: [rival, W or L]. */
+export type NotedResults = Record<string, [string, 'W' | 'L']>;
 
 type Stored = Record<string, SeasonStandings>;
 
@@ -38,11 +48,18 @@ function clean(input: unknown): Stored {
     if (!s || typeof s !== 'object' || !s.rows || typeof s.rows !== 'object') continue;
     const rows: Record<string, WL> = {};
     for (const [id, wl] of Object.entries(s.rows)) if (isWL(wl)) rows[id] = { w: Math.round(wl.w), l: Math.round(wl.l) };
-    if (Object.keys(rows).length)
-      out[season] = {
-        rows,
-        updated: typeof s.updated === 'string' ? s.updated : new Date().toISOString(),
-      };
+    if (!Object.keys(rows).length) continue;
+    out[season] = {
+      rows,
+      updated: typeof s.updated === 'string' ? s.updated : new Date().toISOString(),
+    };
+    const base = s.base;
+    if (base && typeof base.team === 'string' && base.results && typeof base.results === 'object') {
+      const results: NotedResults = {};
+      for (const [day, r] of Object.entries(base.results))
+        if (Array.isArray(r) && typeof r[0] === 'string' && (r[1] === 'W' || r[1] === 'L')) results[day] = [r[0], r[1]];
+      out[season].base = { team: base.team, results };
+    }
   }
   return out;
 }
@@ -71,7 +88,74 @@ function write(era: EraId, next: Stored) {
   listeners.forEach((l) => l());
 }
 
-/** The standings you saved for that season (null when there are none). */
+/* Results you note after saving the standings move them too ------------ */
+
+function storedMyTeam(era: EraId): string {
+  try {
+    return localStorage.getItem(`ui-my-team-${era}`) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/** Your team's results in the season's games (regular season and playoffs). */
+function notedResults(games: Record<string, Game>, team: string, season: SeasonId): NotedResults {
+  const out: NotedResults = {};
+  if (!team) return out;
+  const milestones = seasonMilestones(season);
+  const from = milestones.find((m) => m.key === 'season')?.date ?? '';
+  const to = milestones.find((m) => m.key === 'finals')?.date ?? '9999';
+  for (const [day, g] of Object.entries(games)) {
+    if (day >= from && day <= to && g.result && g.rival !== team) out[day] = [g.rival, g.result];
+  }
+  return out;
+}
+
+/**
+ * The saved rows plus what changed in your results since they were saved: each new win adds a W to
+ * your team and an L to the rival (and the other way round); a result changed or deleted is undone.
+ * Only teams already in the table move.
+ */
+function withNoted(s: SeasonStandings, team: string, now: NotedResults): SeasonStandings {
+  if (!team || !s.base || s.base.team !== team) return s;
+  const before = s.base.results;
+  const rows = { ...s.rows };
+  let changed = false;
+  const bump = (id: string, r: 'W' | 'L', by: number) => {
+    const wl = rows[id];
+    if (!wl) return;
+    rows[id] = r === 'W' ? { w: Math.max(0, wl.w + by), l: wl.l } : { w: wl.w, l: Math.max(0, wl.l + by) };
+    changed = true;
+  };
+  const other = (r: 'W' | 'L') => (r === 'W' ? 'L' : 'W');
+  for (const day of new Set([...Object.keys(before), ...Object.keys(now)])) {
+    const was = before[day];
+    const is = now[day];
+    if (was && is && was[0] === is[0] && was[1] === is[1]) continue;
+    if (was) {
+      bump(team, was[1], -1);
+      bump(was[0], other(was[1]), -1);
+    }
+    if (is) {
+      bump(team, is[1], 1);
+      bump(is[0], other(is[1]), 1);
+    }
+  }
+  return changed ? { ...s, rows } : s;
+}
+
+/** The season as it stands now (saved rows + results noted since), ready to save again from here. */
+function current(era: EraId, season: SeasonId) {
+  const team = storedMyTeam(era);
+  const now = notedResults(notedGamesOf(era, team), team, season);
+  const saved = read(era)[season];
+  return { rows: saved ? withNoted(saved, team, now).rows : {}, base: team ? { team, results: now } : undefined };
+}
+
+/**
+ * The standings of that season (null when there are none): the W-L you saved, plus the results of
+ * your team that you noted afterwards, so every view shows the same table.
+ */
 export function useStandings(era: EraId, season: SeasonId): SeasonStandings | null {
   const [, bump] = useState(0);
   useEffect(() => {
@@ -81,28 +165,40 @@ export function useStandings(era: EraId, season: SeasonId): SeasonStandings | nu
       listeners.delete(l);
     };
   }, []);
-  return read(era)[season] ?? null;
+  const team = useMyTeam().teamId ?? '';
+  const { games } = useGameDaySaved(era, team).saved;
+  const saved = read(era)[season] ?? null;
+  const now = useMemo(() => notedResults(games, team, season), [games, team, season]);
+
+  // Standings saved before results counted: from now on, results noted after today are added.
+  useEffect(() => {
+    if (!saved || saved.base || !team) return;
+    const all = read(era);
+    write(era, { ...all, [season]: { ...saved, base: { team, results: now } } });
+  }, [era, season, saved, team, now]);
+
+  return useMemo(() => (saved ? withNoted(saved, team, now) : null), [saved, team, now]);
 }
 
-/** Merges these W-L into the season (teams not given keep what they had). */
+/** Merges these W-L into the season (teams not given keep what they had, with your results so far). */
 export function saveStandings(era: EraId, season: SeasonId, rows: Record<string, WL>) {
   const all = read(era);
-  const merged = { ...(all[season]?.rows ?? {}), ...rows };
+  const { rows: before, base } = current(era, season);
   write(era, {
     ...all,
-    [season]: { rows: merged, updated: new Date().toISOString() },
+    [season]: { rows: { ...before, ...rows }, updated: new Date().toISOString(), ...(base ? { base } : {}) },
   });
 }
 
 /** Takes one team out of the season's standings. */
 export function removeStandingsTeam(era: EraId, season: SeasonId, teamId: string) {
   const all = read(era);
-  const current = all[season];
-  if (!current?.rows[teamId]) return;
-  const rows = { ...current.rows };
+  if (!all[season]?.rows[teamId]) return;
+  const { rows: before, base } = current(era, season);
+  const rows = { ...before };
   delete rows[teamId];
   const next = { ...all };
-  if (Object.keys(rows).length) next[season] = { rows, updated: new Date().toISOString() };
+  if (Object.keys(rows).length) next[season] = { rows, updated: new Date().toISOString(), ...(base ? { base } : {}) };
   else delete next[season];
   write(era, next);
 }
