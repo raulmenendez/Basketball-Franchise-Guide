@@ -1043,4 +1043,6 @@ export const ES: Record<string, string> = {
   "Tap to correct": "Toca para corregir",
   "Wrong number? Tap the team to correct it.": "¿Algún dato mal? Toca el equipo para corregirlo.",
   "Correct W-L": "Corregir balance",
+  "#{rank} {conf}": "{rank}.º {conf}",
+  "#{rank}": "{rank}.º",
 };

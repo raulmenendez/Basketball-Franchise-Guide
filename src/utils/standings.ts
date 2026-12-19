@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { EraId } from '../data/eras';
-import { SeasonId } from '../types/nba';
+import { TEAM_MAP } from '../data/era';
+import { Conference, SeasonId } from '../types/nba';
+import { teamAlignment } from './rosterEngine';
 import type { RealGame } from './gameDay';
 
 /* ------------------------------------------------------------------ */
@@ -181,4 +183,29 @@ export function conferenceCuts(season: SeasonId): {
   if (start >= 2020) return { direct: 6, playIn: 10 };
   if (start <= 1983) return { direct: 6 };
   return { direct: 8 };
+}
+
+/** A team's place in your saved standings: its W-L and its rank in the conference. */
+export interface TeamStanding {
+  wl: WL;
+  rank: number;
+  conference: Conference;
+}
+
+/** Each team's W-L and conference rank from the standings you saved (empty when there are none). */
+export function useTeamStandings(era: EraId, season: SeasonId): Record<string, TeamStanding> {
+  const saved = useStandings(era, season);
+  if (!saved) return {};
+  const byConf: Record<string, { id: string; wl: WL }[]> = {};
+  for (const [id, wl] of Object.entries(saved.rows)) {
+    const team = TEAM_MAP[id];
+    if (!team) continue;
+    const { conference } = teamAlignment(team, season);
+    (byConf[conference] ??= []).push({ id, wl });
+  }
+  const out: Record<string, TeamStanding> = {};
+  for (const [conference, list] of Object.entries(byConf)) {
+    sortStandings(list).forEach((r, i) => (out[r.id] = { wl: r.wl, rank: i + 1, conference: conference as Conference }));
+  }
+  return out;
 }
