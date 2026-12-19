@@ -8,6 +8,8 @@ import { applyModernLive, refreshModernLive } from './data/modern/live';
 import { usePrefs } from './i18n/PreferencesContext';
 import { EraContext } from './eraContext';
 import { resetEraSave } from './utils/eraReset';
+import { CLOUD_APPLIED_EVENT } from './cloud/sync';
+import { CloudConflictDialog } from './components/CloudSync';
 
 const ERA_KEY = 'ui-era';
 
@@ -54,6 +56,7 @@ export function EraRoot() {
   // every list and count includes them, and a notice says how many arrived.
   const { t } = usePrefs();
   const [liveVersion, setLiveVersion] = useState(0);
+  const [homeVersion, setHomeVersion] = useState(0);
   const [liveNotice, setLiveNotice] = useState<string | null>(null);
   const tabRef = useRef<ActiveTab>(startTab);
   const onTabChange = useCallback((tab: ActiveTab) => {
@@ -82,6 +85,23 @@ export function EraRoot() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [eraId, showHome, t]);
+
+  // Cloud sync: a save made on another device was just written here. Reload the era on the same
+  // tab (or the start screen) so everything shows it.
+  useEffect(() => {
+    const onApplied = (e: Event) => {
+      const era = (e as CustomEvent<{ era: EraId }>).detail?.era;
+      if (era !== eraId) {
+        setHomeVersion((v) => v + 1);
+        return;
+      }
+      setStartTab(tabRef.current);
+      setLiveNotice(t('Updated with your other device'));
+      setLiveVersion((v) => v + 1);
+    };
+    window.addEventListener(CLOUD_APPLIED_EVENT, onApplied);
+    return () => window.removeEventListener(CLOUD_APPLIED_EVENT, onApplied);
+  }, [eraId, t]);
 
   useEffect(() => {
     try {
@@ -129,7 +149,8 @@ export function EraRoot() {
 
   return (
     <EraContext.Provider value={value}>
-      {showHome ? <EraHome eraId={eraId} onEnter={enterEra} onReset={resetEra} resetNotice={resetNotice} /> : <App key={`${eraId}-${liveVersion}`} initialTab={startTab} initialToast={liveNotice} onTabChange={onTabChange} />}
+      <CloudConflictDialog />
+      {showHome ? <EraHome key={`${liveVersion}-${homeVersion}`} eraId={eraId} onEnter={enterEra} onReset={resetEra} resetNotice={resetNotice} /> : <App key={`${eraId}-${liveVersion}`} initialTab={startTab} initialToast={liveNotice} onTabChange={onTabChange} />}
     </EraContext.Provider>
   );
 }

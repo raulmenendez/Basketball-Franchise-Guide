@@ -309,3 +309,9 @@ export function useTeamStandings(era: EraId, season: SeasonId): Record<string, T
   }
   return out;
 }
+
+/** Drops what was read from localStorage, after a save from another device was written there. */
+export function forgetStandingsCache(era: EraId) {
+  delete snapshots[era];
+  listeners.forEach((l) => l());
+}

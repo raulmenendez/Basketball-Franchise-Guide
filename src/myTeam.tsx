@@ -6,6 +6,7 @@ import { usePrefs } from './i18n/PreferencesContext';
 import { resolveIdentity } from './teamLook';
 import { teamPalette } from './teamTheme';
 import { SeasonId } from './types/nba';
+import { signInToSync, useCloudSync } from './cloud/sync';
 
 /**
  * The team the player runs in their MyNBA save, one per era. The interface
@@ -191,6 +192,7 @@ function MyTeamPicker({
         <p className="text-[13px] text-slate-500 mt-0.5 mb-4">
           {t('The app takes on its colours, as the team looked each season. You can change it under Settings.')}
         </p>
+        {firstTime && <SyncHint />}
 
         {conferences.map(({ conf, teams }) => (
           <section key={conf} className="mb-4">
@@ -233,6 +235,26 @@ function MyTeamPicker({
           {t('No team · keep the app colours')}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** New device: bring the save from your other devices instead of starting afresh. */
+function SyncHint() {
+  const { t } = usePrefs();
+  const sync = useCloudSync();
+  if (sync.status === 'off' || sync.user) return null;
+  return (
+    <div className="-mt-2 mb-4 flex items-center justify-between gap-3 rounded-lg bg-slate-50 px-3 py-2 text-[12.5px] text-slate-600">
+      <span>{t('Already playing on another device?')}</span>
+      <button
+        type="button"
+        onClick={() => void signInToSync()}
+        disabled={sync.status === 'connecting'}
+        className="shrink-0 h-9 px-3 rounded-md border border-slate-200 bg-white text-xs font-semibold text-slate-700 cursor-pointer disabled:opacity-60"
+      >
+        {sync.status === 'connecting' ? t('Connecting…') : t('Sign in with Google')}
+      </button>
     </div>
   );
 }

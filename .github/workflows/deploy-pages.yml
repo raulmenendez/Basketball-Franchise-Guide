@@ -37,6 +37,9 @@ jobs:
         env:
           # Follows the repository name, so renaming the repo only needs a re-run of this workflow.
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
+          # Firebase web config for "Sync between devices" (repository variable, not a secret:
+          # Settings → Secrets and variables → Actions → Variables). Empty = no sync button.
+          VITE_FIREBASE_CONFIG: ${{ vars.FIREBASE_CONFIG }}
         run: npm run build
 
       - name: Upload GitHub Pages artifact
