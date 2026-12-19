@@ -14,7 +14,7 @@ import { RealityMeter, RealMatchChip, RealRecord, RealTeamCardBody, RealTeamPane
 import { GapHandlers, RealityGapsSheet, TeamGapsNote } from './RealityGaps';
 import { RealityGap } from '../utils/realityGaps';
 import { useLeagueReality } from '../hooks/useLeagueReality';
-import { useInjuries } from '../utils/gameDay';
+import { lineupFor, useInjuries, useLineups } from '../utils/gameDay';
 
 interface LeagueRostersViewProps {
   state: LeagueLedgerState;
@@ -111,6 +111,23 @@ export function LeagueRostersView({
   const [formError, setFormError] = useState('');
   // Injuries you note (live league): who is out and who starts in their place (Game Day uses it).
   const { injured, setInjury } = useInjuries(ERA.id);
+  // Starting fives read from a photo of your save (Game Day): they decide who starts in the live league.
+  const { lineups, clearLineup } = useLineups(ERA.id);
+  const lineupOf = (teamId: string) => (rosterViewMode === 'live' ? lineupFor(lineups, teamId, state.activeSeason) : undefined);
+  const starts = (player: Player, teamId: string) => {
+    const lineup = lineupOf(teamId);
+    return lineup ? lineup.ids.includes(player.id) : Boolean(player.isStarter);
+  };
+  /** With a starting five from your save: its players first, PG → C, then the rest as they were. */
+  const bySave = <E extends { player: Player }>(list: E[], teamId: string): E[] => {
+    const lineup = lineupOf(teamId);
+    if (!lineup) return list;
+    const at = (e: E) => {
+      const i = lineup.ids.indexOf(e.player.id);
+      return i < 0 ? 5 : i;
+    };
+    return [...list].sort((a, b) => at(a) - at(b));
+  };
   const [subPick, setSubPick] = useState<{ player: Player; teamId: string } | null>(null);
   const subOf = (playerId: string, teamId: string) =>
     Object.entries(injured).find(([, inj]) => inj.team === teamId && inj.sub === playerId)?.[0];
@@ -118,7 +135,7 @@ export function LeagueRostersView({
   const toggleInjury = (player: Player, teamId: string) => {
     if (isOut(player.id, teamId)) setInjury(player.id, null);
     // A starter: ask who moves into the starting five.
-    else if (player.isStarter) setSubPick({ player, teamId });
+    else if (starts(player, teamId)) setSubPick({ player, teamId });
     else setInjury(player.id, { team: teamId });
   };
   const nameOf = (id: string) =>
@@ -304,14 +321,15 @@ export function LeagueRostersView({
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {divTeams.map((team) => {
                     const snap = activeRosters[team.id];
-                    const players = snap?.activePlayers ?? [];
+                    const players = bySave(snap?.activePlayers ?? [], team.id);
+                    const fromSave = Boolean(lineupOf(team.id));
                     const starters =
-                      rosterViewMode === 'baseline-2k27'
-                        ? players.filter((p) => p.player.isStarter)
+                      rosterViewMode === 'baseline-2k27' || fromSave
+                        ? players.filter((p) => starts(p.player, team.id))
                         : players.slice(0, 5);
                     const bench =
-                      rosterViewMode === 'baseline-2k27'
-                        ? players.filter((p) => !p.player.isStarter)
+                      rosterViewMode === 'baseline-2k27' || fromSave
+                        ? players.filter((p) => !starts(p.player, team.id))
                         : players.slice(5);
                     const cmp = rosterViewMode === 'live' ? realComparisons[team.id] : undefined;
                     const teamGaps = cmp ? gapsByTeam[team.id] ?? [] : [];
@@ -374,7 +392,9 @@ export function LeagueRostersView({
                               <span>
                                 {rosterViewMode === 'baseline-2k27'
                                   ? t('Starting 5')
-                                  : t('Top 5 / Core')}
+                                  : fromSave
+                                    ? `📷 ${t('Starting five from your save')}`
+                                    : t('Top 5 / Core')}
                               </span>
                               {rosterViewMode === 'live' && cmp && <RealMatchChip comparison={cmp} />}
                             </div>
@@ -552,6 +572,20 @@ export function LeagueRostersView({
                       </span>
                     </div>
                     <CrestEditor teamId={selectedSnapshot.team.id} />
+                    {lineupOf(selectedSnapshot.team.id) && (
+                      <div className="mt-1.5 text-[11.5px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-300 px-2 py-0.5 font-semibold">
+                          📷 {t('Starting five from your save')}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => clearLineup(selectedSnapshot.team.id)}
+                          className="underline underline-offset-2 hover:text-slate-900 cursor-pointer"
+                        >
+                          {t('Back to the automatic one')}
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -591,7 +625,7 @@ export function LeagueRostersView({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
-                    {selectedSnapshot.activePlayers.map((entry) => {
+                    {bySave(selectedSnapshot.activePlayers, selectedSnapshot.team.id).map((entry) => {
                       const originTeam = TEAM_MAP[entry.player.originTeamId];
                       const isCustomAdded = customPlayerIds.has(entry.player.id);
                       const teamId = selectedSnapshot.team.id;
@@ -641,7 +675,7 @@ export function LeagueRostersView({
                                   {t('for {player}', { player: nameOf(covering) })}
                                 </span>
                               </span>
-                            ) : entry.player.isStarter ? (
+                            ) : starts(entry.player, teamId) ? (
                               <span className="font-semibold text-slate-900">
                                 {t('Starter')}
                               </span>
@@ -1040,7 +1074,7 @@ export function LeagueRostersView({
       {subPick && (() => {
         const roster = liveRosters[subPick.teamId]?.activePlayers ?? [];
         const options = roster
-          .filter((e) => e.player.id !== subPick.player.id && !e.player.isStarter && !isOut(e.player.id, subPick.teamId) && !subOf(e.player.id, subPick.teamId))
+          .filter((e) => e.player.id !== subPick.player.id && !starts(e.player, subPick.teamId) && !isOut(e.player.id, subPick.teamId) && !subOf(e.player.id, subPick.teamId))
           .sort((a, b) => Number(b.player.pos === subPick.player.pos) - Number(a.player.pos === subPick.player.pos));
         const choose = (sub?: string) => {
           setInjury(subPick.player.id, sub ? { team: subPick.teamId, sub } : { team: subPick.teamId });
