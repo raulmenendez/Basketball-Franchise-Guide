@@ -16,7 +16,7 @@ import {
   seasonWindow,
 } from '../utils/agenda';
 import { gameDayAvailable, record } from '../utils/gameDay';
-import { GameEditor, MiniCrest, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
+import { GameEditor, MiniCrest, ScoreSheet, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
 
 const MILESTONE_CHIP: Record<Milestone['key'], string> = {
   draft: 'Draft night',
@@ -56,13 +56,14 @@ export function SeasonCalendarSheet({
   const [sel, setSel] = useState(initial);
   const [month, setMonth] = useState(initial.slice(0, 7)); // YYYY-MM
   const [editDay, setEditDay] = useState<string | null>(null);
+  const [scoreDay, setScoreDay] = useState<string | null>(null);
   const [tool, setTool] = useState<'record' | 'paste' | null>(null);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !editDay && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !editDay && !scoreDay && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, editDay]);
+  }, [onClose, editDay, scoreDay]);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -220,7 +221,7 @@ export function SeasonCalendarSheet({
               <div className="flex items-center gap-2">
                 <MiniCrest teamId={selGame.rival} away={selGame.away} />
                 <span className="flex-1 min-w-0 text-[13px] leading-tight text-slate-800">{gameLabel(sel, selGame, savedDay ?? '', true)}</span>
-                <button type="button" onClick={() => setEditDay(sel)} className="h-9 px-2.5 rounded-md border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-900 cursor-pointer inline-flex items-center gap-1 shrink-0">
+                <button type="button" onClick={() => (m.games.some(([d]) => d === sel) ? setScoreDay(sel) : setEditDay(sel))} className="h-9 px-2.5 rounded-md border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-900 cursor-pointer inline-flex items-center gap-1 shrink-0">
                   <Pencil className="w-3.5 h-3.5" />
                   {selGame.result ? t('Edit') : t('Note result')}
                 </button>
@@ -309,6 +310,19 @@ export function SeasonCalendarSheet({
         )}
       </div>
 
+      {scoreDay && m.myTeam && (
+        <ScoreSheet
+          day={scoreDay}
+          games={m.games}
+          myTeam={m.myTeam}
+          onSave={m.setGame}
+          onEditGame={(d) => {
+            setScoreDay(null);
+            setEditDay(d);
+          }}
+          onClose={() => setScoreDay(null)}
+        />
+      )}
       {editDay && m.myTeam && (
         <GameEditor
           day={editDay}
