@@ -280,6 +280,11 @@ export function starDuel(mine: PlayerProfile[], theirs: PlayerProfile[]): StarDu
   const a = starOf(mine);
   const b = starOf(theirs);
   if (!a || !b) return null;
+  return pairDuel(a, b);
+}
+
+/** Two players face to face, skill by skill (the star duel, or a matchup by position). */
+export function pairDuel(a: PlayerProfile, b: PlayerProfile): StarDuel {
   const rows = DUEL_SKILLS.map((skill) => ({ skill, a: a.scores[skill], b: b.scores[skill] })).filter((r) => r.a >= 5 || r.b >= 5);
   const gap = (r: { a: number; b: number }) => r.a - r.b;
   const byGap = [...rows].sort((x, y) => gap(x) - gap(y));

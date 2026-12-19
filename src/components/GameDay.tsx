@@ -20,6 +20,7 @@ import {
   gameKeys,
   parseSchedule,
   starDuel,
+  pairDuel,
   StarDuel,
   DANGER_TIP,
   EDGE_TIP,
@@ -1257,6 +1258,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
         }
       />
       {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
+      <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={m.rival} onOpen={onOpen} />
       {m.keys[0] && (
         <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
           <KeyLine k={m.keys[0]} />
@@ -1324,47 +1326,227 @@ function Replaces({ p }: { p: PlayerProfile }) {
   );
 }
 
-function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
+/** Team colour of each side of a matchup, and who wins it on OVR (null when level). */
+function useMatchupColors(myTeam: string, rival: string) {
+  const { getLook } = useTeamLook();
+  const ca = getLook(myTeam)?.primary ?? '#334155';
+  const look = getLook(rival);
+  // Two red teams (Bulls vs 76ers) would look the same: the rival then takes its other colour, or slate.
+  const cb = [look?.primary, look?.secondary, '#475569'].find((c): c is string => !!c && colorGap(c, ca) > 120 && luminance(c) < 0.6) ?? '#475569';
+  return { ca, cb };
+}
+/** Rough distance between two #rrggbb colours (0 = same, ~440 = black vs white). */
+function colorGap(x: string, y: string) {
+  const rgb = (h: string) => {
+    const n = parseInt(h.replace('#', '').slice(0, 6), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+  const [a, b] = [rgb(x), rgb(y)];
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+}
+const winnerOf = (p: PlayerProfile, q: PlayerProfile): 'a' | 'b' | null => (p.ovr > q.ovr ? 'a' : q.ovr > p.ovr ? 'b' : null);
+const onColor = (c: string) => (luminance(c) > 0.45 ? '#0f172a' : '#fff');
+
+/** «You win 3 of 5 matchups» with one dot per position in the colour of its winner. */
+function MatchupTally({ mine, theirs, myTeam, rival }: { mine: PlayerProfile[]; theirs: PlayerProfile[]; myTeam: string; rival: string }) {
+  const { t } = usePrefs();
+  const { ca, cb } = useMatchupColors(myTeam, rival);
+  const pairs = mine.map((p, i) => [p, theirs[i]] as const).filter(([, q]) => q);
+  const wins = pairs.filter(([p, q]) => p.ovr > q.ovr).length;
+  return (
+    <div className="flex items-center gap-2 text-[12.5px] text-slate-600 mt-1.5 mb-0.5">
+      <span>
+        {t('You win')} <b className="tabular-nums" style={{ color: ca }}>{wins}</b> {t('of {n} matchups', { n: pairs.length })}
+      </span>
+      <span className="inline-flex gap-1" aria-hidden="true">
+        {pairs.map(([p, q]) => {
+          const w = winnerOf(p, q);
+          return <span key={p.player.id} className="w-2.5 h-2.5 rounded-full" style={{ background: w === 'a' ? ca : w === 'b' ? cb : '#cbd5e1' }} />;
+        })}
+      </span>
+    </div>
+  );
+}
+
+/** A side of a matchup row: the winner's side tinted in its team colour, OVR in a pill of that colour. */
+function DuelSide({ p, teamId, home, win, color, right, onEdit }: {
+  p: PlayerProfile;
+  teamId: string;
+  home: boolean;
+  win: boolean;
+  color: string;
+  right?: boolean;
+  onEdit: () => void;
+}) {
+  const { t } = usePrefs();
+  const ovr = (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onEdit();
+      }}
+      className={`inline-flex items-center justify-center min-w-[30px] h-[24px] px-1 rounded-md text-[13.5px] font-extrabold tabular-nums shrink-0 cursor-pointer ${
+        win ? '' : 'border-[1.5px] border-slate-300 bg-white text-slate-600'
+      } ${p.ovrFromUser ? 'ring-2 ring-brand-orange ring-offset-1' : ''}`}
+      style={win ? { backgroundColor: color, color: onColor(color) } : undefined}
+      title={p.ovrFromUser ? t('OVR from your 2K · tap to change') : t('Estimated OVR · tap to type the one in your 2K')}
+    >
+      {p.ovr}
+    </button>
+  );
+  const first = p.strengths[0];
+  return (
+    <div
+      className={`min-w-0 flex items-center gap-1.5 sm:gap-2 rounded-xl px-1.5 py-1.5 ${right ? 'flex-row-reverse text-right' : ''}`}
+      style={win ? { backgroundColor: `${color}1f` } : undefined}
+    >
+      <span className="hidden sm:block shrink-0">
+        <Jersey p={p} teamId={teamId} home={home} size={34} />
+      </span>
+      <div className="min-w-0 flex-1">
+        {/* Phones: jersey and OVR, the surname on its own line so it is never cut, then the best strength. */}
+        <div className={`flex items-center gap-1.5 sm:hidden ${right ? 'flex-row-reverse' : ''}`}>
+          <Jersey p={p} teamId={teamId} home={home} size={28} />
+          {ovr}
+        </div>
+        <b className="sm:hidden block mt-0.5 text-[14px] leading-tight text-slate-900 break-words" title={p.player.name}>{lastName(p)}</b>
+        {first && (
+          <span className={`sm:hidden inline-block mt-1 text-[10.5px] font-semibold leading-none px-1.5 py-[3px] rounded-full border whitespace-nowrap ${CHIP[first]}`}>
+            {t(SKILL_CHIP[first])}
+          </span>
+        )}
+        {/* Tablets and PCs: OVR and the full name, then up to three strengths. */}
+        <div className={`hidden sm:flex items-center gap-2 ${right ? 'flex-row-reverse' : ''}`}>
+          {ovr}
+          <b className="text-[14.5px] text-slate-900 truncate" title={p.player.name}>{p.player.name}</b>
+        </div>
+        <div className="hidden sm:block">
+          <Chips p={p} max={3} align={right ? 'end' : 'start'} />
+        </div>
+        <Replaces p={p} />
+      </div>
+    </div>
+  );
+}
+
+function Duel({ p, q, onSetOvr, myTeam, rival, myHome, open, onToggle }: {
   p: PlayerProfile;
   q: PlayerProfile;
   onSetOvr: (id: string, v: number | null) => void;
   myTeam: string;
   rival: string;
   myHome: boolean;
+  open: boolean;
+  onToggle: () => void;
 }) {
+  const { t } = usePrefs();
   const [editing, setEditing] = useState<PlayerProfile | null>(null);
+  const { ca, cb } = useMatchupColors(myTeam, rival);
+  const tip = useDuelTip();
+  const w = winnerOf(p, q);
+  const wc = w === 'a' ? ca : w === 'b' ? cb : '#94a3b8';
+  const duel = useMemo(() => pairDuel(p, q), [p, q]);
+  // The skills that matter in this matchup: the five where either player stands out most.
+  const rows = useMemo(() => [...duel.rows].sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b)).slice(0, 5), [duel]);
   return (
-    <li className="py-2.5 border-t border-slate-100 first:border-t-0">
-      <div className="grid grid-cols-[1fr_auto_1fr] gap-2 items-start">
-        <div className="min-w-0 flex items-start gap-1.5">
-          <Jersey p={p} teamId={myTeam} home={myHome} size={36} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
-              <Ovr p={p} onEdit={() => setEditing(editing === p ? null : p)} />
-              <b className="text-[14px] text-slate-900 truncate" title={p.player.name}>{lastName(p)}</b>
-            </div>
-            <Replaces p={p} />
-            <Chips p={p} max={3} />
+    <li className="py-1.5 border-t border-slate-100 first:border-t-0">
+      <div
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={onToggle}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onToggle();
+          }
+        }}
+        className="grid grid-cols-[1fr_46px_1fr] gap-1.5 items-center cursor-pointer rounded-xl"
+        title={t('Tap to compare them skill by skill')}
+      >
+        <DuelSide p={p} teamId={myTeam} home={myHome} win={w === 'a'} color={ca} onEdit={() => setEditing(editing === p ? null : p)} />
+        <div className="text-center leading-none">
+          <span className="inline-block min-w-[34px] font-condensed text-[13px] font-extrabold rounded-[5px] px-1.5 py-0.5" style={{ backgroundColor: wc, color: onColor(wc) }}>
+            {slotOf(p)}
+          </span>
+          <div className="mt-1 text-[11.5px] font-extrabold tabular-nums whitespace-nowrap" style={{ color: wc }}>
+            {w === 'a' && <span className="text-[9px] mr-0.5" aria-hidden="true">◀</span>}
+            {w ? `+${Math.abs(p.ovr - q.ovr)}` : '='}
+            {w === 'b' && <span className="text-[9px] ml-0.5" aria-hidden="true">▶</span>}
           </div>
+          <ChevronDown className={`w-3.5 h-3.5 mx-auto mt-0.5 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </div>
-        <span className="text-[10px] font-extrabold text-[#fff] bg-slate-400 rounded px-1.5 py-0.5 mt-0.5">{slotOf(p)}</span>
-        <div className="min-w-0 flex flex-row-reverse items-start gap-1.5 text-right">
-          <Jersey p={q} teamId={rival} home={!myHome} size={36} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 justify-end">
-              <b className="text-[14px] text-slate-900 truncate" title={q.player.name}>{lastName(q)}</b>
-              <Ovr p={q} onEdit={() => setEditing(editing === q ? null : q)} />
-            </div>
-            <Replaces p={q} />
-            <Chips p={q} max={3} align="end" />
-          </div>
-        </div>
+        <DuelSide p={q} teamId={rival} home={!myHome} win={w === 'b'} color={cb} right onEdit={() => setEditing(editing === q ? null : q)} />
       </div>
       {editing && <OvrEditor key={editing.player.id} p={editing} onSave={(v) => onSetOvr(editing.player.id, v)} onClose={() => setEditing(null)} />}
+      {open && (
+        <div className="mt-1.5 rounded-xl bg-slate-50 px-2.5 py-2">
+          <div className="grid grid-cols-2 gap-2 mb-1.5 sm:hidden">
+            <div className="min-w-0"><Chips p={p} /></div>
+            <div className="min-w-0"><Chips p={q} align="end" /></div>
+          </div>
+          <div className="space-y-1">
+            {rows.map(({ skill, a, b }) => (
+              <div key={skill} className="flex items-center gap-1.5 text-[12.5px]">
+                <span className="w-[28px] flex justify-end"><WinNum v={a} win={a > b} color={ca} /></span>
+                <DuelBar v={a} other={b} color={ca} />
+                <WinLabel a={a} b={b} ca={ca} cb={cb} className="w-[92px] text-[12px] whitespace-nowrap">{t(SKILL_CHIP[skill])}</WinLabel>
+                <DuelBar v={b} other={a} color={cb} right />
+                <span className="w-[28px] flex justify-start"><WinNum v={b} win={b > a} color={cb} right /></span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[12.5px] text-slate-700 leading-snug">💡 {tip(duel)}</p>
+        </div>
+      )}
     </li>
   );
 }
 
+/** The five matchups at a glance for the Agenda card: one box per position with both OVRs. */
+function MatchupStrip({ mine, theirs, myTeam, rival, onOpen }: { mine: PlayerProfile[]; theirs: PlayerProfile[]; myTeam: string; rival: string; onOpen: () => void }) {
+  const { t } = usePrefs();
+  const { ca, cb } = useMatchupColors(myTeam, rival);
+  const pairs = mine.map((p, i) => [p, theirs[i]] as const).filter(([, q]) => q);
+  if (!pairs.length) return null;
+  const wins = pairs.filter(([p, q]) => p.ovr > q.ovr).length;
+  const losses = pairs.filter(([p, q]) => q.ovr > p.ovr).length;
+  const half = (p: PlayerProfile, win: boolean, color: string) => (
+    <>
+      <div className={`text-[14.5px] font-extrabold tabular-nums leading-tight ${win ? '' : 'text-slate-400'}`} style={win ? { color } : undefined}>{p.ovr}</div>
+      <div className="text-[10px] text-slate-500 truncate leading-tight" title={p.player.name}>{lastName(p)}</div>
+    </>
+  );
+  return (
+    <button type="button" onClick={onOpen} className="block w-full text-left px-3 pt-2 pb-2.5 cursor-pointer" aria-label={t('Matchups by position')}>
+      <div className="flex items-center justify-between gap-2 mb-1.5">
+        <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">{t('Matchups by position')}</span>
+        <span className="text-[12px] text-slate-600 whitespace-nowrap">
+          {t('You win')} <b className="tabular-nums" style={{ color: ca }}>{wins}</b>-{losses}
+        </span>
+      </div>
+      <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${pairs.length}, minmax(0, 1fr))` }}>
+        {pairs.map(([p, q]) => {
+          const w = winnerOf(p, q);
+          const wc = w === 'a' ? ca : w === 'b' ? cb : '#94a3b8';
+          return (
+            <div
+              key={p.player.id}
+              className="min-w-0 rounded-lg border text-center px-0.5 pt-1 pb-1.5 bg-white"
+              style={{ borderColor: `${wc}66`, backgroundImage: `linear-gradient(${w === 'a' ? `${ca}1f` : 'transparent'}, ${w === 'b' ? `${cb}1f` : 'transparent'})` }}
+            >
+              <div className="font-condensed text-[12px] font-extrabold text-slate-500 leading-none mb-0.5">{slotOf(p)}</div>
+              {half(p, w === 'a', ca)}
+              <div className="h-px bg-slate-200 mx-1.5 my-1" />
+              {half(q, w === 'b', cb)}
+            </div>
+          );
+        })}
+      </div>
+    </button>
+  );
+}
 
 export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   state: LeagueLedgerState;
@@ -1377,6 +1559,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
   const m = useMatchup(state, selected, onSetDay);
+  const [openDuel, setOpenDuel] = useState<string | null>(null);
   // The Agenda moved to another day (beside this page on PCs and landscape tablets, or from
   // the calendar): drop the game picked by hand so the preview follows the next game again.
   const [shownDay, setShownDay] = useState(m.day);
@@ -1580,12 +1763,27 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           <h2 className={sectionTitle}>{t('Matchups by position')}</h2>
           <LineupPhotoButton m={m} onMovePlayer={onMovePlayer} />
         </div>
+        <MatchupTally mine={m.mine} theirs={m.theirs} myTeam={m.myTeam!} rival={m.rival!} />
         <ul className="mt-1">
-          {m.mine.map((p, i) => (m.theirs[i] ? <Duel key={p.player.id} p={p} q={m.theirs[i]} onSetOvr={m.setOvr} myTeam={m.myTeam!} rival={m.rival!} myHome={!m.game!.away} /> : null))}
+          {m.mine.map((p, i) =>
+            m.theirs[i] ? (
+              <Duel
+                key={p.player.id}
+                p={p}
+                q={m.theirs[i]}
+                onSetOvr={m.setOvr}
+                myTeam={m.myTeam!}
+                rival={m.rival!}
+                myHome={!m.game!.away}
+                open={openDuel === slotOf(p)}
+                onToggle={() => setOpenDuel(openDuel === slotOf(p) ? null : slotOf(p))}
+              />
+            ) : null
+          )}
         </ul>
         <p className="text-[11px] text-slate-400 pb-2 leading-snug flex items-start gap-1">
           <Pencil className="w-3 h-3 mt-0.5 shrink-0" />
-          {t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')}
+          {t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')} {t('Tap a matchup to compare them skill by skill.')}
         </p>
         <LineupNote m={m} />
       </section>
