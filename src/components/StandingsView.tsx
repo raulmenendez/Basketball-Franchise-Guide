@@ -6,7 +6,10 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
-import { useRealSchedule } from '../utils/gameDay';
+import { useGameDaySaved, useRealSchedule } from '../utils/gameDay';
+import { lastPlayedDay, realTable } from '../utils/realLeague';
+import { useMediaQuery } from '../hooks/useMediaQuery';
+import { RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import {
   clearSeasonStandings,
@@ -26,6 +29,11 @@ import { TeamCrest } from './TeamCrest';
 
 type Mode = 'East' | 'West' | 'Division';
 const MODE_KEY = 'ui-standings-mode';
+/** Your league, the real standings, the power ranking or the real results of a day. */
+type View = 'mine' | 'real' | 'power' | 'results';
+const VIEW_KEY = 'ui-standings-view';
+const VIEWS: View[] = ['mine', 'real', 'power', 'results'];
+const VIEW_LABEL: Record<View, string> = { mine: 'Your league', real: 'Real NBA', power: 'Power', results: 'Results' };
 
 export interface SeasonTeam {
   id: string;
@@ -201,6 +209,39 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       /* ignore */
     }
   };
+  const [view, setView] = useState<View>(() => {
+    const s = localStorage.getItem(VIEW_KEY) as View | null;
+    return s && VIEWS.includes(s) ? s : 'mine';
+  });
+  const pickView = (v: View) => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* ignore */
+    }
+  };
+  // Real league at your Agenda day (or the last day with results, when the Agenda is ahead of real life).
+  const agendaDay = state.agendaDates?.[season] ?? null;
+  const realDay = useMemo(
+    () => (real ? (agendaDay ? lastPlayedDay(real, agendaDay) : null) ?? lastPlayedDay(real) : null),
+    [real, agendaDay],
+  );
+  const realLines = useMemo(() => (real && realDay ? realTable(real, realDay) : null), [real, realDay]);
+  const hasRealLeague = Boolean(realLines);
+  const wide = useMediaQuery('(min-width: 1280px)');
+  const shownView: View = !hasRealLeague ? 'mine' : wide && (view === 'power' || view === 'results') ? 'mine' : view;
+  const [sideView, setSideView] = useState<View>(() => (localStorage.getItem(VIEW_KEY + '-side') === 'results' ? 'results' : 'power'));
+  const pickSide = (v: View) => {
+    setSideView(v);
+    try {
+      localStorage.setItem(VIEW_KEY + '-side', v);
+    } catch {
+      /* ignore */
+    }
+  };
+  const myGames = useGameDaySaved(ERA.id, myTeam ?? '').saved.games;
+  const dayLabel = useDayLabel();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -241,8 +282,103 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
 
   const updated = saved ? new Date(saved.updated) : null;
 
+  const modeTabs = (
+    <div role="tablist" className="flex p-1 rounded-xl bg-slate-100 mb-3">
+      {(['East', 'West', 'Division'] as Mode[]).map((m) => (
+        <button
+          key={m}
+          type="button"
+          role="tab"
+          aria-selected={mode === m}
+          onClick={() => pick(m)}
+          className={`flex-1 h-8 rounded-lg text-[13px] font-semibold cursor-pointer ${
+            mode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          {t(m === 'East' ? 'East' : m === 'West' ? 'West' : 'Division')}
+        </button>
+      ))}
+    </div>
+  );
+
+  const viewTabs = hasRealLeague && (
+    <div role="tablist" className="flex gap-1 mb-3 border-b border-slate-200 overflow-x-auto">
+      {VIEWS.filter((v) => !wide || v === 'mine' || v === 'real').map((v) => (
+        <button
+          key={v}
+          type="button"
+          role="tab"
+          aria-selected={shownView === v}
+          onClick={() => pickView(v)}
+          className={`shrink-0 px-3 h-9 -mb-px border-b-2 text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
+            shownView === v ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          {t(VIEW_LABEL[v])}
+        </button>
+      ))}
+    </div>
+  );
+
+  const card = 'rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2';
+  const powerPanel = realLines && (
+    <section className={card}>
+      <RealPowerPanel table={realLines} season={season} myTeam={myTeam} mineRows={saved?.rows} />
+    </section>
+  );
+  const resultsPanel = real && (
+    <section className={`${card} py-3`}>
+      <RealResultsPanel schedule={real} season={season} myTeam={myTeam} initialDay={realDay} myGames={myGames} />
+    </section>
+  );
+  const realStandings = realLines && (
+    <>
+      {modeTabs}
+      {mode !== 'Division' ? (
+        <section className={card}>
+          <RealStandingsTable
+            lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === mode))}
+            season={season}
+            myTeam={myTeam}
+            mineRows={saved?.rows}
+            cuts={conferenceCuts(season)}
+          />
+        </section>
+      ) : (
+        <div className="space-y-3">
+          {divisions.map(({ division }) => (
+            <section key={division} className={card}>
+              <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">{t(division)}</h2>
+              <RealStandingsTable
+                lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.division === division))}
+                season={season}
+                myTeam={myTeam}
+                mineRows={saved?.rows}
+              />
+            </section>
+          ))}
+        </div>
+      )}
+    </>
+  );
+  const sourceLine = hasRealLeague && realDay && (
+    <p className="mt-3 px-1 text-[11.5px] leading-snug text-slate-400">
+      {t('Real NBA up to {date}', { date: dayLabel(realDay) })}
+      {agendaDay && agendaDay > realDay ? ` (${t('your Agenda is ahead of real life')})` : ''}
+      {' · '}
+      {t('Source: Wikipedia game logs (CC BY-SA 4.0)')}
+    </p>
+  );
+
   return (
-    <div className="max-w-3xl">
+    <div
+      className={
+        wide && hasRealLeague
+          ? 'grid grid-cols-2 gap-5 items-start'
+          : 'max-w-3xl'
+      }
+    >
+      <div className="min-w-0">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
@@ -274,7 +410,12 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
         </div>
       </header>
 
-      {!saved ? (
+      {viewTabs}
+      {shownView === 'real' && realStandings}
+      {shownView === 'power' && powerPanel}
+      {shownView === 'results' && resultsPanel}
+
+      {shownView === 'mine' && (!saved ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
           <p className="font-semibold text-slate-900 mb-1.5">{t('Fill in the standings of your save from a photo')}</p>
           <ol className="list-decimal pl-5 space-y-1">
@@ -296,22 +437,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
         </div>
       ) : (
         <>
-          <div role="tablist" className="flex p-1 rounded-xl bg-slate-100 mb-3">
-            {(['East', 'West', 'Division'] as Mode[]).map((m) => (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={mode === m}
-                onClick={() => pick(m)}
-                className={`flex-1 h-8 rounded-lg text-[13px] font-semibold cursor-pointer ${
-                  mode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                {t(m === 'East' ? 'East' : m === 'West' ? 'West' : 'Division')}
-              </button>
-            ))}
-          </div>
+          {modeTabs}
 
           {mode !== 'Division' ? (
             <section className="rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2">
@@ -406,6 +532,30 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
             </button>
           </div>
         </>
+      ))}
+      {sourceLine}
+      </div>
+
+      {wide && hasRealLeague && (
+        <div className="min-w-0 pt-16">
+          <div role="tablist" className="flex gap-1 mb-3 border-b border-slate-200">
+            {(['power', 'results'] as View[]).map((v) => (
+              <button
+                key={v}
+                type="button"
+                role="tab"
+                aria-selected={sideView === v}
+                onClick={() => pickSide(v)}
+                className={`shrink-0 px-3 h-9 -mb-px border-b-2 text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
+                  sideView === v ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {t(v === 'power' ? 'Power ranking' : 'Real results')}
+              </button>
+            ))}
+          </div>
+          {sideView === 'power' ? powerPanel : resultsPanel}
+        </div>
       )}
 
       {sheet && (
