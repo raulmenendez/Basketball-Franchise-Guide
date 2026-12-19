@@ -48,6 +48,8 @@ import {
 import { computeLeagueRosters, resolvePlayer } from './utils/rosterEngine';
 import { useLeagueReality } from './hooks/useLeagueReality';
 import { computeNavBadges } from './utils/pendingBadges';
+import { useNewRumors } from './hooks/useNewRumors';
+import { ModernNews } from './components/ModernNews';
 
 function defaultState(): LeagueLedgerState {
   return {
@@ -230,7 +232,21 @@ export default function App({
   const liveRosters = useMemo(() => computeLeagueRosters(state, 'live'), [state]);
   const { leagueReality } = useLeagueReality(state, liveRosters);
   const realityPct = leagueReality?.pct ?? null;
-  const navBadges = useMemo(() => computeNavBadges(state, realityPct, showAllMoves), [state, realityPct, showAllMoves]);
+  // Modern Era: rumors not seen yet put a dot on Traspasos when there is no trade count to show.
+  const newRumors = useNewRumors();
+  const navBadges = useMemo(() => {
+    const badges = computeNavBadges(state, realityPct, showAllMoves);
+    if (newRumors > 0 && !badges.queue) badges.queue = { dot: true, label: 'New rumors' };
+    return badges;
+  }, [state, realityPct, showAllMoves, newRumors]);
+  const pendingRealTrades = ERA.id === 'modern' && navBadges.queue && 'count' in navBadges.queue ? navBadges.queue.count : 0;
+  // «What's new» notice → Traspasos on Rumors, or on the pending real trades (n remounts it there).
+  const [tradesRequest, setTradesRequest] = useState<{ view: 'rumors' | 'pending'; n: number } | null>(null);
+  const openTrades = (view: 'rumors' | 'pending') => {
+    setSelectedTeamFilter('ALL');
+    setTradesRequest((prev) => ({ view, n: (prev?.n ?? 0) + 1 }));
+    setActiveTab('queue');
+  };
 
   useEffect(() => {
     try {
@@ -670,8 +686,18 @@ export default function App({
               </div>
             </div>
           )}
+          {ERA.id === 'modern' && (
+            <ModernNews
+              pendingTrades={pendingRealTrades}
+              newRumors={newRumors}
+              onOpenPendingTrades={() => openTrades('pending')}
+              onOpenRumors={() => openTrades('rumors')}
+            />
+          )}
           {activeTab === 'queue' && (
             <TradeQueueView
+              key={tradesRequest?.n ?? 0}
+              initialView={tradesRequest?.view}
               state={state}
               selectedTeamFilter={selectedTeamFilter}
               onSelectTeamFilter={setSelectedTeamFilter}
