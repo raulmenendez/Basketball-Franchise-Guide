@@ -1,6 +1,6 @@
 import { Check, ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { ERA } from '../data/era';
+import { TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { BulkImportResult, importLogosFromZip, useTeamLook } from '../teamLook';
 
@@ -10,7 +10,7 @@ import { BulkImportResult, importLogosFromZip, useTeamLook } from '../teamLook';
  */
 export function LogoImporter() {
   const { t } = usePrefs();
-  const { bulkSetLogos, logoCount, clearAllLogos } = useTeamLook();
+  const { importHistoricLogos, logoCount, clearAllLogos, teamsWithLogo, season } = useTeamLook();
   const inputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
@@ -20,18 +20,12 @@ export function LogoImporter() {
     setImporting(true);
     setResult(null);
     try {
-      // Read current logos from localStorage to merge
-      let current: Record<string, string> = {};
-      try {
-        const raw = localStorage.getItem('team-crest-images-v1');
-        if (raw) current = JSON.parse(raw);
-      } catch { /* empty */ }
-
-      const { logos, result: r } = await importLogosFromZip(file, `${ERA.id}:`, current);
-      if (r.imported > 0) {
-        bulkSetLogos(logos);
+      const { logos, result: r } = await importLogosFromZip(file);
+      if (r.imported > 0 && !(await importHistoricLogos(logos))) {
+        setResult({ ...r, imported: 0, error: t('This browser could not save the images.') });
+      } else {
+        setResult(r);
       }
-      setResult(r);
     } catch (e) {
       setResult({ imported: 0, skipped: [], error: String(e) });
     } finally {
@@ -72,6 +66,8 @@ export function LogoImporter() {
             <span className="text-xs text-slate-500">
               <ImagePlus className="w-3.5 h-3.5 inline mr-1" />
               {t('{n} logos loaded', { n: logoCount })}
+              {' · '}
+              {t('{n} of {total} teams with logo in {season}', { n: teamsWithLogo(), total: TEAMS.length, season: season ?? '' })}
             </span>
             <button
               type="button"
@@ -103,7 +99,11 @@ export function LogoImporter() {
               {t('{n} logos imported successfully.', { n: result.imported })}
               {result.skipped.length > 0 && (
                 <span className="ml-1 text-amber-600">
-                  {t('{n} files skipped (unrecognized team name).', { n: result.skipped.length })}
+                  {t('{n} files skipped (unrecognized team name).', { n: result.skipped.length })}{' '}
+                  <span className="break-all">
+                    {result.skipped.slice(0, 5).join(', ')}
+                    {result.skipped.length > 5 ? '…' : ''}
+                  </span>
                 </span>
               )}
             </>
@@ -111,9 +111,18 @@ export function LogoImporter() {
         </div>
       )}
 
-      <p className="text-[11px] text-slate-500 leading-relaxed max-w-lg">
-        {t('Upload a .zip with one image per team (e.g. chicago-bulls.png). The images are saved on this device only and never uploaded to the server.')}
-      </p>
+      <div className="text-[11px] text-slate-500 leading-relaxed max-w-lg space-y-1">
+        <p>
+          {t('Upload a .zip with one image per logo, named team-name-from-to (years in which the season ends). One zip serves every era, including moved or renamed teams.')}
+        </p>
+        <ul className="font-mono text-[10.5px] text-slate-600 space-y-0.5">
+          <li>seattle-supersonics-1996-2001.png</li>
+          <li>oklahoma-city-thunder-2009-present.png</li>
+          <li>kansas-city-kings-1976-1985.png</li>
+          <li>chicago-bulls.png <span className="font-sans text-slate-500">{t('(no years: every season)')}</span></li>
+        </ul>
+        <p>{t('The images are saved on this device only and never uploaded to the server.')}</p>
+      </div>
     </div>
   );
 }
