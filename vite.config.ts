@@ -74,7 +74,18 @@ export default defineConfig(() => {
           // The main bundle carries every era's rosters and moves (over 2 MiB with the LeBron Era).
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          // The photo reader (OCR, ~7 MB) is only downloaded the first time you read a photo.
+          globIgnores: ['ocr/**'],
           runtimeCaching: [
+            {
+              urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'ocr-engine',
+                expiration: { maxEntries: 10 },
+                cacheableResponse: { statuses: [0, 200] },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',

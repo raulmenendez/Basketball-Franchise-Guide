@@ -1,5 +1,6 @@
 import { ERA_DATASETS, EraId } from '../data/eras';
 import { clearGameDaySaved } from './gameDay';
+import { clearStandings } from './standings';
 
 /**
  * Starts the era's simulation over on this device: marked moves, Agenda day,
@@ -15,4 +16,5 @@ export function resetEraSave(eraId: EraId) {
     /* ignore */
   }
   clearGameDaySaved(eraId);
+  clearStandings(eraId);
 }

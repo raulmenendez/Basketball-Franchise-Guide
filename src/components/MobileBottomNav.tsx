@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, GraduationCap, History, ClipboardList, Compass, PenLine, UserMinus, UserPlus, Users } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, GraduationCap, History, ClipboardList, Compass, PenLine, Trophy, UserMinus, UserPlus, Users } from 'lucide-react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { ActiveTab, NAV_ITEMS } from './TopBar';
 import { badgeLabel, NavBadge, NavBadges } from '../utils/pendingBadges';
@@ -38,6 +38,7 @@ const ICONS: Record<ActiveTab, typeof ArrowLeftRight> = {
   rosters: Users,
   freeAgents: UserPlus,
   draft: GraduationCap,
+  standings: Trophy,
   log: ClipboardList,
   timeline: Compass,
   history: History,
@@ -84,7 +85,7 @@ export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileB
       aria-label={t('Mobile primary navigation')}
       className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 pb-[env(safe-area-inset-bottom)]"
     >
-      <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_64px_repeat(3,minmax(0,1fr))] h-16 max-w-2xl mx-auto">
+      <div className="grid grid-cols-[repeat(3,minmax(0,1fr))_56px_repeat(4,minmax(0,1fr))] h-16 max-w-2xl mx-auto">
         {items.slice(0, 3).map((item) => tabButton(item))}
         <AgendaButton active={activeTab === 'history' || activeTab === 'gameDay'} badge={badges.history} onClick={() => onSelectTab('history')} />
         {items.slice(3).map((item) => tabButton(item))}
@@ -117,7 +118,7 @@ export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileB
           <IconBadge badge={badge} />
         </span>
         <span
-          className={`text-[10.5px] min-[400px]:text-[11px] leading-none mt-1 whitespace-nowrap ${
+          className={`text-[9.5px] tracking-[-0.02em] min-[390px]:text-[10px] min-[420px]:text-[11px] min-[420px]:tracking-normal leading-none mt-1 whitespace-nowrap ${
             isActive ? 'font-semibold' : 'font-medium'
           }`}
         >

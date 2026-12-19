@@ -1,0 +1,981 @@
+import {
+  AlertTriangle,
+  Camera,
+  Check,
+  Loader2,
+  PenLine,
+  Trophy,
+  X,
+} from "lucide-react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ERA, TEAMS } from "../data/era";
+import { usePrefs } from "../i18n/PreferencesContext";
+import { useMyTeam } from "../myTeam";
+import { resolveIdentity, useTeamLook } from "../teamLook";
+import {
+  Conference,
+  Division,
+  LeagueLedgerState,
+  SeasonId,
+} from "../types/nba";
+import { useRealSchedule } from "../utils/gameDay";
+import { isTeamActiveInSeason, teamAlignment } from "../utils/rosterEngine";
+import {
+  clearSeasonStandings,
+  compareWithReal,
+  conferenceCuts,
+  gamesBehind,
+  RealCompare,
+  saveStandings,
+  sortStandings,
+  useStandings,
+  winPct,
+  WL,
+} from "../utils/standings";
+import { readStandingsPhoto, ReadRow, TeamNames } from "../utils/standingsOcr";
+import { TeamCrest } from "./TeamCrest";
+
+type Mode = "East" | "West" | "Division";
+const MODE_KEY = "ui-standings-mode";
+
+interface SeasonTeam {
+  id: string;
+  conference: Conference;
+  division: Division;
+}
+
+function seasonTeams(season: SeasonId): SeasonTeam[] {
+  return TEAMS.filter((t) => isTeamActiveInSeason(t.id, season)).map((t) => ({
+    id: t.id,
+    ...teamAlignment(t, season),
+  }));
+}
+
+/** Every name the game may show for each team that season (2K and real names, with and without city). */
+function namesFor(teams: SeasonTeam[], season: SeasonId): TeamNames[] {
+  return teams.map(({ id }) => {
+    const names = new Set<string>();
+    for (const real of [false, true]) {
+      const look = resolveIdentity(id, season, real);
+      if (!look) continue;
+      names.add(look.name);
+      names.add(`${look.city} ${look.name}`);
+    }
+    return { id, names: [...names] };
+  });
+}
+
+const pct3 = (r: WL) => {
+  const p = winPct(r);
+  return p >= 1 ? "1.000" : p.toFixed(3).slice(1);
+};
+
+function TeamName({ id, season }: { id: string; season: SeasonId }) {
+  const { getLook } = useTeamLook();
+  const look = getLook(id, season);
+  if (!look) return <>{id}</>;
+  return (
+    <>
+      <span className="sm:hidden">{look.name}</span>
+      <span className="hidden sm:inline">
+        {look.city} {look.name}
+      </span>
+    </>
+  );
+}
+
+function Diff({ cmp }: { cmp: RealCompare }) {
+  const { t } = usePrefs();
+  const d = cmp.diff;
+  return (
+    <span
+      className={`font-bold tabular-nums ${d > 0 ? "text-emerald-700 dark:text-emerald-400" : d < 0 ? "text-red-700 dark:text-red-400" : "text-slate-500"}`}
+      title={t("Wins compared with the real team after the same games")}
+    >
+      {d > 0 ? `+${d}` : d === 0 ? "=" : `−${-d}`}
+    </span>
+  );
+}
+
+interface Row {
+  id: string;
+  wl: WL;
+  cmp: RealCompare | null;
+}
+
+function StandingsTable({
+  rows,
+  season,
+  myTeam,
+  cuts,
+  hasReal,
+}: {
+  rows: Row[];
+  season: SeasonId;
+  myTeam: string | null;
+  cuts?: { direct: number; playIn?: number };
+  hasReal: boolean;
+}) {
+  const { t } = usePrefs();
+  const leader = rows[0]?.wl;
+  return (
+    <table className="w-full text-[13px] sm:text-sm tabular-nums">
+      <thead>
+        <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
+          <th className="w-6 py-1.5 text-center font-semibold">#</th>
+          <th className="py-1.5 pl-1 text-left font-semibold">{t("Team")}</th>
+          <th className="py-1.5 px-1 text-right font-semibold">{t("W-L")}</th>
+          <th className="py-1.5 px-1 text-right font-semibold hidden min-[400px]:table-cell">
+            {t("PCT")}
+          </th>
+          <th className="py-1.5 px-1 text-right font-semibold">{t("GB")}</th>
+          {hasReal && (
+            <>
+              <th className="py-1.5 px-1 text-right font-semibold">
+                {t("Real")}
+              </th>
+              <th className="py-1.5 pl-1 pr-0.5 text-right font-semibold">±</th>
+            </>
+          )}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => {
+          const mine = r.id === myTeam;
+          const gb = leader ? gamesBehind(leader, r.wl) : 0;
+          const line =
+            cuts && (i === cuts.direct || i === cuts.playIn)
+              ? i === cuts.direct && cuts.playIn
+                ? "border-t-2 border-dashed border-t-amber-400"
+                : "border-t-2 border-t-slate-400"
+              : "border-t border-slate-100 dark:border-slate-200";
+          return (
+            <tr
+              key={r.id}
+              className={`${line} ${mine ? "bg-amber-50 dark:bg-amber-500/10 font-bold" : ""}`}
+            >
+              <td className="py-1.5 text-center text-slate-500 font-medium">
+                {i + 1}
+              </td>
+              <td className="py-1.5 pl-1">
+                <span className="flex items-center gap-2 min-w-0">
+                  <TeamCrest teamId={r.id} size="sm" season={season} />
+                  <span
+                    className={`truncate ${mine ? "text-slate-900" : "text-slate-800"}`}
+                  >
+                    <TeamName id={r.id} season={season} />
+                  </span>
+                </span>
+              </td>
+              <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
+                {r.wl.w}-{r.wl.l}
+              </td>
+              <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">
+                {pct3(r.wl)}
+              </td>
+              <td className="py-1.5 px-1 text-right text-slate-600">
+                {gb ? gb.toFixed(1) : "–"}
+              </td>
+              {hasReal && (
+                <>
+                  <td className="py-1.5 px-1 text-right text-slate-500 font-normal whitespace-nowrap">
+                    {r.cmp ? `${r.cmp.real.w}-${r.cmp.real.l}` : "–"}
+                  </td>
+                  <td className="py-1.5 pl-1 pr-0.5 text-right">
+                    {r.cmp ? <Diff cmp={r.cmp} /> : ""}
+                  </td>
+                </>
+              )}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+/**
+ * Standings of your save, read from photos of the game (MyNBA › Standings) or typed by hand,
+ * by conference or division, next to the real NBA after the same number of games.
+ */
+export function StandingsView({ state }: { state: LeagueLedgerState }) {
+  const { t, lang } = usePrefs();
+  const season = state.activeSeason;
+  const saved = useStandings(ERA.id, season);
+  const real = useRealSchedule(ERA.id, season);
+  const { teamId: myTeam } = useMyTeam();
+  const teams = useMemo(() => seasonTeams(season), [season]);
+  const [mode, setMode] = useState<Mode>(() => {
+    const s = localStorage.getItem(MODE_KEY);
+    if (s === "East" || s === "West" || s === "Division") return s;
+    return (
+      (teams.find((x) => x.id === myTeam)?.conference as Mode | undefined) ??
+      "East"
+    );
+  });
+  const pick = (m: Mode) => {
+    setMode(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {
+      /* ignore */
+    }
+  };
+  const [sheet, setSheet] = useState<
+    { files: File[] } | { manual: true } | null
+  >(null);
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const rowsOf = (list: SeasonTeam[]): Row[] =>
+    sortStandings(
+      list
+        .filter((x) => saved?.rows[x.id])
+        .map((x) => ({
+          id: x.id,
+          wl: saved!.rows[x.id],
+          cmp: compareWithReal(saved!.rows[x.id], real?.[x.id]),
+        })),
+    );
+  const allRows = rowsOf(teams);
+  const hasReal = allRows.some((r) => r.cmp);
+  const partial = allRows.some((r) => r.cmp?.partial);
+  const compared = allRows.filter((r) => r.cmp);
+  const close = compared.filter((r) => Math.abs(r.cmp!.diff) <= 5).length;
+  const missing = (list: SeasonTeam[]) =>
+    list.filter((x) => !saved?.rows[x.id]);
+
+  const onFiles = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length) setSheet({ files });
+  };
+
+  const divisions: { conference: Conference; division: Division }[] =
+    useMemo(() => {
+      const seen = new Map<
+        string,
+        { conference: Conference; division: Division }
+      >();
+      for (const x of teams)
+        if (!seen.has(x.division))
+          seen.set(x.division, {
+            conference: x.conference,
+            division: x.division,
+          });
+      return [...seen.values()].sort((a, b) =>
+        a.conference === b.conference ? 0 : a.conference === "East" ? -1 : 1,
+      );
+    }, [teams]);
+
+  const updated = saved ? new Date(saved.updated) : null;
+
+  return (
+    <div className="max-w-3xl">
+      <header className="mb-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5" />
+            {t(ERA.name)} · {season}
+          </div>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            {t("Standings")}
+          </h1>
+        </div>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          multiple
+          className="hidden"
+          onChange={onFiles}
+        />
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
+        >
+          <Camera className="w-4 h-4" />
+          {t("Read photo")}
+        </button>
+      </header>
+
+      {!saved ? (
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
+          <p className="font-semibold text-slate-900 mb-1.5">
+            {t("Fill in the standings of your save from a photo")}
+          </p>
+          <ol className="list-decimal pl-5 space-y-1">
+            <li>
+              {t(
+                "In your save, open Standings › Team Standings and choose Conference.",
+              )}
+            </li>
+            <li>
+              {t(
+                "Take a photo of the TV. The screen fits about 9 teams: scroll down and take another for the rest.",
+              )}
+            </li>
+            <li>
+              {t(
+                "Tap «Read photo», choose the photos and check what was read before saving.",
+              )}
+            </li>
+          </ol>
+          <p className="mt-2 text-[12.5px] text-slate-500">
+            {t(
+              "The photo is read on your device and is neither saved nor sent. The first time, the reader is downloaded (about 7 MB).",
+            )}
+          </p>
+          <button
+            type="button"
+            onClick={() => setSheet({ manual: true })}
+            className="mt-3 inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 text-sm font-semibold text-slate-800 cursor-pointer hover:border-slate-400"
+          >
+            <PenLine className="w-4 h-4" />
+            {t("Type it by hand")}
+          </button>
+        </div>
+      ) : (
+        <>
+          <div role="tablist" className="flex p-1 rounded-xl bg-slate-100 mb-3">
+            {(["East", "West", "Division"] as Mode[]).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => pick(m)}
+                className={`flex-1 h-8 rounded-lg text-[13px] font-semibold cursor-pointer ${
+                  mode === m
+                    ? "bg-white text-slate-900 shadow-xs"
+                    : "text-slate-500 hover:text-slate-800"
+                }`}
+              >
+                {t(m === "East" ? "East" : m === "West" ? "West" : "Division")}
+              </button>
+            ))}
+          </div>
+
+          {mode !== "Division" ? (
+            <section className="rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2">
+              {(() => {
+                const list = teams.filter((x) => x.conference === mode);
+                const rows = rowsOf(list);
+                const gone = missing(list);
+                return (
+                  <>
+                    {rows.length > 0 && (
+                      <StandingsTable
+                        rows={rows}
+                        season={season}
+                        myTeam={myTeam}
+                        cuts={conferenceCuts(season)}
+                        hasReal={hasReal}
+                      />
+                    )}
+                    <MissingLine
+                      ids={gone}
+                      season={season}
+                      total={list.length}
+                    />
+                  </>
+                );
+              })()}
+            </section>
+          ) : (
+            <div className="space-y-3">
+              {[...divisions]
+                // Divisions you have read come first.
+                .sort(
+                  (x, y) =>
+                    Number(
+                      !teams.some(
+                        (z) => z.division === x.division && saved.rows[z.id],
+                      ),
+                    ) -
+                    Number(
+                      !teams.some(
+                        (z) => z.division === y.division && saved.rows[z.id],
+                      ),
+                    ),
+                )
+                .map(({ division }) => {
+                  const list = teams.filter((x) => x.division === division);
+                  const rows = rowsOf(list);
+                  return (
+                    <section
+                      key={division}
+                      className="rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2"
+                    >
+                      <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">
+                        {t(division)}
+                      </h2>
+                      {rows.length > 0 && (
+                        <StandingsTable
+                          rows={rows}
+                          season={season}
+                          myTeam={myTeam}
+                          hasReal={hasReal}
+                        />
+                      )}
+                      <MissingLine
+                        ids={missing(list)}
+                        season={season}
+                        total={list.length}
+                      />
+                    </section>
+                  );
+                })}
+            </div>
+          )}
+
+          <p className="mt-2 px-1 text-[12px] leading-snug text-slate-500">
+            {mode !== "Division" &&
+              t(
+                conferenceCuts(season).playIn
+                  ? "Dashed line: play-in (7th to 10th)."
+                  : "Line: last playoff spot.",
+              )}{" "}
+            {hasReal &&
+              (partial
+                ? t(
+                    "«Real»: the real team after the same games; real life has played fewer, so ± is scaled to your games.",
+                  )
+                : t(
+                    "«Real»: the real team after the same number of games. ±: wins above or below it.",
+                  ))}
+            {!hasReal &&
+              t(
+                "No real results loaded for this season, so there is no comparison.",
+              )}
+          </p>
+
+          {compared.length > 0 && (
+            <div className="mt-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="font-semibold text-slate-900">
+                  {t("Like real life")}
+                </div>
+                <div className="text-[12.5px] text-slate-500">
+                  {t("{n} of {total} teams within 5 wins of the real ones", {
+                    n: close,
+                    total: compared.length,
+                  })}
+                </div>
+              </div>
+              <div className="font-display text-3xl font-extrabold text-slate-900 tabular-nums">
+                {Math.round((close / compared.length) * 100)}%
+              </div>
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-wrap items-center gap-2 px-1 text-[12px] text-slate-500">
+            {updated && (
+              <span>
+                {t("Updated {date}", {
+                  date: updated.toLocaleDateString(
+                    lang === "es" ? "es-ES" : "en-US",
+                    { day: "numeric", month: "short" },
+                  ),
+                })}
+              </span>
+            )}
+            <span aria-hidden="true">·</span>
+            <button
+              type="button"
+              onClick={() => setSheet({ manual: true })}
+              className="font-semibold text-slate-700 underline cursor-pointer"
+            >
+              {t("Edit by hand")}
+            </button>
+          </div>
+        </>
+      )}
+
+      {sheet && (
+        <ReviewSheet
+          season={season}
+          teams={teams}
+          saved={saved?.rows ?? {}}
+          files={"files" in sheet ? sheet.files : []}
+          manual={"manual" in sheet}
+          onClose={() => setSheet(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function MissingLine({
+  ids,
+  season,
+  total,
+}: {
+  ids: SeasonTeam[];
+  season: SeasonId;
+  total: number;
+}) {
+  const { t } = usePrefs();
+  const { getLook } = useTeamLook();
+  if (!ids.length) return null;
+  const names = ids.map((x) => getLook(x.id, season)?.name ?? x.id).join(", ");
+  return (
+    <p className="py-2 px-0.5 text-[12px] text-slate-500 border-t border-slate-100 dark:border-slate-200 first:border-t-0">
+      {ids.length === total
+        ? t("No data yet: read a photo of this table.")
+        : t("Not read yet: {teams}.", { teams: names })}
+    </p>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Review what was read (or type it by hand) before saving              */
+/* ------------------------------------------------------------------ */
+
+interface EditRow {
+  id: string;
+  w: string;
+  l: string;
+  read?: ReadRow;
+}
+
+interface Photo {
+  url: string;
+  status: "waiting" | "reading" | "done" | "error";
+  progress: number;
+  found: number;
+}
+
+function ReviewSheet({
+  season,
+  teams,
+  saved,
+  files,
+  manual,
+  onClose,
+}: {
+  season: SeasonId;
+  teams: SeasonTeam[];
+  saved: Record<string, WL>;
+  files: File[];
+  manual: boolean;
+  onClose: () => void;
+}) {
+  const { t } = usePrefs();
+  const names = useMemo(() => namesFor(teams, season), [teams, season]);
+  const [rows, setRows] = useState<EditRow[]>(() =>
+    manual
+      ? [...teams]
+          .sort(
+            (a, b) =>
+              a.conference.localeCompare(b.conference) ||
+              a.id.localeCompare(b.id),
+          )
+          .map((x) => ({
+            id: x.id,
+            w: saved[x.id] ? String(saved[x.id].w) : "",
+            l: saved[x.id] ? String(saved[x.id].l) : "",
+          }))
+      : [],
+  );
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const queue = useRef<File[]>([]);
+  const busy = useRef(false);
+  const more = useRef<HTMLInputElement>(null);
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+      photos.forEach((p) => URL.revokeObjectURL(p.url));
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const enqueue = (list: File[]) => {
+    const start = photos.length + queue.current.length;
+    setPhotos((prev) => [
+      ...prev,
+      ...list.map((f) => ({
+        url: URL.createObjectURL(f),
+        status: "waiting" as const,
+        progress: 0,
+        found: 0,
+      })),
+    ]);
+    list.forEach((f, i) =>
+      queue.current.push(Object.assign(f, { __index: start + i })),
+    );
+    void run();
+  };
+
+  const patchPhoto = (i: number, patch: Partial<Photo>) =>
+    setPhotos((prev) => prev.map((p, j) => (j === i ? { ...p, ...patch } : p)));
+
+  const run = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    while (queue.current.length && alive.current) {
+      const file = queue.current.shift() as File & { __index: number };
+      const i = file.__index;
+      patchPhoto(i, { status: "reading" });
+      try {
+        const read = await readStandingsPhoto(
+          file,
+          names,
+          (p) => alive.current && patchPhoto(i, { progress: p }),
+        );
+        if (!alive.current) break;
+        patchPhoto(i, { status: "done", progress: 1, found: read.length });
+        setRows((prev) => {
+          const next = [...prev];
+          for (const r of read) {
+            const row: EditRow = {
+              id: r.teamId,
+              w: String(r.wl.w),
+              l: String(r.wl.l),
+              read: r,
+            };
+            const at = next.findIndex((x) => x.id === r.teamId);
+            // A later photo that agrees with its PCT wins over an earlier doubtful reading.
+            if (at < 0) next.push(row);
+            else if (
+              !manual &&
+              (next[at].read?.status !== "ok" || r.status === "ok")
+            )
+              next[at] = row;
+            else if (manual) next[at] = row;
+          }
+          return next;
+        });
+      } catch {
+        if (alive.current) patchPhoto(i, { status: "error" });
+      }
+    }
+    busy.current = false;
+  };
+
+  useEffect(() => {
+    if (files.length) enqueue(files);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const set = (id: string, patch: Partial<EditRow>) =>
+    setRows((prev) =>
+      prev.map((r) =>
+        r.id === id
+          ? {
+              ...r,
+              ...patch,
+              read: r.read
+                ? { ...r.read, status: "ok", suggestion: undefined }
+                : undefined,
+            }
+          : r,
+      ),
+    );
+  const accept = (id: string, wl: WL) =>
+    set(id, { w: String(wl.w), l: String(wl.l) });
+  const remove = (id: string) =>
+    setRows((prev) => prev.filter((r) => r.id !== id));
+
+  const valid = (r: EditRow) => /^\d{1,2}$/.test(r.w) && /^\d{1,2}$/.test(r.l);
+  const toSave = rows.filter(valid);
+  const doubtful = rows.filter((r) => r.read?.status === "check").length;
+  const reading = photos.some(
+    (p) => p.status === "waiting" || p.status === "reading",
+  );
+
+  const save = () => {
+    saveStandings(
+      ERA.id,
+      season,
+      Object.fromEntries(
+        toSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }]),
+      ),
+    );
+    onClose();
+  };
+
+  const onMore = (e: ChangeEvent<HTMLInputElement>) => {
+    const list = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (list.length) enqueue(list);
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[55] flex items-end sm:items-center justify-center"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t("Check what was read")}
+    >
+      <button
+        type="button"
+        className="absolute inset-0 bg-brand-navy-deep/50 cursor-default"
+        aria-label={t("Close")}
+        onClick={onClose}
+      />
+      <div className="relative w-full sm:max-w-md max-h-[92vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl">
+        <div className="px-4 pt-2">
+          <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">
+              {manual ? t("Standings by hand") : t("Check what was read")}
+            </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0"
+              aria-label={t("Close")}
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-y-auto px-4 pb-3">
+          {(photos.length > 0 || !manual) && (
+            <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 [scrollbar-width:none]">
+              {photos.map((p, i) => (
+                <div key={i} className="shrink-0 w-[132px]">
+                  <div className="relative h-[74px] rounded-lg overflow-hidden bg-slate-800">
+                    <img
+                      src={p.url}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                    {p.status !== "done" && (
+                      <div className="absolute inset-0 bg-black/55 flex flex-col items-center justify-center text-[#fff] text-[11px] font-semibold gap-1">
+                        {p.status === "error" ? (
+                          <>
+                            <AlertTriangle className="w-4 h-4" />
+                            {t("Could not read it")}
+                          </>
+                        ) : (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            {p.status === "waiting"
+                              ? t("Waiting")
+                              : `${Math.round(p.progress * 100)}%`}
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-1 text-[11px] text-slate-500 truncate">
+                    {p.status === "done"
+                      ? t("{n} teams read", { n: p.found })
+                      : p.status === "error"
+                        ? t("Check your connection")
+                        : t("Reading…")}
+                  </div>
+                </div>
+              ))}
+              <input
+                ref={more}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={onMore}
+              />
+              <button
+                type="button"
+                onClick={() => more.current?.click()}
+                className="shrink-0 w-[104px] h-[74px] rounded-lg border-2 border-dashed border-slate-300 text-slate-600 text-[12px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-slate-400"
+              >
+                <Camera className="w-4 h-4" />
+                {photos.length ? t("Another photo") : t("Read photo")}
+              </button>
+            </div>
+          )}
+
+          {rows.length > 0 && (
+            <ul className="mt-1">
+              {rows.map((r) => (
+                <ReviewRow
+                  key={r.id}
+                  row={r}
+                  season={season}
+                  before={saved[r.id]}
+                  manual={manual}
+                  onChange={set}
+                  onAccept={accept}
+                  onRemove={remove}
+                />
+              ))}
+            </ul>
+          )}
+          {!manual && !reading && photos.length > 0 && rows.length === 0 && (
+            <p className="mt-2 text-[13px] text-slate-600">
+              {t(
+                "No team found in the photo. Try a straighter photo, closer to the TV, of the Team Standings table.",
+              )}
+            </p>
+          )}
+          {!manual && (
+            <p className="mt-2 text-[11.5px] text-slate-500">
+              {t(
+                "The photo is read on your device and is neither saved nor sent. Teams you do not read keep what they had.",
+              )}
+            </p>
+          )}
+        </div>
+
+        <div className="px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom))] border-t border-slate-100 dark:border-slate-200">
+          {doubtful > 0 && (
+            <p className="mb-2 text-[12px] font-semibold text-amber-800 dark:text-amber-300">
+              {t("{n} to check (in amber)", { n: doubtful })}
+            </p>
+          )}
+          <div className="flex gap-2">
+            {manual && Object.keys(saved).length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearSeasonStandings(ERA.id, season);
+                  onClose();
+                }}
+                className="h-11 px-3 rounded-xl border border-slate-200 text-sm font-semibold text-red-700 cursor-pointer"
+              >
+                {t("Clear")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 h-11 rounded-xl border border-slate-200 text-sm font-semibold text-slate-800 cursor-pointer"
+            >
+              {t("Discard")}
+            </button>
+            <button
+              type="button"
+              onClick={save}
+              disabled={reading || toSave.length === 0}
+              className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
+            >
+              {reading ? t("Reading…") : t("Save standings")}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function ReviewRow({
+  row,
+  season,
+  before,
+  manual,
+  onChange,
+  onAccept,
+  onRemove,
+}: {
+  row: EditRow;
+  season: SeasonId;
+  before?: WL;
+  manual: boolean;
+  onChange: (id: string, patch: Partial<EditRow>) => void;
+  onAccept: (id: string, wl: WL) => void;
+  onRemove: (id: string) => void;
+}) {
+  const { t } = usePrefs();
+  const check = row.read?.status === "check";
+  const changed =
+    before && (String(before.w) !== row.w || String(before.l) !== row.l);
+  const input =
+    "w-11 h-9 rounded-lg border border-slate-200 bg-white text-center text-[15px] font-semibold tabular-nums text-slate-900 focus:border-brand-orange focus:outline-none";
+  return (
+    <li
+      className={`py-1.5 border-t border-slate-100 dark:border-slate-200 first:border-t-0 ${check ? "bg-amber-50 dark:bg-amber-500/10 -mx-2 px-2 rounded-lg" : ""}`}
+    >
+      <div className="flex items-center gap-2">
+        <TeamCrest teamId={row.id} size="sm" season={season} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14px] font-medium text-slate-900 truncate">
+            <TeamName id={row.id} season={season} />
+          </div>
+          {changed && (
+            <div className="text-[11px] text-slate-500">
+              {t("before {wl}", { wl: `${before!.w}-${before!.l}` })}
+            </div>
+          )}
+        </div>
+        <input
+          aria-label={t("Wins")}
+          inputMode="numeric"
+          className={input}
+          value={row.w}
+          onChange={(e) =>
+            onChange(row.id, {
+              w: e.target.value.replace(/\D/g, "").slice(0, 2),
+            })
+          }
+        />
+        <span className="text-slate-400">-</span>
+        <input
+          aria-label={t("Losses")}
+          inputMode="numeric"
+          className={input}
+          value={row.l}
+          onChange={(e) =>
+            onChange(row.id, {
+              l: e.target.value.replace(/\D/g, "").slice(0, 2),
+            })
+          }
+        />
+        <span className="w-6 flex justify-center">
+          {check ? (
+            <AlertTriangle
+              className="w-4 h-4 text-amber-600"
+              aria-label={t("To check")}
+            />
+          ) : row.read ? (
+            <Check
+              className="w-4 h-4 text-emerald-600"
+              aria-label={t("Read correctly")}
+            />
+          ) : null}
+        </span>
+        {!manual && (
+          <button
+            type="button"
+            onClick={() => onRemove(row.id)}
+            className="w-7 h-7 -mr-1 inline-flex items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 cursor-pointer"
+            aria-label={t("Leave out")}
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+      {check && row.read && (
+        <div className="mt-1 ml-9 text-[12px] leading-snug text-amber-900 dark:text-amber-200 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span>
+            {row.read.pct !== undefined
+              ? t("{wl} does not match the PCT in the photo ({pct}).", {
+                  wl: `${row.read.wl.w}-${row.read.wl.l}`,
+                  pct: `.${String(row.read.pct).padStart(3, "0")}`,
+                })
+              : t("The games played do not match the other teams.")}
+          </span>
+          {row.read.suggestion && (
+            <button
+              type="button"
+              onClick={() => onAccept(row.id, row.read!.suggestion!)}
+              className="h-7 px-2.5 rounded-full bg-white border border-amber-300 text-[12px] font-bold text-slate-900 cursor-pointer"
+            >
+              {t("It is {wl}", {
+                wl: `${row.read.suggestion.w}-${row.read.suggestion.l}`,
+              })}
+            </button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
