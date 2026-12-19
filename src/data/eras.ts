@@ -146,8 +146,8 @@ const MAGIC: EraDataset = {
           body: 'Official NBA 2K Magic vs. Bird Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
         },
         {
-          label: 'Work in progress:',
-          body: 'Opening Night 1983 rosters and real-NBA comparison are ready. Trades, signings and retirements are being added season by season.',
+          label: 'Complete era:',
+          body: 'All eight seasons (1983–84 to 1990–91) are ready: Opening Night rosters, trades, signings, retirements and the real-NBA comparison.',
         },
       ],
       turningPoints:
