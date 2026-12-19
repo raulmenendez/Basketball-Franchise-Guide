@@ -1,5 +1,5 @@
 import { MyTeamSetting } from '../myTeam';
-import { AArrowUp, CalendarDays, Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { AArrowUp, CalendarDays, ClipboardList, Compass, Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -32,9 +32,9 @@ export const NAV_ITEMS: { id: ActiveTab; label: string; short: string; shortEs: 
   { id: 'freeAgents', label: 'Free Agents', short: 'Free Agents', shortEs: 'Libres' },
   { id: 'draft', label: 'Draft', short: 'Draft', shortEs: 'Draft' },
   { id: 'standings', label: 'Standings', short: 'Standings', shortEs: 'Clasif.' },
-  { id: 'log', label: 'Transaction Log', short: 'Log', shortEs: 'Registro' },
-  { id: 'timeline', label: 'Era Setup', short: 'Era Setup', shortEs: 'Era' },
 ];
+// Era Setup ('timeline') and the Transaction Log ('log') have no tab: on tablet and PC they live in
+// the settings menu (⚙), on phones in the menu drawer.
 
 export function LanguageToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   const { lang, setLang, t } = usePrefs();
@@ -144,8 +144,13 @@ export function TextSizeToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   );
 }
 
-/** Language, text size and theme grouped behind one icon (tablet and up). */
-function SettingsMenu(backup: Omit<BackupActionsProps, 'onDone'>) {
+/** Era Setup, Transaction Log, language, text size, theme and backups grouped behind one icon
+ * (tablet and up). Era Setup and the Log moved here from the header tabs (Raúl, 19-dic). */
+function SettingsMenu({
+  activeTab,
+  onSelectTab,
+  ...backup
+}: Omit<BackupActionsProps, 'onDone'> & { activeTab: ActiveTab; onSelectTab: (tab: ActiveTab) => void }) {
   const { t } = usePrefs();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -173,12 +178,43 @@ function SettingsMenu(backup: Omit<BackupActionsProps, 'onDone'>) {
         aria-haspopup="true"
         aria-label={t('Settings')}
         title={t('Settings')}
-        className="inline-flex items-center justify-center w-10 h-10 rounded-full border border-brand-cream/20 bg-brand-cream/10 hover:bg-brand-cream/15 focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer text-brand-cream"
+        className={`inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+          activeTab === 'timeline' || activeTab === 'log'
+            ? 'bg-brand-orange text-brand-navy border-brand-orange'
+            : 'border-brand-cream/20 bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream'
+        }`}
       >
         <Settings className="w-[22px] h-[22px]" />
       </button>
       {open && (
         <div className="absolute right-0 top-full mt-2 z-50 w-64 max-h-[calc(100vh-80px)] overflow-y-auto rounded-xl bg-white border border-slate-200 shadow-xl p-3 space-y-3 text-slate-900">
+          <div className="space-y-1 pb-3 border-b border-slate-200">
+            {(
+              [
+                { id: 'timeline', label: t('Era Setup'), icon: Compass },
+                { id: 'log', label: t('Transaction Log'), icon: ClipboardList },
+              ] as const
+            ).map(({ id, label, icon: Icon }) => {
+              const isActive = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  aria-current={isActive ? 'page' : undefined}
+                  onClick={() => {
+                    onSelectTab(id);
+                    setOpen(false);
+                  }}
+                  className={`w-full flex items-center gap-3 h-10 px-2 rounded-md text-sm font-medium cursor-pointer ${
+                    isActive ? 'bg-slate-100 text-slate-900' : 'text-slate-800 hover:bg-slate-100'
+                  }`}
+                >
+                  <Icon className={`w-[18px] h-[18px] ${isActive ? 'text-brand-orange' : 'text-slate-500'}`} />
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <MyTeamSetting onOpen={() => setOpen(false)} />
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-semibold text-slate-500">{t('Language')}</span>
@@ -300,7 +336,10 @@ export function TopBar({
         {/* Preferences + primary action */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="hidden sm:block">
-            <SettingsMenu onExportJson={onExportJson} onImportJson={onImportJson} onResetLedger={onResetLedger} />
+            <SettingsMenu
+              activeTab={activeTab}
+              onSelectTab={onSelectTab}
+              onExportJson={onExportJson} onImportJson={onImportJson} onResetLedger={onResetLedger} />
           </div>
           {/* Phones: keeps the season pill centred now that the Agenda lives in the bottom bar */}
           <span className="sm:hidden w-10 h-10" aria-hidden="true" />
