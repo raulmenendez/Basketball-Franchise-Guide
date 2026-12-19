@@ -690,6 +690,10 @@ export default function App({
             setActiveTab('log');
             setMobileMenuOpen(false);
           }}
+          onOpenStandings={() => {
+            setActiveTab('standings');
+            setMobileMenuOpen(false);
+          }}
           isOpenMobile={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
