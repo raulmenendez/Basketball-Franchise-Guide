@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, Camera, ChevronDown, Loader2, Trophy, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Camera, ChevronDown, Images, Loader2, Trophy, Users, X } from 'lucide-react';
 import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
@@ -27,7 +27,9 @@ export function SyncPhotosButton({
   onMovePlayer?: MovePlayer;
 }) {
   const { t } = usePrefs();
+  const touch = useTouch();
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<File[] | null>(null);
   const onFiles = (e: ChangeEvent<HTMLInputElement>) => {
     const list = Array.from(e.target.files ?? []);
@@ -37,19 +39,35 @@ export function SyncPhotosButton({
   return (
     <>
       <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        className="mt-2.5 w-full flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left cursor-pointer hover:border-slate-400 active:scale-[0.99]"
-      >
-        <span className="w-8 h-8 rounded-full bg-brand-navy text-[#fff] dark:bg-brand-cream dark:text-brand-navy inline-flex items-center justify-center shrink-0" aria-hidden="true">
-          <Camera className="w-4 h-4" />
-        </span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-[14px] font-bold text-slate-900">{t('Sync with photos')}</span>
-          <span className="block text-[12px] text-slate-500 leading-snug">{t('Standings, calendar and lineups of your save, all at once')}</span>
-        </span>
-      </button>
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
+      <div className="mt-2.5 flex items-stretch rounded-xl border border-slate-200 bg-white overflow-hidden">
+        <button
+          type="button"
+          // On a phone or tablet the camera opens straight away; on a PC, the files.
+          onClick={() => (touch ? camera : input).current?.click()}
+          className="flex-1 min-w-0 flex items-center gap-2.5 px-3 py-2.5 text-left cursor-pointer hover:bg-slate-50 active:scale-[0.99]"
+        >
+          <span className="w-8 h-8 rounded-full bg-brand-navy text-[#fff] dark:bg-brand-cream dark:text-brand-navy inline-flex items-center justify-center shrink-0" aria-hidden="true">
+            <Camera className="w-4 h-4" />
+          </span>
+          <span className="flex-1 min-w-0">
+            <span className="block text-[14px] font-bold text-slate-900">{t('Sync with photos')}</span>
+            <span className="block text-[12px] text-slate-500 leading-snug">
+              {touch ? t('Take a photo of the TV: standings, calendar or lineups') : t('Standings, calendar and lineups of your save, all at once')}
+            </span>
+          </span>
+        </button>
+        {touch && (
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="shrink-0 w-[68px] border-l border-slate-200 flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-600 cursor-pointer hover:bg-slate-50"
+          >
+            <Images className="w-4 h-4" />
+            {t('Gallery')}
+          </button>
+        )}
+      </div>
       {files && <SyncSheet state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} files={files} onClose={() => setFiles(null)} />}
     </>
   );
@@ -98,6 +116,8 @@ function SyncSheet({
   const alive = useRef(true);
   const urls = useRef<string[]>([]);
   const more = useRef<HTMLInputElement>(null);
+  const moreCamera = useRef<HTMLInputElement>(null);
+  const touch = useTouch();
   // The latest values for the reading loop (it outlives renders).
   const latest = useRef({ names, startYear, calendar, lineups });
   latest.current = { names, startYear, calendar, lineups };
@@ -273,14 +293,25 @@ function SyncSheet({
               </div>
             ))}
             <input ref={more} type="file" accept="image/*" multiple className="hidden" onChange={onMore} />
+            <input ref={moreCamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onMore} />
             <button
               type="button"
-              onClick={() => more.current?.click()}
+              onClick={() => (touch ? moreCamera : more).current?.click()}
               className="shrink-0 w-[96px] h-[66px] rounded-lg border-2 border-dashed border-slate-300 text-slate-600 text-[12px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-slate-400"
             >
               <Camera className="w-4 h-4" />
-              {t('Another photo')}
+              {touch ? t('Take another') : t('Another photo')}
             </button>
+            {touch && (
+              <button
+                type="button"
+                onClick={() => more.current?.click()}
+                className="shrink-0 w-[80px] h-[66px] rounded-lg border-2 border-dashed border-slate-300 text-slate-600 text-[12px] font-semibold flex flex-col items-center justify-center gap-1 cursor-pointer hover:border-slate-400"
+              >
+                <Images className="w-4 h-4" />
+                {t('Gallery')}
+              </button>
+            )}
           </div>
 
           {photos.some((p) => p.status === 'done' && !p.kind) && (
@@ -453,4 +484,10 @@ function MoreButton({ open, onClick, children }: { open: boolean; onClick: () =>
       <ChevronDown className={`w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
     </button>
   );
+}
+
+/** Phones and tablets (a finger, not a mouse): there the button opens the camera. */
+function useTouch() {
+  const [touch] = useState(() => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches));
+  return touch;
 }
