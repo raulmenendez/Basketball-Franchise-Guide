@@ -90,6 +90,13 @@ const NAME_FIXES = {
   'Flip Murray': 'Ronald Murray', 'Saša Vujačić': 'Sasha Vujačić', 'Victor Khryapa': 'Viktor Khryapa',
   'Nene Hilario': 'Nenê', 'Maurice Williams': 'Mo Williams', 'Predrag Stojaković': 'Peja Stojaković', 'Bill Walker': 'Henry Walker',
 };
+/**
+ * Career-table rows that Wikipedia links to the wrong team-season (player article title → wrong → right,
+ * both as seasonKey). Kelvin Ransey's 1985–86 row points to the Lakers; he played that season in New Jersey.
+ */
+const CAREER_TEAM_FIXES = {
+  'Kelvin Ransey': { '1985 los angeles lakers season': '1985 new jersey nets season' },
+};
 function appName(name, title, teamId) {
   const plainName = name.replace(/\s*\([^)]*\)$/, '');
   // Two John Williamses: "Hot Rod" played for Cleveland, Phoenix and Dallas.
@@ -462,7 +469,8 @@ for (const p of plan) {
       const pl = players[t];
       if (!pl?.isNbaPlayer || seen.has(playerPages[t].title)) continue;
       seen.add(playerPages[t].title);
-      for (const r of pl.rows.filter((r) => r.team === seasonKey(p.title) && r.g)) {
+      const fixes = CAREER_TEAM_FIXES[playerPages[t].title] ?? {};
+      for (const r of pl.rows.filter((r) => (fixes[r.team] ?? r.team) === seasonKey(p.title) && r.g)) {
         list.push({ name: appName(playerPages[t].title, playerPages[t].title, p.id), pos: pl.pos ?? 'SF', g: r.g, gs: r.gs, mp: r.g * r.mpg });
       }
     }
