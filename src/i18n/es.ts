@@ -1031,4 +1031,13 @@ export const ES: Record<string, string> = {
   "The games played do not match the other teams.": "Los partidos jugados no cuadran con el resto.",
   "It is {wl}": "Es {wl}",
   "Read correctly": "Leído bien",
+  "Results from a photo": "Resultados desde una foto",
+  "Photo of the Calendar of your save: each result goes to your game of that day.": "Foto del Calendar de tu partida: cada resultado va a tu partido de ese día.",
+  "{n} results read": "{n} resultados leídos",
+  "Save this result": "Guardar este resultado",
+  "No game that day in your calendar": "Sin partido ese día en tu calendario",
+  "Already noted": "Ya apuntado",
+  "No result found. Try a straighter photo of the Calendar, closer to the TV.": "No se encontró ningún resultado. Prueba una foto más recta y cerca de la tele, del Calendar.",
+  "Days with no score in the photo (games not played or not read) are left as they were. The photo is read on your device and is neither saved nor sent.": "Los días sin marcador en la foto (no jugados o no leídos) se quedan como estaban. La foto se lee en tu dispositivo y no se guarda ni se envía.",
+  "Save {n} results": "Guardar {n} resultados",
 };

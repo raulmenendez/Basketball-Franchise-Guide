@@ -16,6 +16,7 @@ import {
   seasonWindow,
 } from '../utils/agenda';
 import { gameDayAvailable, record, scheduleText } from '../utils/gameDay';
+import { CalendarPhotoButton } from './CalendarPhoto';
 import { GameEditor, MiniCrest, ScoreSheet, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
 
 const MILESTONE_CHIP: Record<Milestone['key'], string> = {
@@ -292,6 +293,7 @@ export function SeasonCalendarSheet({
                 <ClipboardPaste className="w-3.5 h-3.5" />
                 {t('Paste a schedule')}
               </button>
+              {m.myTeam && m.games.length > 0 && <CalendarPhotoButton m={m} />}
               {m.games.length > 0 && <ShareSchedule m={m} />}
               <span className="text-[11.5px] text-slate-500">{t('{n} games', { n: m.games.length })}</span>
             </div>

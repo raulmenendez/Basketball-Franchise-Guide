@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
-import type { EraId } from "../data/eras";
-import { SeasonId } from "../types/nba";
-import type { RealGame } from "./gameDay";
+import { useEffect, useState } from 'react';
+import type { EraId } from '../data/eras';
+import { SeasonId } from '../types/nba';
+import type { RealGame } from './gameDay';
 
 /* ------------------------------------------------------------------ */
 /* Saved standings: W-L of each team in your save, by season           */
@@ -26,30 +26,20 @@ const listeners = new Set<() => void>();
 const snapshots: Partial<Record<EraId, Stored>> = {};
 
 const isWL = (v: unknown): v is WL =>
-  !!v &&
-  typeof v === "object" &&
-  Number.isFinite((v as WL).w) &&
-  Number.isFinite((v as WL).l) &&
-  (v as WL).w >= 0 &&
-  (v as WL).l >= 0;
+  !!v && typeof v === 'object' && Number.isFinite((v as WL).w) && Number.isFinite((v as WL).l) && (v as WL).w >= 0 && (v as WL).l >= 0;
 
 function clean(input: unknown): Stored {
   const out: Stored = {};
-  if (!input || typeof input !== "object") return out;
-  for (const [season, raw] of Object.entries(
-    input as Record<string, unknown>,
-  )) {
+  if (!input || typeof input !== 'object') return out;
+  for (const [season, raw] of Object.entries(input as Record<string, unknown>)) {
     const s = raw as Partial<SeasonStandings> | null;
-    if (!s || typeof s !== "object" || !s.rows || typeof s.rows !== "object")
-      continue;
+    if (!s || typeof s !== 'object' || !s.rows || typeof s.rows !== 'object') continue;
     const rows: Record<string, WL> = {};
-    for (const [id, wl] of Object.entries(s.rows))
-      if (isWL(wl)) rows[id] = { w: Math.round(wl.w), l: Math.round(wl.l) };
+    for (const [id, wl] of Object.entries(s.rows)) if (isWL(wl)) rows[id] = { w: Math.round(wl.w), l: Math.round(wl.l) };
     if (Object.keys(rows).length)
       out[season] = {
         rows,
-        updated:
-          typeof s.updated === "string" ? s.updated : new Date().toISOString(),
+        updated: typeof s.updated === 'string' ? s.updated : new Date().toISOString(),
       };
   }
   return out;
@@ -60,7 +50,7 @@ function read(era: EraId): Stored {
   if (cached) return cached;
   let stored: Stored = {};
   try {
-    stored = clean(JSON.parse(localStorage.getItem(storeKey(era)) ?? "null"));
+    stored = clean(JSON.parse(localStorage.getItem(storeKey(era)) ?? 'null'));
   } catch {
     /* ignore */
   }
@@ -71,8 +61,7 @@ function read(era: EraId): Stored {
 function write(era: EraId, next: Stored) {
   snapshots[era] = next;
   try {
-    if (Object.keys(next).length)
-      localStorage.setItem(storeKey(era), JSON.stringify(next));
+    if (Object.keys(next).length) localStorage.setItem(storeKey(era), JSON.stringify(next));
     else localStorage.removeItem(storeKey(era));
   } catch {
     /* ignore */
@@ -81,10 +70,7 @@ function write(era: EraId, next: Stored) {
 }
 
 /** The standings you saved for that season (null when there are none). */
-export function useStandings(
-  era: EraId,
-  season: SeasonId,
-): SeasonStandings | null {
+export function useStandings(era: EraId, season: SeasonId): SeasonStandings | null {
   const [, bump] = useState(0);
   useEffect(() => {
     const l = () => bump((n) => n + 1);
@@ -97,11 +83,7 @@ export function useStandings(
 }
 
 /** Merges these W-L into the season (teams not given keep what they had). */
-export function saveStandings(
-  era: EraId,
-  season: SeasonId,
-  rows: Record<string, WL>,
-) {
+export function saveStandings(era: EraId, season: SeasonId, rows: Record<string, WL>) {
   const all = read(era);
   const merged = { ...(all[season]?.rows ?? {}), ...rows };
   write(era, {
@@ -150,38 +132,28 @@ export interface RealCompare {
 }
 
 /** How a team's W-L in your save compares with the same team in real life, game for game. */
-export function compareWithReal(
-  mine: WL,
-  realGames: RealGame[] | undefined,
-): RealCompare | null {
+export function compareWithReal(mine: WL, realGames: RealGame[] | undefined): RealCompare | null {
   if (!realGames) return null;
   const n = mine.w + mine.l;
   if (n === 0) return null;
-  const played = realGames.filter(
-    (g) => g[3] !== undefined && g[4] !== undefined,
-  );
+  const played = realGames.filter((g) => g[3] !== undefined && g[4] !== undefined);
   if (!played.length) return null;
   const slice = played.slice(0, n);
   const w = slice.filter((g) => (g[3] as number) > (g[4] as number)).length;
   const real = { w, l: slice.length - w };
   const partial = slice.length < n;
-  const diff = partial
-    ? Math.round(mine.w - (w / slice.length) * n)
-    : mine.w - w;
+  const diff = partial ? Math.round(mine.w - (w / slice.length) * n) : mine.w - w;
   return { real, partial, diff };
 }
 
 /** Games behind a leader (half games). */
-export const gamesBehind = (leader: WL, team: WL) =>
-  (leader.w - team.w + (team.l - leader.l)) / 2;
+export const gamesBehind = (leader: WL, team: WL) => (leader.w - team.w + (team.l - leader.l)) / 2;
 
 export const winPct = (r: WL) => (r.w + r.l ? r.w / (r.w + r.l) : 0);
 
 /** Sorted best first: win %, then wins. */
 export function sortStandings<T extends { wl: WL }>(rows: T[]): T[] {
-  return [...rows].sort(
-    (a, b) => winPct(b.wl) - winPct(a.wl) || b.wl.w - a.wl.w || a.wl.l - b.wl.l,
-  );
+  return [...rows].sort((a, b) => winPct(b.wl) - winPct(a.wl) || b.wl.w - a.wl.w || a.wl.l - b.wl.l);
 }
 
 /**
