@@ -1,5 +1,5 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -774,8 +774,36 @@ function Jersey({ p, teamId, home, size }: { p: PlayerProfile; teamId: string; h
 function DuelBar({ v, other, color, right }: { v: number; other: number; color: string; right?: boolean }) {
   return (
     <div className={`flex-1 h-2 rounded-full bg-slate-100 flex ${right ? 'justify-start' : 'justify-end'}`}>
-      <div className="h-2 rounded-full" style={{ width: `${Math.max(2, v)}%`, background: v >= other ? color : 'var(--color-slate-300)' }} />
+      <div className="h-2 rounded-full" style={{ width: `${Math.max(2, v)}%`, background: color, opacity: v >= other ? 1 : 0.3 }} />
     </div>
+  );
+}
+
+/**
+ * A side's number in a head-to-head row (Starting five DNA, Star duel): the better side shows it
+ * in a pill of its team's colour; the other side fades.
+ */
+function WinNum({ v, win, color, right }: { v: number; win: boolean; color: string; right?: boolean }) {
+  return (
+    <span
+      className={`${right ? 'justify-self-start' : 'justify-self-end'} inline-flex items-center justify-center shrink-0 min-w-[26px] h-[20px] px-1 rounded-md text-[12px] tabular-nums ${
+        win ? 'font-extrabold shadow-xs' : 'font-semibold text-slate-400'
+      }`}
+      style={win ? { backgroundColor: color, color: luminance(color) > 0.45 ? '#0f172a' : '#fff' } : undefined}
+    >
+      {v}
+    </span>
+  );
+}
+
+/** The category name in the middle of a head-to-head row, with an arrow towards the better side. */
+function WinLabel({ a, b, ca, cb, className = '', children }: { a: number; b: number; ca: string; cb: string; className?: string; children: ReactNode }) {
+  return (
+    <span className={`text-center leading-tight ${a === b ? 'font-semibold text-slate-700' : 'font-bold text-slate-900'} ${className}`}>
+      <span className={`${a > b ? '' : 'invisible'} text-[9px] mr-0.5`} style={{ color: ca }} aria-hidden="true">◀</span>
+      {children}
+      <span className={`${b > a ? '' : 'invisible'} text-[9px] ml-0.5`} style={{ color: cb }} aria-hidden="true">▶</span>
+    </span>
   );
 }
 
@@ -809,7 +837,7 @@ function StarDuelCard({ d, myTeam, rival, season, myHome }: { d: StarDuel; myTea
         {[firstName(p), p.player.pos].filter(Boolean).join(' · ')}
       </div>
       <b className="block text-[16px] text-slate-900 truncate">{lastName(p)}</b>
-      <div className="text-[12px] text-slate-500 tabular-nums whitespace-nowrap">
+      <div className="text-[12px] text-slate-500 tabular-nums truncate">
         {t('{pts} pts', { pts: p.pts.toFixed(1) })} · {p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: p.reb.toFixed(1) }) : t('{n} ast', { n: p.ast.toFixed(1) })}
       </div>
     </div>
@@ -825,12 +853,12 @@ function StarDuelCard({ d, myTeam, rival, season, myHome }: { d: StarDuel; myTea
       </div>
       <div className="space-y-1.5">
         {d.rows.map(({ skill, a, b }) => (
-          <div key={skill} className="flex items-center gap-2 text-[13px]">
-            <b className={`w-6 text-right tabular-nums ${a > b ? 'text-slate-900' : 'text-slate-400'}`}>{a}</b>
+          <div key={skill} className="flex items-center gap-1.5 text-[13px]">
+            <span className="w-[30px] flex justify-end"><WinNum v={a} win={a > b} color={ca} /></span>
             <DuelBar v={a} other={b} color={ca} />
-            <div className="w-[88px] text-center text-slate-700 truncate">{t(SKILL_CHIP[skill])}</div>
+            <WinLabel a={a} b={b} ca={ca} cb={cb} className="w-[100px] text-[12.5px] whitespace-nowrap">{t(SKILL_CHIP[skill])}</WinLabel>
             <DuelBar v={b} other={a} color={cb} right />
-            <b className={`w-6 tabular-nums ${b > a ? 'text-slate-900' : 'text-slate-400'}`}>{b}</b>
+            <span className="w-[30px] flex justify-start"><WinNum v={b} win={b > a} color={cb} right /></span>
           </div>
         ))}
       </div>
@@ -1206,29 +1234,14 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
           {DNA_SKILLS.map((k) => {
             const a = dnaMine[k];
             const b = dnaTheirs[k];
-            // The better side of each category stands out: its number in a pill of the team's
-            // colour and its bar at full strength; the other side fades.
-            const num = (v: number, win: boolean, color: string, right?: boolean) => (
-              <span
-                className={`${right ? 'justify-self-start' : 'justify-self-end'} inline-flex items-center justify-center min-w-[26px] h-[20px] px-1 rounded-md text-[12px] tabular-nums ${
-                  win ? 'font-extrabold shadow-xs' : 'font-semibold text-slate-400'
-                }`}
-                style={win ? { backgroundColor: color, color: luminance(color) > 0.45 ? '#0f172a' : '#fff' } : undefined}
-              >
-                {v}
-              </span>
-            );
+            const num = (v: number, win: boolean, color: string, right?: boolean) => <WinNum v={v} win={win} color={color} right={right} />;
             return (
               <li key={k} className="grid grid-cols-[30px_1fr_96px_1fr_30px] sm:grid-cols-[32px_1fr_120px_1fr_32px] items-center gap-1.5 my-1.5">
                 {num(a, a > b, myColor)}
                 <div className="h-2 rounded bg-slate-100 flex justify-end overflow-hidden">
                   <div className="h-full rounded" style={{ width: `${a}%`, backgroundColor: myColor, opacity: a >= b ? 1 : 0.3 }} />
                 </div>
-                <span className={`text-[11.5px] text-center leading-tight ${a === b ? 'font-semibold text-slate-700' : 'font-bold text-slate-900'}`}>
-                  <span className={`${a > b ? '' : 'invisible'} text-[9px] mr-0.5`} style={{ color: myColor }} aria-hidden="true">◀</span>
-                  {t(SKILL_LABEL[k])}
-                  <span className={`${b > a ? '' : 'invisible'} text-[9px] ml-0.5`} style={{ color: theirColor }} aria-hidden="true">▶</span>
-                </span>
+                <WinLabel a={a} b={b} ca={myColor} cb={theirColor} className="text-[11.5px]">{t(SKILL_LABEL[k])}</WinLabel>
                 <div className="h-2 rounded bg-slate-100 overflow-hidden">
                   <div className="h-full rounded" style={{ width: `${b}%`, backgroundColor: theirColor, opacity: b >= a ? 1 : 0.3 }} />
                 </div>
