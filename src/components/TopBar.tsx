@@ -1,5 +1,5 @@
 import { MyTeamSetting } from '../myTeam';
-import { AArrowUp, CalendarDays, ClipboardList, Compass, Menu, Moon, Settings, Sun, X } from 'lucide-react';
+import { AArrowUp, CalendarDays, ClipboardList, Compass, Menu, Moon, Settings, Sun, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -341,8 +341,21 @@ export function TopBar({
               onSelectTab={onSelectTab}
               onExportJson={onExportJson} onImportJson={onImportJson} onResetLedger={onResetLedger} />
           </div>
-          {/* Phones: keeps the season pill centred now that the Agenda lives in the bottom bar */}
-          <span className="sm:hidden w-10 h-10" aria-hidden="true" />
+          {/* Phones and tablets: the standings (your conference) behind the cup; it also keeps the season pill centred */}
+          <button
+            type="button"
+            onClick={() => onSelectTab('standings')}
+            aria-pressed={activeTab === 'standings'}
+            aria-label={t('Standings')}
+            title={t('Standings')}
+            className={`lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+              activeTab === 'standings'
+                ? 'bg-brand-orange text-brand-navy border-brand-orange'
+                : 'bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream border-brand-cream/20'
+            }`}
+          >
+            <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />
+          </button>
           <button
             type="button"
             onClick={onOpenAgenda}
