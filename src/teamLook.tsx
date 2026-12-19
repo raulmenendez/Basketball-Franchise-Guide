@@ -1,11 +1,13 @@
-import { createContext, ReactNode, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ERA, SEASONS, TEAM_MAP } from './data/era';
+import { ERA_DATASETS } from './data/eras';
+import { loadHistoricLogos, saveHistoricLogos } from './logoStore';
 import { SeasonId } from './types/nba';
 
 /**
  * Era-accurate team identities. Each entry applies from `from` onward (in the
  * active era's season order) until a later entry for the same team replaces it.
- * Only colours and names: no logos are bundled with the app.
+ * Only colours and names: no logos are bundled with the app (the player can import them).
  */
 interface IdentityChange {
   teamId: string;
@@ -139,30 +141,134 @@ export function fileToCrestDataUrl(file: File): Promise<string> {
   });
 }
 
-/** Well-known filename slug → team ID mapping for logo zip imports. */
-const SLUG_TO_TEAM: Record<string, string> = {
-  'atlanta-hawks': 'ATL', 'boston-celtics': 'BOS', 'charlotte-hornets': 'CHA',
-  'charlotte-bobcats': 'CHA', 'chicago-bulls': 'CHI', 'cleveland-cavaliers': 'CLE',
-  'dallas-mavericks': 'DAL', 'denver-nuggets': 'DEN', 'detroit-pistons': 'DET',
-  'golden-state-warriors': 'GSW', 'houston-rockets': 'HOU', 'indiana-pacers': 'IND',
-  'la-clippers': 'LAC', 'los-angeles-clippers': 'LAC',
-  'la-lakers': 'LAL', 'los-angeles-lakers': 'LAL',
-  'miami-heat': 'MIA', 'milwaukee-bucks': 'MIL', 'minnesota-timberwolves': 'MIN',
-  'new-jersey-nets': 'NJN', 'brooklyn-nets': 'NJN',
-  'new-orleans-hornets': 'NOH', 'new-orleans-pelicans': 'NOH',
-  'new-york-knicks': 'NYK', 'orlando-magic': 'ORL', 'philadelphia-76ers': 'PHI',
-  'phoenix-suns': 'PHX', 'portland-trail-blazers': 'POR',
-  'sacramento-kings': 'SAC', 'san-antonio-spurs': 'SAS',
-  'seattle-supersonics': 'SEA', 'oklahoma-city-thunder': 'SEA',
-  'toronto-raptors': 'TOR', 'utah-jazz': 'UTA',
-  'vancouver-grizzlies': 'VAN', 'memphis-grizzlies': 'MEM',
-  'washington-bullets': 'WAS', 'washington-wizards': 'WAS',
+/** Lowercase, accent-free, hyphenated slug ("LA Clippers" → "la-clippers"). */
+function slugify(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** Spelling variants of the same team name, folded into one slug. */
+const SLUG_ALIASES: Record<string, string> = {
+  'seattle-sonics': 'seattle-supersonics',
+  'charlotte-hornets-no': 'charlotte-hornets',
+  'new-orleans-oklahoma-city-hornets': 'new-orleans-hornets',
+  'philadelphia-sixers': 'philadelphia-76ers',
+  'portland-trailblazers': 'portland-trail-blazers',
+  'golden-state': 'golden-state-warriors',
 };
 
-function slugFromFilename(name: string): string {
-  // Remove directory paths & extension, lowercase, replace spaces/underscores with hyphens
-  const base = name.split('/').pop()!.replace(/\.[^.]+$/, '').toLowerCase().replace(/[_ ]+/g, '-');
-  return base;
+/** Canonical name slug, used both for file names and for a team's look in a season. */
+export function canonicalTeamSlug(raw: string): string {
+  let s = slugify(raw);
+  if (s.startsWith('la-')) s = 'los-angeles-' + s.slice(3);
+  return SLUG_ALIASES[s] ?? s;
+}
+
+/** Every team name the app knows in any era (Kansas City Kings, Seattle SuperSonics…). */
+let knownSlugs: Set<string> | null = null;
+function knownTeamSlugs(): Set<string> {
+  if (knownSlugs) return knownSlugs;
+  const set = new Set<string>();
+  const baseById: Record<string, { city: string; name: string }> = {};
+  for (const d of Object.values(ERA_DATASETS)) {
+    for (const t of d.teams) {
+      set.add(canonicalTeamSlug(`${t.city} ${t.name}`));
+      baseById[t.id] ??= { city: t.city, name: t.name };
+    }
+  }
+  for (const c of IDENTITY_CHANGES) {
+    const base = baseById[c.teamId];
+    if (base) set.add(canonicalTeamSlug(`${c.city ?? base.city} ${c.name ?? base.name}`));
+  }
+  knownSlugs = set;
+  return set;
+}
+
+const PRESENT = 9999;
+
+export interface ParsedLogoName {
+  slug: string;
+  /** First and last season (by the year it ends) the logo was used; 0–9999 when the name has no years. */
+  from: number;
+  to: number;
+  dated: boolean;
+}
+
+/**
+ * Reads a logo file name such as "seattle-sonics-1996-2001.png",
+ * "oklahoma-city-thunder-2009-present.png", "portland-trail-blazers-2003.png"
+ * or just "chicago-bulls.png". Years are the year each season ends
+ * (1991-92 → 1992), as the NBA counts them.
+ */
+export function parseLogoFilename(name: string): ParsedLogoName | null {
+  const base = slugify(name.split('/').pop()!.replace(/\.[^.]+$/, ''));
+  if (!base) return null;
+  const range = base.match(/^(.+?)-(\d{4})-(\d{4}|present|actual|actualidad|hoy|now)$/);
+  if (range) {
+    const to = /^\d{4}$/.test(range[3]) ? Number(range[3]) : PRESENT;
+    return { slug: canonicalTeamSlug(range[1]), from: Number(range[2]), to, dated: true };
+  }
+  const season = base.match(/^(.+?)-(\d{4})-(\d{2})$/); // a single season written 1991-92
+  if (season) {
+    const end = Number(season[2]) + 1;
+    return { slug: canonicalTeamSlug(season[1]), from: end, to: end, dated: true };
+  }
+  const single = base.match(/^(.+?)-(\d{4})$/);
+  if (single) return { slug: canonicalTeamSlug(single[1]), from: Number(single[2]), to: Number(single[2]), dated: true };
+  return { slug: canonicalTeamSlug(base), from: 0, to: PRESENT, dated: false };
+}
+
+function logoKey(p: ParsedLogoName) {
+  return p.dated ? `${p.slug}@${p.from}-${p.to === PRESENT ? 'present' : p.to}` : `${p.slug}@any`;
+}
+
+type LogoIndex = Record<string, ParsedLogoName[]>;
+function indexLogos(keys: string[]): LogoIndex {
+  const idx: LogoIndex = {};
+  for (const key of keys) {
+    const [slug, range] = key.split('@');
+    let from = 0;
+    let to = PRESENT;
+    let dated = false;
+    const m = range?.match(/^(\d{4})-(\d{4}|present)$/);
+    if (m) {
+      from = Number(m[1]);
+      to = m[2] === 'present' ? PRESENT : Number(m[2]);
+      dated = true;
+    }
+    (idx[slug] ??= []).push({ slug, from, to, dated });
+  }
+  return idx;
+}
+
+/**
+ * The logo a team wore in the season ending in `year`. When two ranges touch
+ * (Hawks 2008-2015 and 2015-2020) the older logo keeps the shared year, since the
+ * new one arrived the following season. With no logo for that year, a file
+ * without years wins, then the closest earlier logo (Seattle keeps its last
+ * SuperSonics logo if you never move the team), then the closest later one.
+ */
+function pickLogoKey(list: ParsedLogoName[] | undefined, year: number): string | null {
+  if (!list?.length) return null;
+  const dated = list.filter((l) => l.dated);
+  const covering = dated.filter((l) => l.from <= year && year <= l.to).sort((a, b) => a.from - b.from);
+  if (covering.length) return logoKey(covering[0]);
+  const any = list.find((l) => !l.dated);
+  if (any) return logoKey(any);
+  const earlier = dated.filter((l) => l.to < year).sort((a, b) => b.to - a.to);
+  if (earlier.length) return logoKey(earlier[0]);
+  const later = dated.filter((l) => l.from > year).sort((a, b) => a.from - b.from);
+  return later.length ? logoKey(later[0]) : null;
+}
+
+/** "1991-92" → 1992. */
+function seasonEndYear(season: SeasonId): number {
+  const start = Number(String(season).slice(0, 4));
+  return Number.isFinite(start) ? start + 1 : 0;
 }
 
 /** Convert a Blob/File image to a crest-sized data URL. */
@@ -199,47 +305,37 @@ export interface BulkImportResult {
 }
 
 /**
- * Import team logos from a zip file. Each image inside is matched to a team ID
- * by its filename slug (e.g. "chicago-bulls.png" → CHI). Images are resized
- * and stored in localStorage, keyed by era.
+ * Reads team logos from a zip. Each image is matched to a team name and the
+ * seasons it was used by its file name (see parseLogoFilename), so one zip can
+ * hold every logo of every franchise, including moved or renamed ones.
  */
-export async function importLogosFromZip(
-  file: File,
-  eraPrefix: string,
-  currentLogos: Record<string, string>
-): Promise<{ logos: Record<string, string>; result: BulkImportResult }> {
+export async function importLogosFromZip(file: File): Promise<{ logos: Record<string, string>; result: BulkImportResult }> {
   const { BlobReader, ZipReader, BlobWriter } = await import('@zip.js/zip.js');
   const reader = new ZipReader(new BlobReader(file));
   const entries = await reader.getEntries();
-  const next = { ...currentLogos };
+  const known = knownTeamSlugs();
+  const logos: Record<string, string> = {};
   const skipped: string[] = [];
-  let imported = 0;
 
   for (const entry of entries) {
     if (entry.directory || !entry.getData) continue;
     const name = entry.filename;
-    // Skip non-image files and __MACOSX junk
-    if (name.startsWith('__MACOSX') || name.startsWith('.')) continue;
-    if (!/\.(png|jpg|jpeg|gif|svg|webp)$/i.test(name)) { skipped.push(name); continue; }
-    // Skip files named "nba-logo" or similar (league logo, not a team)
-    const slug = slugFromFilename(name);
-    if (slug === 'nba-logo' || slug === 'nba') continue;
-
-    const teamId = SLUG_TO_TEAM[slug];
-    if (!teamId) { skipped.push(name); continue; }
-
+    const baseName = name.split('/').pop() ?? '';
+    if (name.startsWith('__MACOSX') || baseName.startsWith('.')) continue;
+    if (!/\.(png|jpg|jpeg|gif|svg|webp)$/i.test(name)) { skipped.push(baseName); continue; }
+    const parsed = parseLogoFilename(name);
+    if (!parsed || parsed.slug === 'nba' || parsed.slug === 'nba-logo') continue;
+    if (!known.has(parsed.slug)) { skipped.push(baseName); continue; }
     try {
       const blob = await entry.getData(new BlobWriter());
-      const dataUrl = await blobToCrestDataUrl(blob);
-      next[eraPrefix + teamId] = dataUrl;
-      imported++;
+      logos[logoKey(parsed)] = await blobToCrestDataUrl(blob);
     } catch {
-      skipped.push(name);
+      skipped.push(baseName);
     }
   }
 
   await reader.close();
-  return { logos: next, result: { imported, skipped } };
+  return { logos, result: { imported: Object.keys(logos).length, skipped } };
 }
 
 interface TeamLookValue {
@@ -250,8 +346,12 @@ interface TeamLookValue {
   hasCustomLogo: (teamId: string) => boolean;
   setLogo: (teamId: string, dataUrl: string) => boolean;
   clearLogo: (teamId: string) => void;
-  bulkSetLogos: (logos: Record<string, string>) => boolean;
+  /** Adds logos read by importLogosFromZip (shared by every era). */
+  importHistoricLogos: (logos: Record<string, string>) => Promise<boolean>;
+  /** Logos imported from a zip (all eras) plus ones set by hand in this era. */
   logoCount: number;
+  /** Teams of this era that have a logo for the given season. */
+  teamsWithLogo: (season?: SeasonId) => number;
   clearAllLogos: () => void;
 }
 
@@ -286,16 +386,34 @@ export function teamFullName(teamId: string, season: SeasonId, real = false): st
 }
 
 export function TeamLookProvider({ season, children }: { season: SeasonId; children: ReactNode }) {
+  // Hand-picked crests (per era, localStorage) win over the imported history.
   const [logos, setLogos] = useState<Record<string, string>>(loadLogos);
+  const [historic, setHistoric] = useState<Record<string, string>>({});
   const prefix = `${ERA.id}:`;
+
+  useEffect(() => {
+    let alive = true;
+    void loadHistoricLogos().then((h) => alive && setHistoric(h));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const historicIndex = useMemo(() => indexLogos(Object.keys(historic)), [historic]);
 
   const getLook = useCallback(
     (teamId: string, atSeason?: SeasonId, real?: boolean): TeamLook | null => {
-      const identity = resolveIdentity(teamId, atSeason ?? season, real);
+      const at = atSeason ?? season;
+      const identity = resolveIdentity(teamId, at, real);
       if (!identity) return null;
-      return { id: teamId, ...identity, logo: logos[prefix + teamId] };
+      let logo = logos[prefix + teamId];
+      if (!logo) {
+        const key = pickLogoKey(historicIndex[canonicalTeamSlug(`${identity.city} ${identity.name}`)], seasonEndYear(at));
+        if (key) logo = historic[key];
+      }
+      return { id: teamId, ...identity, logo };
     },
-    [season, logos, prefix]
+    [season, logos, prefix, historic, historicIndex]
   );
 
   const value = useMemo<TeamLookValue>(
@@ -316,19 +434,22 @@ export function TeamLookProvider({ season, children }: { season: SeasonId; child
         saveLogos(next);
         setLogos(next);
       },
-      bulkSetLogos: (newLogos) => {
-        if (!saveLogos(newLogos)) return false;
-        setLogos(newLogos);
+      importHistoricLogos: async (incoming) => {
+        if (!(await saveHistoricLogos(incoming))) return false;
+        setHistoric((h) => ({ ...h, ...incoming }));
         return true;
       },
-      logoCount: Object.keys(logos).filter((k) => k.startsWith(prefix)).length,
+      logoCount: Object.keys(historic).length + Object.keys(logos).filter((k) => k.startsWith(prefix)).length,
+      teamsWithLogo: (at) => Object.keys(TEAM_MAP).filter((id) => getLook(id, at)?.logo).length,
       clearAllLogos: () => {
         const next = Object.fromEntries(Object.entries(logos).filter(([k]) => !k.startsWith(prefix)));
         saveLogos(next);
         setLogos(next);
+        void saveHistoricLogos({}, true);
+        setHistoric({});
       },
     }),
-    [getLook, logos, prefix, season]
+    [getLook, logos, prefix, season, historic]
   );
 
   return <TeamLookContext.Provider value={value}>{children}</TeamLookContext.Provider>;
@@ -349,8 +470,9 @@ export function useTeamLook(): TeamLookValue {
       return team ? `${team.city} ${team.name}` : teamId;
     },
     hasCustomLogo: () => false,
-    bulkSetLogos: () => false,
+    importHistoricLogos: async () => false,
     logoCount: 0,
+    teamsWithLogo: () => 0,
     clearAllLogos: () => undefined,
     setLogo: () => false,
     clearLogo: () => undefined,
