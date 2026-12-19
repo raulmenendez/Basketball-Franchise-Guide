@@ -1,6 +1,8 @@
 Team-season articles: 773
+  fetched 50/773  fetched 100/773  fetched 150/773  fetched 200/773  fetched 250/773  fetched 300/773  fetched 350/773  fetched 400/773  fetched 450/773  fetched 500/773  fetched 550/773  fetched 600/773  fetched 650/773  fetched 700/773  fetched 750/773  fetched 773/773
 Team-seasons without a GS table: 85 (looking up the players that link to them)
 Player articles: 2456
+  fetched 50/2456  fetched 100/2456  fetched 150/2456  fetched 200/2456  fetched 250/2456  fetched 300/2456  fetched 350/2456  fetched 400/2456  fetched 450/2456  fetched 500/2456  fetched 550/2456  fetched 600/2456  fetched 650/2456  fetched 700/2456  fetched 750/2456  fetched 800/2456  fetched 850/2456  fetched 900/2456  fetched 950/2456  fetched 1000/2456  fetched 1050/2456  fetched 1100/2456  fetched 1150/2456  fetched 1200/2456  fetched 1250/2456  fetched 1300/2456  fetched 1350/2456  fetched 1400/2456  fetched 1450/2456  fetched 1500/2456  fetched 1550/2456  fetched 1600/2456  fetched 1650/2456  fetched 1700/2456  fetched 1750/2456  fetched 1800/2456  fetched 1850/2456  fetched 1900/2456  fetched 1950/2456  fetched 2000/2456  fetched 2050/2456  fetched 2100/2456  fetched 2150/2456  fetched 2200/2456  fetched 2250/2456  fetched 2300/2456  fetched 2350/2456  fetched 2400/2456  fetched 2450/2456  fetched 2456/2456
 Jerseys magic: rosters in 192/194 team-seasons, 2500 numbers, 718 players
 Jerseys jordan: rosters in 311/311 team-seasons, 4400 numbers, 1027 players
 Jerseys kobe: rosters in 238/238 team-seasons, 3437 numbers, 914 players
