@@ -1,6 +1,7 @@
-import { AlertTriangle, Camera, Loader2, X } from 'lucide-react';
+import { AlertTriangle, Camera, Images, Loader2, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTouch } from '../hooks/useTouch';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
@@ -16,7 +17,9 @@ export type MovePlayer = (playerId: string, fromTeamId: string | null, toTeamId:
 /** «Photo of the lineups» button: opens the gallery/camera, then the review sheet. */
 export function LineupPhotoButton({ m, onMovePlayer, className }: { m: Matchup; onMovePlayer?: MovePlayer; className?: string }) {
   const { t } = usePrefs();
+  const touch = useTouch();
   const input = useRef<HTMLInputElement>(null);
+  const camera = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
@@ -26,17 +29,32 @@ export function LineupPhotoButton({ m, onMovePlayer, className }: { m: Matchup; 
   return (
     <>
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={onFile} />
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        className={
-          className ??
-          'inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12px] font-semibold text-slate-700 cursor-pointer shrink-0'
-        }
-      >
-        <Camera className="w-3.5 h-3.5" />
-        {t('Lineups photo')}
-      </button>
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFile} />
+      <span className="inline-flex items-stretch shrink-0 gap-1.5">
+        <button
+          type="button"
+          // On a phone or tablet the camera opens straight away; on a PC, the files.
+          onClick={() => (touch ? camera : input).current?.click()}
+          className={
+            className ??
+            'inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12px] font-semibold text-slate-700 cursor-pointer shrink-0'
+          }
+        >
+          <Camera className="w-3.5 h-3.5" />
+          {t('Lineups photo')}
+        </button>
+        {touch && (
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            aria-label={t('Gallery')}
+            title={t('Gallery')}
+            className="inline-flex items-center justify-center min-h-8 w-9 rounded-md border border-slate-200 text-slate-700 cursor-pointer shrink-0"
+          >
+            <Images className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </span>
       {file && <LineupPhotoSheet m={m} file={file} onMovePlayer={onMovePlayer} onClose={() => setFile(null)} onAnother={(f) => setFile(f)} />}
     </>
   );
@@ -185,6 +203,8 @@ function LineupPhotoSheet({
   const [progress, setProgress] = useState(0);
   const url = useMemo(() => URL.createObjectURL(file), [file]);
   const more = useRef<HTMLInputElement>(null);
+  const moreCamera = useRef<HTMLInputElement>(null);
+  const touch = useTouch();
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
 
   useEffect(() => {
@@ -272,10 +292,23 @@ function LineupPhotoSheet({
                       })}
               </div>
               <input ref={more} type="file" accept="image/*" className="hidden" onChange={onMore} />
-              <button type="button" onClick={() => more.current?.click()} className="mt-0.5 inline-flex items-center gap-1 font-semibold text-sky-700 cursor-pointer">
-                <Camera className="w-3.5 h-3.5" />
-                {t('Another photo')}
-              </button>
+              <input ref={moreCamera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onMore} />
+              <div className="mt-0.5 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => (touch ? moreCamera : more).current?.click()}
+                  className="inline-flex items-center gap-1 min-h-8 font-semibold text-sky-700 cursor-pointer"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  {touch ? t('Take another') : t('Another photo')}
+                </button>
+                {touch && (
+                  <button type="button" onClick={() => more.current?.click()} className="inline-flex items-center gap-1 min-h-8 font-semibold text-sky-700 cursor-pointer">
+                    <Images className="w-3.5 h-3.5" />
+                    {t('Gallery')}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
