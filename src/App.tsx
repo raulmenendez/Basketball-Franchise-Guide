@@ -31,6 +31,7 @@ import { ActiveTab, TopBar } from './components/TopBar';
 import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
 import { StandingsView } from './components/StandingsView';
+import { OPEN_STANDINGS_EVENT } from './utils/standings';
 import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
@@ -207,6 +208,13 @@ export default function App({
       ? 'queue'
       : initialTab
   );
+  // The Agenda's standings card and the W-L in Game Day open the Standings tab.
+  useEffect(() => {
+    const open = () => setActiveTab('standings');
+    window.addEventListener(OPEN_STANDINGS_EVENT, open);
+    return () => window.removeEventListener(OPEN_STANDINGS_EVENT, open);
+  }, []);
+
   useEffect(() => {
     if (isWide && activeTab === 'history') setActiveTab('queue');
   }, [isWide, activeTab]);

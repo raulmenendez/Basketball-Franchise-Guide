@@ -185,6 +185,10 @@ export function conferenceCuts(season: SeasonId): {
   return { direct: 8 };
 }
 
+/** Window event that takes the app to the Standings tab. */
+export const OPEN_STANDINGS_EVENT = 'hoops:open-standings';
+export const openStandings = () => window.dispatchEvent(new Event(OPEN_STANDINGS_EVENT));
+
 /** A team's place in your saved standings: its W-L and its rank in the conference. */
 export interface TeamStanding {
   wl: WL;
