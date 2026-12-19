@@ -258,14 +258,14 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
       </div>
       <div className="flex items-center gap-2.5 px-3.5 py-3">
         <TeamCrest teamId={myTeam} size="lg" />
-        <div className="min-w-0 leading-tight">
+        <div className="min-w-0 flex-1 leading-tight">
           <div className="font-bold text-[15px] truncate">{me?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap">
+          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap truncate">
             {t('Average')} <b className="text-[#fff]">{teamOvr(mine)}</b>
-            {myRecord && myRecord.w + myRecord.l > 0 && (
-              <> · <span className="tabular-nums">{myRecord.w}-{myRecord.l}</span></>
-            )}
           </div>
+          {myRecord && myRecord.w + myRecord.l > 0 && (
+            <div className="text-[11.5px] text-[#cbd5e1] tabular-nums">{myRecord.w}-{myRecord.l}</div>
+          )}
         </div>
         {game?.result ? (
           <button
@@ -284,27 +284,27 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
               {game.result === 'W' ? t('Win') : t('Loss')}
             </span>
           </button>
-        ) : onScore ? (
-          <div className="mx-auto flex flex-col items-center gap-1 shrink-0">
-            <span className="font-condensed text-xl font-bold leading-none text-[#cbd5e1]">VS</span>
-            <button
-              type="button"
-              onClick={onScore}
-              className="inline-flex items-center gap-1 min-h-7 px-2.5 rounded-full bg-brand-orange text-brand-navy text-[11.5px] font-extrabold cursor-pointer whitespace-nowrap"
-            >
-              <Pencil className="w-3 h-3" />
-              <span className="max-[359px]:sr-only">{t('Result')}</span>
-            </button>
-          </div>
         ) : (
           <div className="mx-auto font-condensed text-xl font-bold text-[#cbd5e1]">VS</div>
         )}
-        <div className="min-w-0 leading-tight text-right">
+        <div className="min-w-0 flex-1 leading-tight text-right">
           <div className="font-bold text-[15px] truncate">{them?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap">{t('Average')} <b className="text-[#fff]">{teamOvr(theirs)}</b></div>
+          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap truncate">{t('Average')} <b className="text-[#fff]">{teamOvr(theirs)}</b></div>
         </div>
         <TeamCrest teamId={rival} size="lg" />
       </div>
+      {onScore && (
+        <div className="flex justify-center px-3.5 pb-1.5 -mt-1.5">
+          <button
+            type="button"
+            onClick={onScore}
+            className="inline-flex items-center gap-1.5 min-h-8 px-2 text-[12.5px] font-semibold text-brand-orange underline underline-offset-2 cursor-pointer"
+          >
+            <Pencil className="w-3.5 h-3.5" />
+            {game?.result ? t('Change result') : t('Note result')}
+          </button>
+        </div>
+      )}
       {h2h && (h2h.real || h2h.series || h2h.mine.w + h2h.mine.l > 0) && (
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 px-3.5 py-2 border-t border-[#ffffff1f] text-[11.5px] text-[#cbd5e1] leading-snug">
           {h2h.real && (
