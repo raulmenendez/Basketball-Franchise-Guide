@@ -1092,4 +1092,7 @@ export const ES: Record<string, string> = {
   "Nothing read yet. Try straighter photos, closer to the TV.": "Aún no se ha leído nada. Prueba con fotos más rectas y más cerca de la tele.",
   "The photos are read on your device and are neither saved nor sent. The first time, the reader is downloaded (about 7 MB).": "Las fotos se leen en tu dispositivo y no se guardan ni se envían. La primera vez se descarga el lector (unos 7 MB).",
   "Apply all": "Aplicar todo",
+  "Take a photo of the TV: standings, calendar or lineups": "Haz una foto a la tele: clasificación, calendario o alineaciones",
+  "Gallery": "Galería",
+  "Take another": "Hacer otra",
 };
