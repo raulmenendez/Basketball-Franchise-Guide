@@ -19,7 +19,10 @@ import { UndoBar, useUndo } from './UndoBar';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
 import { RumorsView } from './RumorsView';
-import { readRumors, refreshRumors } from '../data/modern/rumors';
+import { hasLiveRumors, readRumors, refreshRumors } from '../data/modern/rumors';
+import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
+
+const TIERS = ['all', 'Blockbuster', 'Major', 'Notable'] as const;
 
 interface TradeQueueViewProps {
   state: LeagueLedgerState;
@@ -45,8 +48,9 @@ export function TradeQueueView({
     undo.show({ title, status, undo: () => onSetDecision(id, 'pending') });
   };
   const [searchQuery, setSearchQuery] = useState('');
-  // Modern Era (season being played): «Done» = real trades, «Rumors» = what the NBA talks about.
-  const hasRumors = ERA.id === 'modern';
+  // Modern Era, season being played: «Done» = real trades, «Rumors» = what the NBA talks about.
+  // Earlier seasons (and the other eras) are history: no rumors there.
+  const hasRumors = hasLiveRumors(ERA.id, state.activeSeason);
   const [view, setView] = useState<'done' | 'rumors'>('done');
   const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.filter((r) => r.kind !== 'injury').length ?? 0 : 0));
   useEffect(() => {
@@ -59,9 +63,8 @@ export function TradeQueueView({
       live = false;
     };
   }, [hasRumors, view]);
-  const [scope, setScope] = useState<'season' | 'all'>('season');
-  const [statusFilter, setStatusFilter] = useState<'all' | TradeDecisionStatus>('all');
-  const [tierFilter, setTierFilter] = useState<'all' | TradeSignificance>('all');
+  const { scope, setScope, statusFilter, setStatusFilter, sort, setSort } = useMoveFilters(ERA.id, 'trades');
+  const [tierFilter, setTierFilter] = useStickyState<'all' | TradeSignificance>(`ui-filter-${ERA.id}-trades-tier`, 'all', TIERS);
 
   const matchedTrades = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -123,7 +126,7 @@ export function TradeQueueView({
     tierFilter,
     tradeTitle,
   ]);
-  const filteredTrades = matchedTrades.filter((tr) => isMoveShown(tr.id, showAllMoves));
+  const filteredTrades = sortByDate(matchedTrades.filter((tr) => isMoveShown(tr.id, showAllMoves)), sort);
 
   return (
     <div className="space-y-4 sm:space-y-5">
@@ -185,6 +188,7 @@ export function TradeQueueView({
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         searchPlaceholder={t('Search player, team, or trade...')}
+        sort={{ value: sort, onChange: setSort }}
         activeFilterCount={
           (scope !== 'season' ? 1 : 0) + (statusFilter !== 'all' ? 1 : 0) + (tierFilter !== 'all' ? 1 : 0)
         }

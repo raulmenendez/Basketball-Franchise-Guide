@@ -86,3 +86,14 @@ export function tradeForRumor(rumor: Rumor): { tradeId: string; player: string }
   }
   return null;
 }
+
+/**
+ * The season the rumors talk about: the one being played in the real NBA. Rumors only make
+ * sense there (the Modern Era's earlier seasons are history). Move it on when a new season starts.
+ */
+export const RUMORS_SEASON = '2026-27';
+
+/** Whether the Rumors tab shows: Modern Era, on the season being played now. */
+export function hasLiveRumors(eraId: string, season: string): boolean {
+  return eraId === 'modern' && season === RUMORS_SEASON;
+}
