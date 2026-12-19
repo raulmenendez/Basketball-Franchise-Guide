@@ -232,7 +232,9 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h, game }: {
+function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h, game, onScore }: {
+  /** Opens the quick score: from the VS, or by tapping the result to change it. */
+  onScore?: () => void;
   myRecord?: { w: number; l: number };
   /** The game shown: once played, its result takes the place of "VS". */
   game?: Game;
@@ -266,7 +268,13 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
           </div>
         </div>
         {game?.result ? (
-          <div className="mx-auto text-center leading-none shrink-0" aria-label={t('Your result')}>
+          <button
+            type="button"
+            disabled={!onScore}
+            onClick={onScore}
+            className={`mx-auto text-center leading-none shrink-0 ${onScore ? 'cursor-pointer rounded-lg px-1.5 py-1 -my-1 hover:bg-[#ffffff14]' : 'cursor-default'}`}
+            aria-label={onScore ? t('Change result') : t('Your result')}
+          >
             {game.score && <div className="font-condensed text-[22px] font-bold tabular-nums text-[#fff] whitespace-nowrap">{game.score[0]}-{game.score[1]}</div>}
             <span
               className={`inline-block mt-1 rounded px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
@@ -275,6 +283,18 @@ function MatchHeader({ myTeam, rival, mine, theirs, label, action, myRecord, h2h
             >
               {game.result === 'W' ? t('Win') : t('Loss')}
             </span>
+          </button>
+        ) : onScore ? (
+          <div className="mx-auto flex flex-col items-center gap-1 shrink-0">
+            <span className="font-condensed text-xl font-bold leading-none text-[#cbd5e1]">VS</span>
+            <button
+              type="button"
+              onClick={onScore}
+              className="inline-flex items-center gap-1 min-h-7 px-2.5 rounded-full bg-brand-orange text-brand-navy text-[11.5px] font-extrabold cursor-pointer whitespace-nowrap"
+            >
+              <Pencil className="w-3 h-3" />
+              <span className="max-[359px]:sr-only">{t('Result')}</span>
+            </button>
           </div>
         ) : (
           <div className="mx-auto font-condensed text-xl font-bold text-[#cbd5e1]">VS</div>
@@ -471,6 +491,191 @@ export function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Bottom-aligned offset that keeps a sheet above the on-screen keyboard (iOS does not resize
+ * the layout viewport when the keyboard opens).
+ */
+function useKeyboardInset() {
+  const [inset, setInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setInset(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
+  return inset;
+}
+
+/** Typing your points jumps to the rival's once the number looks complete (60-99 or 3 digits). */
+const scoreDone = (v: string) => v.length >= 3 || (v.length === 2 && Number(v) >= 60);
+
+/**
+ * Quick score: only the two scores, with the number pad already open. The rival and home/away
+ * come from your schedule; «Save and next» goes on to the next game with no result.
+ */
+export function ScoreSheet({ day: firstDay, games, myTeam, onSave, onEditGame, onClose }: {
+  day: string;
+  /** Your games in the season, in order. */
+  games: [string, Game][];
+  myTeam: string;
+  onSave: (day: string, game: Game) => void;
+  /** Opens the full editor (rival, home or away, delete) for that day. */
+  onEditGame: (day: string) => void;
+  onClose: () => void;
+}) {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  const { getLook } = useTeamLook();
+  const [day, setDay] = useState(firstDay);
+  const game = games.find(([d]) => d === day)?.[1];
+  const [mine, setMine] = useState(game?.score ? String(game.score[0]) : '');
+  const [theirs, setTheirs] = useState(game?.score ? String(game.score[1]) : '');
+  const mineRef = useRef<HTMLInputElement>(null);
+  const theirsRef = useRef<HTMLInputElement>(null);
+  const inset = useKeyboardInset();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  useEffect(() => {
+    mineRef.current?.focus();
+  }, [day]);
+  if (!game) return null;
+
+  const a = Number(mine);
+  const b = Number(theirs);
+  const valid = mine !== '' && theirs !== '' && a !== b;
+  const next = games.find(([d, g]) => d > day && !g.result)?.[0] ?? null;
+  const save = (goNext: boolean) => {
+    if (!valid) return;
+    const { result: _r, score: _s, ...rest } = game;
+    onSave(day, { ...rest, result: a > b ? 'W' : 'L', score: [a, b] });
+    if (goNext && next) {
+      const g = games.find(([d]) => d === next)?.[1];
+      setMine(g?.score ? String(g.score[0]) : '');
+      setTheirs(g?.score ? String(g.score[1]) : '');
+      setDay(next);
+    } else onClose();
+  };
+  const digits = (v: string) => v.replace(/\D/g, '').slice(0, 3);
+  const box =
+    'w-[4.5rem] h-14 rounded-xl border-2 border-slate-300 bg-white text-center text-[28px] font-extrabold tabular-nums text-slate-900 outline-none focus:border-brand-orange focus:ring-4 focus:ring-brand-orange/25';
+  const team = (id: string) => (
+    <div className="flex flex-col items-center gap-1 min-w-0">
+      <TeamCrest teamId={id} size="md" />
+      <span className="text-[11.5px] font-semibold text-slate-600 truncate max-w-[5.5rem]">{getLook(id)?.name}</span>
+    </div>
+  );
+  const shown = valid ? (a > b ? 'W' : 'L') : null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Note result')}>
+      <button type="button" className="absolute inset-0 bg-[#050a14]/55 cursor-default" aria-label={t('Close')} onClick={onClose} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(false);
+        }}
+        style={{ marginBottom: inset }}
+        className="relative w-full sm:max-w-sm bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:pb-4"
+      >
+        <div className="flex items-center gap-2">
+          <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 truncate">
+            {fmt(day, { weekday: 'short', day: 'numeric', month: 'short' })} · {game.away ? `✈️ ${t('Away')}` : `🏠 ${t('Home')}`}
+          </span>
+          <button type="button" onClick={() => onEditGame(day)} className="ml-auto shrink-0 min-h-8 text-[12.5px] text-slate-500 underline underline-offset-2 hover:text-slate-900 cursor-pointer">
+            {t('Change rival')}
+          </button>
+          <button type="button" onClick={onClose} className="w-8 h-8 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
+            <X className="w-4.5 h-4.5" />
+          </button>
+        </div>
+        <div className="flex items-end justify-center gap-2.5 mt-2">
+          <div className="flex flex-col items-center gap-1.5">
+            {team(myTeam)}
+            <input
+              ref={mineRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              enterKeyHint="next"
+              autoComplete="off"
+              value={mine}
+              placeholder="–"
+              aria-label={t('Your points')}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => {
+                const v = digits(e.target.value);
+                setMine(v);
+                if (scoreDone(v)) theirsRef.current?.focus();
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  theirsRef.current?.focus();
+                }
+              }}
+              className={box}
+            />
+          </div>
+          <span className="pb-4 text-2xl font-bold text-slate-400">–</span>
+          <div className="flex flex-col items-center gap-1.5">
+            {team(game.rival)}
+            <input
+              ref={theirsRef}
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              enterKeyHint="done"
+              autoComplete="off"
+              value={theirs}
+              placeholder="–"
+              aria-label={t('Rival points')}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => setTheirs(digits(e.target.value))}
+              className={box}
+            />
+          </div>
+        </div>
+        <p className="text-center text-[12px] min-h-5 mt-1.5 text-slate-500" aria-live="polite">
+          {shown ? (
+            <span className={`inline-block rounded px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-[#fff] ${shown === 'W' ? 'bg-[#16a34a]' : 'bg-[#dc2626]'}`}>
+              {shown === 'W' ? t('Win') : t('Loss')}
+            </span>
+          ) : mine !== '' && theirs !== '' && a === b ? (
+            t('There are no ties: check the score.')
+          ) : (
+            t('The win or loss is set by itself.')
+          )}
+        </p>
+        <div className="flex gap-2 mt-2">
+          <button type="submit" disabled={!valid} className="flex-1 min-h-11 rounded-lg bg-brand-navy text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default">
+            {t('Save')}
+          </button>
+          {next && (
+            <button
+              type="button"
+              disabled={!valid}
+              onClick={() => save(true)}
+              className="flex-[1.4] min-h-11 rounded-lg border border-slate-300 text-sm font-bold text-slate-900 cursor-pointer disabled:opacity-40 disabled:cursor-default inline-flex items-center justify-center gap-0.5"
+            >
+              {t('Save and next')}
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </form>
     </div>
   );
 }
@@ -910,21 +1115,40 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
   const { t } = usePrefs();
   const m = useMatchup(state, null, onSetDay);
   const gameLabel = useGameLabel();
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<string | true | false>(false);
+  const [scoring, setScoring] = useState<string | null>(null);
   if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
 
-  const editor = editing && m.myTeam && (
-    <GameEditor
-      day={m.day}
-      game={m.allGames[m.day]}
-      season={m.season}
-      myTeam={m.myTeam}
-      onSave={(g) => {
-        m.setGame(m.day, g);
-        setEditing(false);
-      }}
-      onClose={() => setEditing(false)}
-    />
+  const editDay = editing === true ? m.day : editing || null;
+  const editor = m.myTeam && (
+    <>
+      {editDay && (
+        <GameEditor
+          day={editDay}
+          game={m.allGames[editDay]}
+          season={m.season}
+          myTeam={m.myTeam}
+          onSave={(g) => {
+            m.setGame(editDay, g);
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
+      {scoring && (
+        <ScoreSheet
+          day={scoring}
+          games={m.games}
+          myTeam={m.myTeam}
+          onSave={m.setGame}
+          onEditGame={(d) => {
+            setScoring(null);
+            setEditing(d);
+          }}
+          onClose={() => setScoring(null)}
+        />
+      )}
+    </>
   );
 
   // Not ready yet: pick your team, then note your games.
@@ -977,6 +1201,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
         h2h={m.h2h}
         label={`Game Day · ${gameLabel(m.focus, m.game, m.day, false, true)}`}
         game={m.game}
+        onScore={() => setScoring(m.focus)}
         action={
           <button type="button" onClick={openCalendar} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
             <CalendarDays className="w-3.5 h-3.5" />
@@ -1093,6 +1318,7 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
   }
   const gameLabel = useGameLabel();
   const [editDay, setEditDay] = useState<string | null>(null);
+  const [scoreDay, setScoreDay] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
   // Picking a game in the calendar brings its preview into view.
@@ -1136,19 +1362,40 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
     );
   }
 
-  const editor = editDay && (
-    <GameEditor
-      day={editDay}
-      game={m.allGames[editDay]}
-      season={m.season}
-      myTeam={m.myTeam}
-      onSave={(g) => {
-        m.setGame(editDay, g);
-        setSelected(g ? editDay : null);
-        setEditDay(null);
-      }}
-      onClose={() => setEditDay(null)}
-    />
+  const myTeam = m.myTeam;
+  const editor = (
+    <>
+      {editDay && (
+        <GameEditor
+          day={editDay}
+          game={m.allGames[editDay]}
+          season={m.season}
+          myTeam={myTeam}
+          onSave={(g) => {
+            m.setGame(editDay, g);
+            setSelected(g ? editDay : null);
+            setEditDay(null);
+          }}
+          onClose={() => setEditDay(null)}
+        />
+      )}
+      {scoreDay && (
+        <ScoreSheet
+          day={scoreDay}
+          games={m.games}
+          myTeam={myTeam}
+          onSave={(d, g) => {
+            m.setGame(d, g);
+            setSelected(d);
+          }}
+          onEditGame={(d) => {
+            setScoreDay(null);
+            setEditDay(d);
+          }}
+          onClose={() => setScoreDay(null)}
+        />
+      )}
+    </>
   );
 
   const [dnaOpen, toggleDna] = useFold('ui-game-day-dna-open');
@@ -1205,6 +1452,7 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
           h2h={m.h2h}
           label={gameLabel(focus, m.game, m.day, false, true)}
           game={m.game}
+          onScore={() => setScoreDay(focus)}
           action={
             <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
               {t('Edit')}
