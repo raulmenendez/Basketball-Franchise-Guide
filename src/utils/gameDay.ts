@@ -522,6 +522,30 @@ export function clearGameDaySaved(era: EraId) {
   listeners.forEach((l) => l());
 }
 
+/** Everything Game Day keeps for the era (all teams' games and results, and your OVRs), for a full backup. */
+export function gameDayBackup(era: EraId): Stored | null {
+  const stored = read(era);
+  return Object.keys(stored.teams).length || Object.keys(stored.ovr).length ? stored : null;
+}
+
+/** Restores a full backup of Game Day (replaces what the era had). Returns false if it does not look like one. */
+export function restoreGameDayBackup(era: EraId, input: unknown): boolean {
+  if (!input || typeof input !== 'object') return false;
+  const raw = input as Partial<Stored>;
+  if (!raw.teams || typeof raw.teams !== 'object') return false;
+  const teams: Record<string, TeamSaved> = {};
+  for (const [id, tm] of Object.entries(raw.teams)) {
+    if (!tm || typeof tm !== 'object') continue;
+    teams[id] = {
+      games: tm.games && typeof tm.games === 'object' ? tm.games : {},
+      records: tm.records && typeof tm.records === 'object' ? tm.records : {},
+      seeded: tm.seeded && typeof tm.seeded === 'object' ? tm.seeded : {},
+    };
+  }
+  write(era, { ovr: raw.ovr && typeof raw.ovr === 'object' ? raw.ovr : {}, teams });
+  return true;
+}
+
 const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
@@ -634,6 +658,21 @@ export function parseSchedule(text: string, teamIds: Set<string>, from: string, 
     games.push([day, game]);
   }
   return { games, bad };
+}
+
+/**
+ * Your games as text in the format «Paste a schedule» reads (one per line, @ when away,
+ * result and score when noted), to send them to another device.
+ */
+export function scheduleText(list: [string, Game][], header: string[]) {
+  const lines = header.map((h) => `# ${h}`);
+  for (const [day, g] of list) {
+    let line = `${day} ${g.away ? '@' : ''}${g.rival}`;
+    if (g.result) line += ` ${g.result}`;
+    if (g.score) line += ` ${g.score[0]}-${g.score[1]}`;
+    lines.push(line);
+  }
+  return lines.join('\n') + '\n';
 }
 
 /** Wins and losses from the results you noted. */

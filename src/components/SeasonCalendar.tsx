@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ClipboardPaste, MapPin, Pencil, Plus, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ClipboardPaste, MapPin, Pencil, Plus, Share2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
@@ -292,6 +292,7 @@ export function SeasonCalendarSheet({
                 <ClipboardPaste className="w-3.5 h-3.5" />
                 {t('Paste a schedule')}
               </button>
+              {m.games.length > 0 && <ShareSchedule m={m} />}
               <span className="text-[11.5px] text-slate-500">{t('{n} games', { n: m.games.length })}</span>
             </div>
             {tool === 'record' && (
@@ -338,5 +339,47 @@ export function SeasonCalendarSheet({
       )}
     </div>,
     document.body
+  );
+}
+
+/**
+ * Sends your games and results of the season as text (share sheet on phones, clipboard
+ * elsewhere), in the format «Paste a schedule» reads: paste it on the other device.
+ */
+function ShareSchedule({ m }: { m: ReturnType<typeof useMatchup> }) {
+  const { t } = usePrefs();
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const rec = record(m.games);
+    const text = scheduleText(m.games, [
+      `${t('Hoops Era')} · ${m.myTeam} ${m.season} · ${rec.w}-${rec.l}`,
+      t('On the other device: Calendar › Paste a schedule.'),
+    ]);
+    const title = `${m.myTeam} ${m.season}`;
+    if (typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches) {
+      try {
+        await navigator.share({ title, text });
+        return;
+      } catch (e) {
+        if ((e as Error)?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
+  return (
+    <button
+      type="button"
+      onClick={share}
+      className="inline-flex items-center gap-1.5 min-h-9 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-700 cursor-pointer"
+    >
+      {copied ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Share2 className="w-3.5 h-3.5" />}
+      {copied ? t('Copied') : t('Send results')}
+    </button>
   );
 }

@@ -1,4 +1,5 @@
-import { MyTeamProvider } from './myTeam';
+import { MyTeamProvider, setStoredMyTeam } from './myTeam';
+import { gameDayBackup, restoreGameDayBackup } from './utils/gameDay';
 import { TeamLookProvider } from './teamLook';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery, WIDE_QUERY } from './hooks/useMediaQuery';
@@ -49,6 +50,7 @@ import { computeLeagueRosters, resolvePlayer } from './utils/rosterEngine';
 import { useLeagueReality } from './hooks/useLeagueReality';
 import { computeNavBadges } from './utils/pendingBadges';
 import { useNewRumors } from './hooks/useNewRumors';
+import { hasLiveRumors } from './data/modern/rumors';
 import { ModernNews } from './components/ModernNews';
 
 function defaultState(): LeagueLedgerState {
@@ -233,7 +235,9 @@ export default function App({
   const { leagueReality } = useLeagueReality(state, liveRosters);
   const realityPct = leagueReality?.pct ?? null;
   // Modern Era: rumors not seen yet put a dot on Traspasos when there is no trade count to show.
-  const newRumors = useNewRumors();
+  // Rumors only count on the season being played (Modern Era 2026–27).
+  const liveRumors = useNewRumors();
+  const newRumors = hasLiveRumors(ERA.id, state.activeSeason) ? liveRumors : 0;
   const navBadges = useMemo(() => {
     const badges = computeNavBadges(state, realityPct, showAllMoves);
     if (newRumors > 0 && !badges.queue) badges.queue = { dot: true, label: 'New rumors' };
@@ -341,7 +345,16 @@ export default function App({
   };
 
   const handleExportJson = () => {
-    const blob = new Blob([JSON.stringify(state, null, 2)], {
+    // The ledger plus your Game Day (games, results, W-L, OVRs) and team, so another device gets it all.
+    let myTeam: string | null = null;
+    try {
+      myTeam = localStorage.getItem(`ui-my-team-${ERA.id}`);
+    } catch {
+      /* ignore */
+    }
+    const gameDay = gameDayBackup(ERA.id);
+    const backup = { ...state, ...(gameDay ? { gameDay } : {}), ...(myTeam !== null ? { myTeam } : {}) };
+    const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
@@ -357,9 +370,11 @@ export default function App({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState>;
+        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown };
         setState(normalizeState(parsed));
-        setToastMessage(t('Imported league ledger backup.'));
+        if (typeof parsed.myTeam === 'string') setStoredMyTeam(parsed.myTeam);
+        const withGames = restoreGameDayBackup(ERA.id, parsed.gameDay);
+        setToastMessage(t(withGames ? 'Imported backup with your games and results.' : 'Imported league ledger backup.'));
       } catch {
         setToastMessage(t('Could not read backup file. Please select a valid JSON export.'));
       }

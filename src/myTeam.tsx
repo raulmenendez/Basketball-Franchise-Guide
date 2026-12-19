@@ -22,6 +22,18 @@ function readMyTeam(): string | null {
   }
 }
 
+const MY_TEAM_EVENT = 'my-team-changed';
+
+/** Sets the team of this era from outside the provider (e.g. importing a backup). */
+export function setStoredMyTeam(id: string) {
+  try {
+    localStorage.setItem(keyFor(ERA.id), id);
+  } catch {
+    /* ignore */
+  }
+  window.dispatchEvent(new Event(MY_TEAM_EVENT));
+}
+
 interface MyTeamValue {
   /** Team id, or null when playing with the app's own colours. */
   teamId: string | null;
@@ -50,6 +62,15 @@ export function MyTeamProvider({ season, children }: { season: SeasonId; childre
   // First visit to this era: ask which team they play with.
   const [pickerOpen, setPickerOpen] = useState(() => stored === null);
   const teamId = stored || null;
+  useEffect(() => {
+    const sync = () => {
+      const v = readMyTeam();
+      setStored(v);
+      if (v !== null) setPickerOpen(false);
+    };
+    window.addEventListener(MY_TEAM_EVENT, sync);
+    return () => window.removeEventListener(MY_TEAM_EVENT, sync);
+  }, []);
 
   const choose = useCallback((id: string | null) => {
     try {

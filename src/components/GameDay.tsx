@@ -803,6 +803,7 @@ export function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>
         <div className="mt-1.5 text-[11.5px] text-rose-700 font-mono break-all">{msg.bad.slice(0, 5).join(' · ')}</div>
       )}
       <div className="text-[11px] text-slate-500 mt-1.5">{t('Results you already noted are kept, unless the line brings one.')}</div>
+      <div className="text-[11px] text-slate-500 mt-1">{t('Coming from another device? Tap «Send results» there and paste it here.')}</div>
       {m.hasRealSchedule && m.myTeam && (
         <div className="mt-2.5 pt-2.5 border-t border-slate-200">
           <div className="text-[12px] text-slate-700 mb-1.5">{t('First season of the era: 2K plays the real schedule.')}</div>
@@ -1280,6 +1281,13 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
   const m = useMatchup(state, selected, onSetDay);
+  // The Agenda moved to another day (beside this page on PCs and landscape tablets, or from
+  // the calendar): drop the game picked by hand so the preview follows the next game again.
+  const [shownDay, setShownDay] = useState(m.day);
+  if (shownDay !== m.day) {
+    setShownDay(m.day);
+    setSelected(null);
+  }
   const gameLabel = useGameLabel();
   const [editDay, setEditDay] = useState<string | null>(null);
   const [scoreDay, setScoreDay] = useState<string | null>(null);
@@ -1446,17 +1454,33 @@ export function GameDayPage({ state, onBack, onSetDay }: { state: LeagueLedgerSt
           {DNA_SKILLS.map((k) => {
             const a = dnaMine[k];
             const b = dnaTheirs[k];
+            // The better side of each category stands out: its number in a pill of the team's
+            // colour and its bar at full strength; the other side fades.
+            const num = (v: number, win: boolean, color: string, right?: boolean) => (
+              <span
+                className={`${right ? 'justify-self-start' : 'justify-self-end'} inline-flex items-center justify-center min-w-[26px] h-[20px] px-1 rounded-md text-[12px] tabular-nums ${
+                  win ? 'font-extrabold shadow-xs' : 'font-semibold text-slate-400'
+                }`}
+                style={win ? { backgroundColor: color, color: luminance(color) > 0.45 ? '#0f172a' : '#fff' } : undefined}
+              >
+                {v}
+              </span>
+            );
             return (
-              <li key={k} className="grid grid-cols-[26px_1fr_96px_1fr_26px] sm:grid-cols-[28px_1fr_120px_1fr_28px] items-center gap-1.5 my-1.5">
-                <span className={`text-[12px] font-bold text-right tabular-nums ${a > b ? 'text-slate-900' : 'text-slate-400'}`}>{a}</span>
+              <li key={k} className="grid grid-cols-[30px_1fr_96px_1fr_30px] sm:grid-cols-[32px_1fr_120px_1fr_32px] items-center gap-1.5 my-1.5">
+                {num(a, a > b, myColor)}
                 <div className="h-2 rounded bg-slate-100 flex justify-end overflow-hidden">
-                  <div className="h-full rounded" style={{ width: `${a}%`, backgroundColor: myColor }} />
+                  <div className="h-full rounded" style={{ width: `${a}%`, backgroundColor: myColor, opacity: a >= b ? 1 : 0.3 }} />
                 </div>
-                <span className="text-[11.5px] text-center font-semibold text-slate-700 leading-tight">{t(SKILL_LABEL[k])}</span>
+                <span className={`text-[11.5px] text-center leading-tight ${a === b ? 'font-semibold text-slate-700' : 'font-bold text-slate-900'}`}>
+                  <span className={`${a > b ? '' : 'invisible'} text-[9px] mr-0.5`} style={{ color: myColor }} aria-hidden="true">◀</span>
+                  {t(SKILL_LABEL[k])}
+                  <span className={`${b > a ? '' : 'invisible'} text-[9px] ml-0.5`} style={{ color: theirColor }} aria-hidden="true">▶</span>
+                </span>
                 <div className="h-2 rounded bg-slate-100 overflow-hidden">
-                  <div className="h-full rounded" style={{ width: `${b}%`, backgroundColor: theirColor }} />
+                  <div className="h-full rounded" style={{ width: `${b}%`, backgroundColor: theirColor, opacity: b >= a ? 1 : 0.3 }} />
                 </div>
-                <span className={`text-[12px] font-bold tabular-nums ${b > a ? 'text-slate-900' : 'text-slate-400'}`}>{b}</span>
+                {num(b, b > a, theirColor, true)}
               </li>
             );
           })}
