@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Trash2, UserMinus, UserX } from 'lucide-react';
+import { ArrowLeftRight, Cross, HeartPulse, Trash2, UserMinus, UserX } from 'lucide-react';
 import { useEffect } from 'react';
 import type { Player } from '../types/nba';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -13,6 +13,9 @@ interface PlayerActionSheetProps {
   onRetire: () => void;
   onRelease: () => void;
   onRemoveCustom: () => void;
+  /** Injury note (live league only, shown with canTrade). */
+  injured?: boolean;
+  onToggleInjury?: () => void;
 }
 
 /**
@@ -29,6 +32,8 @@ export function PlayerActionSheet({
   onRetire,
   onRelease,
   onRemoveCustom,
+  injured,
+  onToggleInjury,
 }: PlayerActionSheetProps) {
   const { t } = usePrefs();
 
@@ -84,6 +89,12 @@ export function PlayerActionSheet({
                 <UserX className="w-4 h-4" />
                 {t('Release')}
               </button>
+              {onToggleInjury && (
+                <button type="button" onClick={run(onToggleInjury)} className={`${itemClass} ${injured ? 'text-emerald-700' : 'text-slate-700'}`}>
+                  {injured ? <HeartPulse className="w-4 h-4" /> : <Cross className="w-4 h-4" />}
+                  {injured ? t('Mark as healthy again') : t('Mark as injured')}
+                </button>
+              )}
             </>
           )}
           {canRemoveCustom && (

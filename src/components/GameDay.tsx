@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cross, Pencil, X } from 'lucide-react';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
@@ -24,6 +24,7 @@ import {
   EDGE_TIP,
   headToHead,
   useRealSchedule,
+  useInjuries,
   HeadToHead,
   loadRealSchedule,
   realScheduleAvailable,
@@ -57,6 +58,7 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
   const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id, myTeam ?? '');
+  const { injured } = useInjuries(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
   const to = milestones.find((m) => m.key === 'finals')!.date;
@@ -96,12 +98,12 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
 
   const rosters = useMemo(() => (data ? computeLeagueRosters(state) : {}), [data, state]);
   const mine = useMemo(
-    () => (data && myTeam ? startingFive(rosters[myTeam], data, saved.ovr) : []),
-    [data, myTeam, rosters, saved.ovr]
+    () => (data && myTeam ? startingFive(rosters[myTeam], data, saved.ovr, injured) : []),
+    [data, myTeam, rosters, saved.ovr, injured]
   );
   const theirs = useMemo(
-    () => (data && rival ? startingFive(rosters[rival], data, saved.ovr) : []),
-    [data, rival, rosters, saved.ovr]
+    () => (data && rival ? startingFive(rosters[rival], data, saved.ovr, injured) : []),
+    [data, rival, rosters, saved.ovr, injured]
   );
   return {
     season,
@@ -1265,6 +1267,19 @@ function OvrEditor({ p, onSave, onClose }: { p: PlayerProfile; onSave: (v: numbe
   );
 }
 
+/** «For Pippen (injured)»: this starter covers an injured teammate you noted in the roster. */
+function Replaces({ p }: { p: PlayerProfile }) {
+  const { t } = usePrefs();
+  if (!p.replaces) return null;
+  const name = p.replaces.name.split(' ').slice(1).join(' ') || p.replaces.name;
+  return (
+    <div className="text-[11px] font-semibold text-red-700 truncate" title={t('Starts for {player} (injured)', { player: p.replaces.name })}>
+      <Cross className="inline w-3 h-3 -mt-0.5 mr-0.5" aria-hidden="true" />
+      {t('For {player}', { player: name })}
+    </div>
+  );
+}
+
 function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
   p: PlayerProfile;
   q: PlayerProfile;
@@ -1284,6 +1299,7 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
               <Ovr p={p} onEdit={() => setEditing(editing === p ? null : p)} />
               <b className="text-[14px] text-slate-900 truncate" title={p.player.name}>{lastName(p)}</b>
             </div>
+            <Replaces p={p} />
             <Chips p={p} max={3} />
           </div>
         </div>
@@ -1295,6 +1311,7 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome }: {
               <b className="text-[14px] text-slate-900 truncate" title={q.player.name}>{lastName(q)}</b>
               <Ovr p={q} onEdit={() => setEditing(editing === q ? null : q)} />
             </div>
+            <Replaces p={q} />
             <Chips p={q} max={3} align="end" />
           </div>
         </div>
