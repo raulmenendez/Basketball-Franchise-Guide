@@ -1,4 +1,4 @@
-import { AlertTriangle, Camera, Check, ChevronRight, Loader2, PenLine, Trophy, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Loader2, PenLine, Trophy, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, TEAMS } from '../data/era';
@@ -20,7 +20,6 @@ import {
   useStandings,
   winPct,
   WL,
-  openStandings,
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { TeamCrest } from './TeamCrest';
@@ -186,10 +185,13 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   const real = useRealSchedule(ERA.id, season);
   const { teamId: myTeam } = useMyTeam();
   const teams = useMemo(() => seasonTeams(season), [season]);
+  // Opens on your team's conference (the playoff race you are in); without a team, the last one you looked at.
   const [mode, setMode] = useState<Mode>(() => {
+    const mine = teams.find((x) => x.id === myTeam)?.conference as Mode | undefined;
+    if (mine) return mine;
     const s = localStorage.getItem(MODE_KEY);
     if (s === 'East' || s === 'West' || s === 'Division') return s;
-    return (teams.find((x) => x.id === myTeam)?.conference as Mode | undefined) ?? 'East';
+    return 'East';
   });
   const pick = (m: Mode) => {
     setMode(m);
@@ -826,86 +828,5 @@ export function ReviewRow({
         </div>
       )}
     </li>
-  );
-}
-
-/**
- * «Playoff race» card for the Agenda: your conference around your team (5 rows), from the
- * standings you saved; tapping it opens the Standings tab. With nothing saved, it invites you
- * to read a photo of the standings.
- */
-export function PlayoffRaceCard({ state }: { state: LeagueLedgerState }) {
-  const { t, lang } = usePrefs();
-  const season = state.activeSeason;
-  const saved = useStandings(ERA.id, season);
-  const { teamId: myTeam } = useMyTeam();
-  const teams = useMemo(() => seasonTeams(season), [season]);
-
-  const header = (label: string, action = t('See all')) => (
-    <div className="flex items-center justify-between gap-2 mb-1">
-      <span className="flex items-center gap-1.5 font-condensed text-[12px] font-bold uppercase tracking-[0.12em] text-slate-500 truncate">
-        <Trophy className="w-3.5 h-3.5 shrink-0" />
-        {label}
-      </span>
-      <span className="shrink-0 inline-flex items-center text-[13px] font-semibold text-brand-ink">
-        {action}
-        <ChevronRight className="w-4 h-4" />
-      </span>
-    </div>
-  );
-
-  const box = 'mt-2.5 block w-full text-left rounded-2xl border border-slate-200 bg-white px-3.5 py-3 cursor-pointer hover:border-slate-300';
-
-  if (!saved) {
-    return (
-      <button type="button" onClick={openStandings} className={box}>
-        {header(t('Standings'), t('Read photo'))}
-        <p className="text-[13px] leading-snug text-slate-600">{t('Read a photo of Team Standings from your save to follow the playoff race here.')}</p>
-      </button>
-    );
-  }
-
-  const mine = teams.find((x) => x.id === myTeam);
-  const counts = (c: Conference) => teams.filter((x) => x.conference === c && saved.rows[x.id]).length;
-  const conference: Conference = mine && saved.rows[mine.id] ? mine.conference : counts('West') > counts('East') ? 'West' : 'East';
-  const rows = sortStandings(teams.filter((x) => x.conference === conference && saved.rows[x.id]).map((x) => ({ id: x.id, wl: saved.rows[x.id] })));
-  if (!rows.length) return null;
-  const at = Math.max(0, rows.findIndex((r) => r.id === myTeam));
-  const start = Math.max(0, Math.min(at - 2, rows.length - 5));
-  const shown = rows.slice(start, start + 5);
-  const leader = rows[0].wl;
-  const updated = new Date(saved.updated).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short' });
-
-  return (
-    <button type="button" onClick={openStandings} className={box} aria-label={t('Open the standings')}>
-      {header(t('Playoff race · {conf}', { conf: t(conference) }))}
-      <table className="w-full text-[14px] tabular-nums">
-        <tbody>
-          {shown.map((r, i) => {
-            const rank = start + i + 1;
-            const me = r.id === myTeam;
-            const gb = gamesBehind(leader, r.wl);
-            return (
-              <tr key={r.id} className={`border-t border-slate-100 dark:border-slate-200 ${me ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}>
-                <td className="w-6 py-1.5 text-center text-slate-500 font-medium">{rank}</td>
-                <td className="py-1.5 pl-1">
-                  <span className="flex items-center gap-2 min-w-0">
-                    <TeamCrest teamId={r.id} size="sm" season={season} />
-                    <span className="truncate text-slate-900">
-                      <TeamName id={r.id} season={season} />
-                    </span>
-                  </span>
-                </td>
-                <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
-                  {r.wl.w}-{r.wl.l}
-                </td>
-                <td className="py-1.5 pl-1 w-12 text-right text-slate-500">{gb ? gb.toFixed(1) : '–'}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <div className="mt-1 text-[12px] text-slate-500">{t('Updated {date}', { date: updated })}</div>
-    </button>
   );
 }

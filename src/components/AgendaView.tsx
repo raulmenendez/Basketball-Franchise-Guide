@@ -1,5 +1,4 @@
 import { GameDayCard } from './GameDay';
-import { PlayoffRaceCard } from './StandingsView';
 import type { MovePlayer } from './LineupPhoto';
 import { SyncPhotosButton } from './SyncPhotos';
 import { SeasonCalendarSheet } from './SeasonCalendar';
@@ -339,8 +338,6 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
         </div>
       )}
 
-      {/* Your place in the standings, all year round (on mobile the Standings tab is reached from here and from the menu) */}
-      {onOpenGameDay && <PlayoffRaceCard state={state} />}
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
       {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
