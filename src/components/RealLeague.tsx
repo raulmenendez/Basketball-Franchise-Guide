@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { ChevronLeft, ChevronRight, PlayCircle, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
@@ -283,8 +283,20 @@ export function RealResultsPanel({
 
 const isMine = (g: RealResult, team: string | null) => Boolean(team && (g.away === team || g.home === team));
 
+/**
+ * A YouTube search for the game's highlights, worded like the league channel's titles
+ * («Magic at Hawks full game highlights December 19, 2026»). Only a link: nothing is embedded.
+ */
+function highlightsUrl(away: string, home: string, day: string) {
+  const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  const q = `${away} at ${home} full game highlights ${date}`;
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+}
+
 function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: SeasonId; myTeam: string | null; mine?: Game }) {
   const { t } = usePrefs();
+  const { getLook } = useTeamLook();
+  const teamName = (id: string) => getLook(id, season)?.name ?? id;
   const yours = isMine(game, myTeam);
   const side = (id: string, pts: number, won: boolean, home: boolean) => (
     <div className={`flex items-center gap-2 ${won ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
@@ -314,6 +326,16 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
           {game.homeBest && <BestLine best={game.homeBest} won={game.homePts > game.awayPts} />}
         </div>
       )}
+      <a
+        href={highlightsUrl(teamName(game.away), teamName(game.home), game.day)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-red-700 dark:text-red-400 hover:underline"
+      >
+        <PlayCircle className="w-3.5 h-3.5" aria-hidden />
+        {t('Highlights')}
+        <span className="sr-only"> ({t('opens YouTube')})</span>
+      </a>
       {noted && (
         <div className={`mt-1 text-[12px] ${(noted.result === 'W') === realWon ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600'}`}>
           {t('In your league: {result}', {
