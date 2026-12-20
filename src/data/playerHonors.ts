@@ -11,6 +11,13 @@
 export type PlayerHonor = 'legend' | 'hof';
 
 const NBA_75: string[] = [
+  // LeBron Era newcomers and young stars on the 75th Anniversary Team
+  'anthony-davis',
+  'damian-lillard',
+  'giannis-antetokounmpo',
+  'james-harden',
+  'kawhi-leonard',
+  'stephen-curry',
   'allen-iverson',
   'carmelo-anthony',
   'charles-barkley',

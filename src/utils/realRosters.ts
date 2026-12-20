@@ -68,6 +68,10 @@ export const normalizeName = (name: string) =>
 export const ALIASES: Record<string, string> = {
   mettaworldpeace: 'ronartest',
   armengilliam: 'armongilliam',
+  // LeBron Era: Wikipedia uses today's names or full names
+  ronartest: 'mettaworldpeace',
+  eneskanterfreedom: 'eneskanter',
+  oleksiyalexlen: 'alexlen',
 };
 
 export type NameIndex = Map<string, Player>;

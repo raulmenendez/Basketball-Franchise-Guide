@@ -80,6 +80,14 @@ const IDENTITY_CHANGES: IdentityChange[] = [
   { teamId: 'NOH', from: '2007-08', primary: '#00778B', secondary: '#C8A970', city: 'New Orleans' },
   // Seattle → Oklahoma City (2008). In your league it only happens if you allow it, so only the real view shows it
   { teamId: 'SEA', from: '2008-09', primary: '#007AC1', secondary: '#EF3B24', city: 'Oklahoma City', name: 'Thunder', abbr: 'OKC', realOnly: true },
+
+  // ---- LeBron Era (2010–2016) ----
+  // In MyNBA these happen on their own at the real date, so your league shows them too
+  { teamId: 'NJN', from: '2012-13', primary: '#000000', secondary: '#777D84', city: 'Brooklyn', abbr: 'BKN' }, // New Jersey → Brooklyn
+  { teamId: 'NOH', from: '2013-14', primary: '#0C2340', secondary: '#C8102E', name: 'Pelicans', abbr: 'NOP' }, // Hornets → Pelicans
+  { teamId: 'CHA', from: '2014-15', primary: '#1D1160', secondary: '#00788C', name: 'Hornets' }, // Bobcats → Hornets
+  { teamId: 'WAS', from: '2011-12', primary: '#002B5C', secondary: '#E31837' }, // red, white & blue again
+  { teamId: 'MIL', from: '2015-16', primary: '#00471B', secondary: '#EEE1C6' }, // green & cream
 ];
 
 export interface TeamLook {

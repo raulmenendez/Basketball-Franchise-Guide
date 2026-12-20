@@ -83,6 +83,12 @@ const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
   '1991-92': { season: '1991-11-01', playoffs: '1992-04-23' },
   '2002-03': { season: '2002-10-29', playoffs: '2003-04-19' },
   '2010-11': { season: '2010-10-26', deadline: '2011-02-24', playoffs: '2011-04-16', finals: '2011-05-31' },
+  // LeBron Era: 2011 lockout (free agency on Dec 9, 66-game season from Christmas Day), then the usual calendar.
+  '2011-12': { freeAgency: '2011-12-09', season: '2011-12-25', deadline: '2012-03-15', playoffs: '2012-04-28', finals: '2012-06-12' },
+  '2012-13': { season: '2012-10-30', deadline: '2013-02-21', playoffs: '2013-04-20', finals: '2013-06-06' },
+  '2013-14': { season: '2013-10-29', deadline: '2014-02-20', playoffs: '2014-04-19', finals: '2014-06-05' },
+  '2014-15': { season: '2014-10-28', deadline: '2015-02-19', playoffs: '2015-04-18', finals: '2015-06-04' },
+  '2015-16': { season: '2015-10-27', deadline: '2016-02-18', playoffs: '2016-04-16', finals: '2016-06-02' },
   // Modern Era: 2022–23 to 2025–26 (real schedules) and the season being played (dates announced by the NBA).
   '2022-23': { season: '2022-10-18', deadline: '2023-02-09', playoffs: '2023-04-15' },
   '2023-24': { season: '2023-10-24', deadline: '2024-02-08', playoffs: '2024-04-20' },
@@ -106,7 +112,7 @@ export function seasonMilestones(season: SeasonId): Milestone[] {
   const deadline = midTrades.length ? midTrades.sort()[midTrades.length - 1] : null;
   return [
     { key: 'draft', label: 'Draft', date: DRAFT_DATES[y] ?? `${y}-06-25`, approx: !DRAFT_DATES[y] },
-    { key: 'freeAgency', label: 'Free agency', date: `${y}-07-01`, approx: false },
+    { key: 'freeAgency', label: 'Free agency', date: sp.freeAgency ?? `${y}-07-01`, approx: false },
     { key: 'season', label: 'Regular season', date: sp.season ?? `${y}-11-01`, approx: !sp.season },
     { key: 'deadline', label: 'Trade deadline', date: sp.deadline ?? deadline ?? `${y + 1}-02-20`, approx: !sp.deadline && !deadline },
     { key: 'playoffs', label: 'Playoffs', date: sp.playoffs ?? `${y + 1}-04-20`, approx: !sp.playoffs },

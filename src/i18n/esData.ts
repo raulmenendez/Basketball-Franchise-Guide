@@ -47,6 +47,16 @@ export const ERA_NOTES_ES: Record<SeasonId, string> = {
     'Shaq a Cleveland, Vince Carter a Orlando y Richard Jefferson a San Antonio; los Lakers repiten ante Boston y cierran la Era Kobe.',
   '2010-11':
     'Noche inaugural de la Era LeBron en NBA 2K (26 oct. 2010): tras «The Decision», LeBron James y Chris Bosh se unen a Dwyane Wade en Miami. Amar’e Stoudemire es knick, Carlos Boozer bull y los Lakers buscan el tercer anillo seguido. Carmelo Anthony (Nueva York) y Deron Williams (New Jersey) cambian de equipo en febrero, Derrick Rose es el MVP más joven y los Mavericks de Dirk Nowitzki ganan la final a Miami.',
+  '2011-12':
+    'El cierre patronal retrasa el inicio al día de Navidad (66 partidos). Chris Paul acaba en los Clippers tras el veto al traspaso a los Lakers, Tyson Chandler se une a los Knicks, llega la «Linsanity» y LeBron gana su primer anillo.',
+  '2012-13':
+    'Los Nets se mudan a Brooklyn con Joe Johnson; Steve Nash y Dwight Howard se unen a Kobe, James Harden es traspasado a Houston días antes del estreno, Ray Allen ficha por Miami y los Heat repiten título.',
+  '2013-14':
+    'Pierce, Garnett y Terry se van a Brooklyn, Dwight Howard ficha por Houston, Iguodala por Golden State y New Orleans pasa a ser los Pelicans. Kevin Durant es MVP y los Spurs ganan la final a Miami.',
+  '2014-15':
+    'LeBron vuelve a Cleveland y Kevin Love le sigue, los Bobcats recuperan el nombre de Charlotte Hornets y Pau Gasol ficha por Chicago. Stephen Curry es MVP y Golden State gana su primer anillo en 40 años.',
+  '2015-16':
+    'LaMarcus Aldridge ficha por San Antonio, los Warriors ganan 73 partidos y Kobe Bryant juega su temporada de despedida (60 puntos en su último partido). Cleveland remonta un 3–1 y gana el anillo.',
   '2022-23': 'Temporada en preparación. La Era Moderna empieza aquí (NBA 2K23): faltan las plantillas y movimientos de 2022–23; su calendario real ya está listo.',
   '2023-24': 'Temporada en preparación (NBA 2K24 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
   '2024-25': 'Temporada en preparación (NBA 2K25 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',

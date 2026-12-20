@@ -34,7 +34,7 @@ const ERAS = {
   magic: { from: 1983, to: 1990 },
   jordan: { from: 1991, to: 2001 },
   kobe: { from: 2002, to: 2009 },
-  lebron: { from: 2010, to: 2010 },
+  lebron: { from: 2010, to: 2015 },
 };
 
 /** App team id → Wikipedia franchise name for a season, or null if the team did not play then. */
@@ -43,11 +43,12 @@ function franchise(id, y, era) {
     ATL: 'Atlanta Hawks', BOS: 'Boston Celtics', CHI: 'Chicago Bulls', CLE: 'Cleveland Cavaliers',
     DAL: 'Dallas Mavericks', DEN: 'Denver Nuggets', DET: 'Detroit Pistons', GSW: 'Golden State Warriors',
     HOU: 'Houston Rockets', IND: 'Indiana Pacers', LAL: 'Los Angeles Lakers', MIL: 'Milwaukee Bucks',
-    NJN: 'New Jersey Nets', NYK: 'New York Knicks', PHI: 'Philadelphia 76ers', PHX: 'Phoenix Suns',
+    NYK: 'New York Knicks', PHI: 'Philadelphia 76ers', PHX: 'Phoenix Suns',
     POR: 'Portland Trail Blazers', SAS: 'San Antonio Spurs', UTA: 'Utah Jazz',
   };
   if (always[id]) return always[id];
   switch (id) {
+    case 'NJN': return y >= 2012 ? 'Brooklyn Nets' : 'New Jersey Nets';
     case 'LAC': return y <= 1983 ? 'San Diego Clippers' : 'Los Angeles Clippers';
     case 'SAC': return y <= 1984 ? 'Kansas City Kings' : 'Sacramento Kings';
     case 'WAS': return y <= 1996 ? 'Washington Bullets' : 'Washington Wizards';
@@ -55,14 +56,14 @@ function franchise(id, y, era) {
     case 'SEA': return era === 'lebron' ? null : y <= 2007 ? 'Seattle SuperSonics' : 'Oklahoma City Thunder';
     case 'OKC': return era === 'lebron' ? 'Oklahoma City Thunder' : null;
     case 'MIA': return y >= 1988 ? 'Miami Heat' : null;
-    case 'CHA': return y >= 1988 && y <= 2001 ? 'Charlotte Hornets' : y >= 2004 ? 'Charlotte Bobcats' : null;
+    case 'CHA': return y >= 1988 && y <= 2001 ? 'Charlotte Hornets' : y >= 2014 ? 'Charlotte Hornets' : y >= 2004 ? 'Charlotte Bobcats' : null;
     case 'MIN': return y >= 1989 ? 'Minnesota Timberwolves' : null;
     case 'ORL': return y >= 1989 ? 'Orlando Magic' : null;
     case 'TOR': return y >= 1995 ? 'Toronto Raptors' : null;
     // The Jordan era keeps the 2001-02 Memphis Grizzlies under the Vancouver team id.
     case 'VAN': return era === 'jordan' && y >= 1995 ? (y <= 2000 ? 'Vancouver Grizzlies' : 'Memphis Grizzlies') : null;
     case 'MEM': return (era === 'kobe' || era === 'lebron') && y >= 2001 ? 'Memphis Grizzlies' : null;
-    case 'NOH': return y >= 2002 ? (y === 2005 || y === 2006 ? 'New Orleans/Oklahoma City Hornets' : 'New Orleans Hornets') : null;
+    case 'NOH': return y >= 2013 ? 'New Orleans Pelicans' : y >= 2002 ? (y === 2005 || y === 2006 ? 'New Orleans/Oklahoma City Hornets' : 'New Orleans Hornets') : null;
     default: return null;
   }
 }
@@ -88,7 +89,7 @@ const NAME_FIXES = {
   'Michael Sweetney': 'Mike Sweetney', 'Louis Amundson': 'Lou Amundson', 'George L. Johnson': 'George Johnson',
   'Predrag Danilović': 'Sasha Danilović', 'Slava Medvedenko': 'Stanislav Medvedenko', 'Michael Batiste': 'Mike Batiste',
   'Flip Murray': 'Ronald Murray', 'Saša Vujačić': 'Sasha Vujačić', 'Victor Khryapa': 'Viktor Khryapa',
-  'Nene Hilario': 'Nenê', 'Maurice Williams': 'Mo Williams', 'Predrag Stojaković': 'Peja Stojaković', 'Bill Walker': 'Henry Walker',
+  'Nene Hilario': 'Nenê', 'Enes Kanter Freedom': 'Enes Kanter', 'Oleksiy "Alex" Len': 'Alex Len', 'Maurice Williams': 'Mo Williams', 'Predrag Stojaković': 'Peja Stojaković', 'Bill Walker': 'Henry Walker',
 };
 /**
  * Career-table rows that Wikipedia links to the wrong team-season (player article title → wrong → right,
