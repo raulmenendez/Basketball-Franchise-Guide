@@ -379,7 +379,7 @@ const LEBRON: EraDataset = {
         'Start a MyNBA Eras save in the LeBron Era (Opening Night Oct 26, 2010) with the official 2K rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
       teamControlValue: 'All 30 Teams',
       rulesWhy:
-        'Keeps the league at 30 teams and lets you decide the 2011 lockout and the New Jersey → Brooklyn move (2012) and Bobcats → Hornets rebrand (2014) yourself instead of random CPU votes.',
+        'Keeps the league at 30 teams with no random CPU expansions or moves. The real ones (New Jersey → Brooklyn in 2012, Hornets → Pelicans in 2013, Bobcats → Hornets in 2014) happen on their own and the app follows them.',
       partBTitle: 'B. Draft Classes & Deadline Workflow',
       partBRange: '2010–11 Base · 2011–2016',
       partBSteps: [
@@ -411,7 +411,7 @@ const LEBRON: EraDataset = {
         },
         {
           label: 'Six Seasons:',
-          body: 'From Opening Night 2010 to the end of 2015–16: every trade, signing and retirement that changed a real roster, with the real schedule of 2010–11. Team moves (New Jersey → Brooklyn, Hornets → Pelicans, Bobcats → Hornets) appear only in the Real view, because in your save you decide them.',
+          body: 'From Opening Night 2010 to the end of 2015–16: every trade, signing and retirement that changed a real roster, with the real schedule of 2010–11. The app follows the real team moves: Brooklyn Nets from 2012–13, New Orleans Pelicans from 2013–14 and Charlotte Hornets from 2014–15.',
         },
       ],
       turningPoints:
@@ -426,7 +426,7 @@ const LEBRON: EraDataset = {
       },
       coaches: 'Erik Spoelstra, Gregg Popovich, Steve Kerr',
       relocationWhy:
-        'Prevents franchises from moving or rebranding, and lets you decide when (or whether) the Nets move to Brooklyn in 2012.',
+        'Prevents random CPU moves; the real Brooklyn, Pelicans and Hornets changes still happen at their dates.',
     },
   },
   seasons: LEBRON_SEASONS,

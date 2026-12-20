@@ -82,10 +82,10 @@ const IDENTITY_CHANGES: IdentityChange[] = [
   { teamId: 'SEA', from: '2008-09', primary: '#007AC1', secondary: '#EF3B24', city: 'Oklahoma City', name: 'Thunder', abbr: 'OKC', realOnly: true },
 
   // ---- LeBron Era (2010–2016) ----
-  // Moves and rebrands you decide in your own league (relocation off), so only the real view shows them
-  { teamId: 'NJN', from: '2012-13', primary: '#000000', secondary: '#777D84', city: 'Brooklyn', abbr: 'BKN', realOnly: true }, // New Jersey → Brooklyn
-  { teamId: 'NOH', from: '2013-14', primary: '#0C2340', secondary: '#C8102E', name: 'Pelicans', abbr: 'NOP', realOnly: true }, // Hornets → Pelicans
-  { teamId: 'CHA', from: '2014-15', primary: '#1D1160', secondary: '#00788C', name: 'Hornets', realOnly: true }, // Bobcats → Hornets
+  // In MyNBA these happen on their own at the real date, so your league shows them too
+  { teamId: 'NJN', from: '2012-13', primary: '#000000', secondary: '#777D84', city: 'Brooklyn', abbr: 'BKN' }, // New Jersey → Brooklyn
+  { teamId: 'NOH', from: '2013-14', primary: '#0C2340', secondary: '#C8102E', name: 'Pelicans', abbr: 'NOP' }, // Hornets → Pelicans
+  { teamId: 'CHA', from: '2014-15', primary: '#1D1160', secondary: '#00788C', name: 'Hornets' }, // Bobcats → Hornets
   { teamId: 'WAS', from: '2011-12', primary: '#002B5C', secondary: '#E31837' }, // red, white & blue again
   { teamId: 'MIL', from: '2015-16', primary: '#00471B', secondary: '#EEE1C6' }, // green & cream
 ];
