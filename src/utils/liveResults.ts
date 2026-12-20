@@ -12,7 +12,7 @@ const STORAGE_KEY = 'hoops-era-modern-results-v1';
 const MIN_INTERVAL_MS = 30 * 60 * 1000;
 export const LIVE_RESULTS_EVENT = 'hoops-era-live-results';
 
-type Game = [string, string, number, number?, number?];
+type Game = [string, string, number, number?, number?, [string, number, number?, number?]?];
 export interface LiveResults {
   updatedAt: string;
   lastDay?: string;

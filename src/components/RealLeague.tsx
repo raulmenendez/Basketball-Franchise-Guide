@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
-import type { Game, RealGame } from '../utils/gameDay';
+import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
 import { myLeaguePlaces, RealResult, RealTeamLine, realPower, resultDays, resultsOn } from '../utils/realLeague';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
 import { TeamCrest } from './TeamCrest';
@@ -308,6 +308,12 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
     >
       {side(game.away, game.awayPts, game.awayPts > game.homePts, false)}
       {side(game.home, game.homePts, game.homePts > game.awayPts, true)}
+      {(game.awayBest || game.homeBest) && (
+        <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/60 space-y-0.5" aria-label={t('Best players of the night')}>
+          {game.awayBest && <BestLine best={game.awayBest} won={game.awayPts > game.homePts} />}
+          {game.homeBest && <BestLine best={game.homeBest} won={game.homePts > game.awayPts} />}
+        </div>
+      )}
       {noted && (
         <div className={`mt-1 text-[12px] ${(noted.result === 'W') === realWon ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600'}`}>
           {t('In your league: {result}', {
@@ -320,3 +326,20 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
   );
 }
 
+
+/**
+ * One team's top scorer that night, in the same order as the teams above: «★ Jayson Tatum  36 pts ·
+ * 9 reb · 7 ast». The winner's star is gold.
+ */
+function BestLine({ best, won }: { best: BestOfNight; won: boolean }) {
+  const { t } = usePrefs();
+  const [name, pts, reb, ast] = best;
+  const stats = [t('{pts} pts', { pts }), reb ? t('{n} reb', { n: reb }) : null, ast ? t('{n} ast', { n: ast }) : null].filter(Boolean);
+  return (
+    <div className="flex items-center gap-1.5 text-[12px] text-slate-600 min-w-0">
+      <Star className={`w-3.5 h-3.5 shrink-0 ${won ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} aria-hidden />
+      <span className="truncate font-medium text-slate-800">{name}</span>
+      <span className="ml-auto shrink-0 tabular-nums text-slate-500">{stats.join(' · ')}</span>
+    </div>
+  );
+}

@@ -80,10 +80,15 @@ export async function loadRealSchedule(era: EraId, season: SeasonId, teamId: str
 }
 
 /**
- * A game of the real schedule: day, rival, away (1|0), points, rival's points. Games not played
- * yet (the Modern Era season is in progress) have no points.
+ * The team's top scorer that night: name, points, and rebounds and assists when he also led the
+ * team in them (0 or missing when not). Only in the Modern Era results (Wikipedia game logs).
  */
-export type RealGame = [string, string, number, number?, number?];
+export type BestOfNight = [string, number, number?, number?];
+/**
+ * A game of the real schedule: day, rival, away (1|0), points, rival's points, best player. Games
+ * not played yet (the Modern Era season is in progress) have no points.
+ */
+export type RealGame = [string, string, number, number?, number?, BestOfNight?];
 const isPlayed = (g: RealGame): g is [string, string, number, number, number] => g[3] !== undefined && g[4] !== undefined;
 
 const realCache: Record<string, Record<string, RealGame[]>> = {};
@@ -92,8 +97,15 @@ const realCache: Record<string, Record<string, RealGame[]>> = {};
 function withLive(key: string, bundled: Record<string, RealGame[]>): Record<string, RealGame[]> {
   if (key !== LIVE_RESULTS_KEY) return bundled;
   const live = readLiveResults();
-  return live && playedCount(live.teams) >= playedCount(bundled) ? (live.teams as Record<string, RealGame[]>) : bundled;
+  if (!live) return bundled;
+  const liveN = playedCount(live.teams);
+  const bundledN = playedCount(bundled);
+  // Same games: keep the one that knows the best players of each night (older live files do not).
+  if (liveN === bundledN) return bestCount(live.teams) >= bestCount(bundled) ? (live.teams as Record<string, RealGame[]>) : bundled;
+  return liveN > bundledN ? (live.teams as Record<string, RealGame[]>) : bundled;
 }
+const bestCount = (teams: Record<string, RealGame[]>) =>
+  Object.values(teams).reduce((n, list) => n + list.filter((g) => g[5]).length, 0);
 const bundledCache: Record<string, Record<string, RealGame[]>> = {};
 
 /** The real schedule (with real results) of that season, by team; null when there is none. */

@@ -1,4 +1,4 @@
-import type { RealGame } from './gameDay';
+import type { BestOfNight, RealGame } from './gameDay';
 import { sortStandings, winPct, WL } from './standings';
 
 /**
@@ -7,7 +7,7 @@ import { sortStandings, winPct, WL } from './standings';
  * a copy of any outlet's: points of difference per game plus the form of the last 10 games.
  */
 
-type Played = [string, string, number, number, number];
+type Played = [string, string, number, number, number, BestOfNight?];
 const isPlayed = (g: RealGame): g is Played => g[3] !== undefined && g[4] !== undefined;
 
 export interface RealTeamLine {
@@ -70,6 +70,9 @@ export interface RealResult {
   home: string;
   awayPts: number;
   homePts: number;
+  /** Top scorer of each team that night, when the game logs say. */
+  awayBest?: BestOfNight;
+  homeBest?: BestOfNight;
 }
 
 /** Days with at least one game played, oldest first. */
@@ -84,6 +87,9 @@ export function resultsOn(schedule: Record<string, RealGame[]>, day: string): Re
   const out: RealResult[] = [];
   for (const [id, list] of Object.entries(schedule))
     for (const g of list)
-      if (g[0] === day && g[2] === 1 && isPlayed(g)) out.push({ day, away: id, home: g[1], awayPts: g[3], homePts: g[4] });
+      if (g[0] === day && g[2] === 1 && isPlayed(g)) {
+        const home = schedule[g[1]]?.find((h) => h[0] === day && h[1] === id);
+        out.push({ day, away: id, home: g[1], awayPts: g[3], homePts: g[4], awayBest: g[5], homeBest: home?.[5] });
+      }
   return out.sort((a, b) => a.home.localeCompare(b.home));
 }
