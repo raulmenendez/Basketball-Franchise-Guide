@@ -24,7 +24,11 @@ import { LEBRON_SLIDER_PROFILES } from './lebron/gameplaySliders';
 import { LEBRON_RETIREMENTS } from './lebron/historicalRetirements';
 import { LEBRON_SIGNINGS } from './lebron/historicalSignings';
 import { LEBRON_TRADES } from './lebron/historicalTrades';
-import { LEBRON_PLAYER_MAP, LEBRON_PLAYERS_DATABASE } from './lebron/rosters2010';
+import { LEBRON_PLAYERS_DATABASE } from './lebron/rosters2010';
+import { LEBRON_LATER_PLAYERS } from './lebron/laterPlayers';
+import { LEBRON_LATER_TRADES } from './lebron/laterTrades';
+import { LEBRON_LATER_SIGNINGS } from './lebron/laterSignings';
+import { LEBRON_LATER_RETIREMENTS } from './lebron/laterRetirements';
 import { LEBRON_SEASONS, LEBRON_TEAM_MAP, LEBRON_TEAMS } from './lebron/teams2010';
 import { MODERN_SLIDER_PROFILES } from './modern/gameplaySliders';
 import { MODERN_RETIREMENTS, MODERN_SIGNINGS, MODERN_TRADES } from './modern/moves';
@@ -346,6 +350,9 @@ const KOBE: EraDataset = {
   sliders: KOBE_SLIDER_PROFILES,
 };
 
+const LEBRON_PLAYERS: Player[] = [...LEBRON_PLAYERS_DATABASE, ...LEBRON_LATER_PLAYERS];
+const LEBRON_PLAYER_MAP: Record<string, Player> = Object.fromEntries(LEBRON_PLAYERS.map((p) => [p.id, p]));
+
 const LEBRON: EraDataset = {
   meta: {
     id: 'lebron',
@@ -353,12 +360,11 @@ const LEBRON: EraDataset = {
     range: '2010–2016',
     startSeason: '2010-11',
     startLabel: '2010–11',
-    endLabel: '2010–11',
+    endLabel: '2015–16',
     storageKey: 'lebron-era-trade-ledger-v1',
     legacyStorageKeys: [],
-    // First season ready; 2011–12 onward (lockout, summer 2011) comes next.
-    readySeasons: ['2010-11'],
-    signingsReadySeasons: ['2010-11'],
+    readySeasons: 'all',
+    signingsReadySeasons: 'all',
     rosters: {
       kicker: 'NBA 2K LeBron Era Start · Opening Night 2010–11 Rosters (30 Teams)',
       title: '2K LeBron Era Starting Rosters',
@@ -375,7 +381,7 @@ const LEBRON: EraDataset = {
       rulesWhy:
         'Keeps the league at 30 teams and lets you decide the 2011 lockout and the New Jersey → Brooklyn move (2012) and Bobcats → Hornets rebrand (2014) yourself instead of random CPU votes.',
       partBTitle: 'B. Draft Classes & Deadline Workflow',
-      partBRange: '2010–11 Base · 2011 Draft',
+      partBRange: '2010–11 Base · 2011–2016',
       partBSteps: [
         {
           label: 'Step 1 · Trade Deadline',
@@ -383,14 +389,19 @@ const LEBRON: EraDataset = {
           body: 'Almost every big move of 2010–11 happens between Feb 22 and Feb 24, 2011. Set the Agenda to that week and run the **Trades** cards with **Trade Override ON** before the deadline passes in your save.',
         },
         {
-          label: 'Step 2 · Buyouts',
-          title: 'Re-sign the Bought-Out Veterans',
-          body: 'Peja Stojaković (Dallas, in January) and, after the deadline, Mike Bibby (Miami), Troy Murphy (Boston) and Corey Brewer (Dallas) were bought out and signed with contenders. Follow the **Signings** tab to place them.',
+          label: 'Step 2 · 2011 Lockout',
+          title: 'Free Agency Opens on Dec 9, 2011',
+          body: 'In real life the 2011 offseason froze until December: Chris Paul’s trade to the Clippers, Tyson Chandler to New York and the amnesty waivers all happen between Dec 9 and Christmas Day. MyNBA plays a normal summer, so run those cards before your 2011–12 opener.',
         },
         {
-          label: 'Step 3 · 2011 Draft',
+          label: 'Step 3 · Big Summers',
+          title: '2012, 2013 and 2014 Reshape the League',
+          body: 'Nash and Howard to the Lakers and Harden to Houston (2012), Pierce and Garnett to Brooklyn and Dwight to Houston (2013), LeBron back to Cleveland and Kevin Love (2014): keep **Trade Override ON** all offseason and follow the **Trades** and **Signings** tabs day by day.',
+        },
+        {
+          label: 'Step 4 · Draft Classes',
           title: 'Keep the Real Rookies Coming',
-          body: 'If your Era save uses fictional draft classes, load the real 2011 class from **2K Share** via **Scouting > Load Draft Class** so Kyrie Irving, Klay Thompson, Kawhi Leonard and Jimmy Butler arrive on schedule.',
+          body: 'If your Era save uses fictional draft classes, load each real class from **2K Share** via **Scouting > Load Draft Class** so Kyrie Irving, Anthony Davis, Giannis Antetokounmpo, Joel Embiid and Karl-Anthony Towns arrive on schedule.',
         },
       ],
       resources: [
@@ -399,21 +410,21 @@ const LEBRON: EraDataset = {
           body: 'Official NBA 2K LeBron Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
         },
         {
-          label: 'Work in progress:',
-          body: 'The 2010–11 season is ready (Opening Night rosters, trades, signings and the real schedule). The following seasons are being added one by one.',
+          label: 'Six Seasons:',
+          body: 'From Opening Night 2010 to the end of 2015–16: every trade, signing and retirement that changed a real roster, with the real schedule of 2010–11. Team moves (New Jersey → Brooklyn, Hornets → Pelicans, Bobcats → Hornets) appear only in the Real view, because in your save you decide them.',
         },
       ],
       turningPoints:
-        'Keep 3PT volume near `18` attempts a game in `2010–11` and raise it slowly each season; pace stays around 92 possessions.',
+        'Keep 3PT volume near `18` attempts a game in `2010–11` and `2011–12`, then raise it every season up to `24` in `2015–16`; pace climbs from 92 to 96 possessions.',
       retireStep1:
-        'Open the **Retirements** tab each season to see who retired in real life (Oberto in Nov 2010; Shaquille O’Neal in summer 2011). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
+        'Open the **Retirements** tab each season to see who retired in real life (Shaquille O’Neal and Yao Ming in 2011, Jason Kidd and Grant Hill in 2013, Steve Nash in 2015, Kobe Bryant in April 2016). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
       retireStep2:
         'If a star refuses to retire in MyNBA, edit their **Roster > Edit Player > Vitals** age before the offseason so CPU retires them, or release them to Free Agency with a 0-minute rotation.',
       extraNote: {
         label: 'Injured All Season:',
         body: 'Greg Oden, Jeff Pendergraph and Jonas Jerebko missed all of 2010–11 and Yao Ming played only five games: put them on the injured list or out of the rotation so the sim does not use them.',
       },
-      coaches: 'Erik Spoelstra, Phil Jackson, Gregg Popovich',
+      coaches: 'Erik Spoelstra, Gregg Popovich, Steve Kerr',
       relocationWhy:
         'Prevents franchises from moving or rebranding, and lets you decide when (or whether) the Nets move to Brooklyn in 2012.',
     },
@@ -421,11 +432,11 @@ const LEBRON: EraDataset = {
   seasons: LEBRON_SEASONS,
   teams: LEBRON_TEAMS,
   teamMap: LEBRON_TEAM_MAP,
-  players: LEBRON_PLAYERS_DATABASE,
+  players: LEBRON_PLAYERS,
   playerMap: LEBRON_PLAYER_MAP,
-  trades: LEBRON_TRADES,
-  retirements: LEBRON_RETIREMENTS,
-  signings: LEBRON_SIGNINGS,
+  trades: [...LEBRON_TRADES, ...LEBRON_LATER_TRADES].sort(byDate),
+  retirements: [...LEBRON_RETIREMENTS, ...LEBRON_LATER_RETIREMENTS].sort(byDate),
+  signings: [...LEBRON_SIGNINGS, ...LEBRON_LATER_SIGNINGS].sort(byDate),
   sliders: LEBRON_SLIDER_PROFILES,
 };
 

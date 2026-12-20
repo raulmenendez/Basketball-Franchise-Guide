@@ -1,10 +1,11 @@
-Team-season articles: 773
-  fetched 50/773  fetched 100/773  fetched 150/773  fetched 200/773  fetched 250/773  fetched 300/773  fetched 350/773  fetched 400/773  fetched 450/773  fetched 500/773  fetched 550/773  fetched 600/773  fetched 650/773  fetched 700/773  fetched 750/773  fetched 773/773
-Team-seasons without a GS table: 85 (looking up the players that link to them)
-Player articles: 2456
-  fetched 50/2456  fetched 100/2456  fetched 150/2456  fetched 200/2456  fetched 250/2456  fetched 300/2456  fetched 350/2456  fetched 400/2456  fetched 450/2456  fetched 500/2456  fetched 550/2456  fetched 600/2456  fetched 650/2456  fetched 700/2456  fetched 750/2456  fetched 800/2456  fetched 850/2456  fetched 900/2456  fetched 950/2456  fetched 1000/2456  fetched 1050/2456  fetched 1100/2456  fetched 1150/2456  fetched 1200/2456  fetched 1250/2456  fetched 1300/2456  fetched 1350/2456  fetched 1400/2456  fetched 1450/2456  fetched 1500/2456  fetched 1550/2456  fetched 1600/2456  fetched 1650/2456  fetched 1700/2456  fetched 1750/2456  fetched 1800/2456  fetched 1850/2456  fetched 1900/2456  fetched 1950/2456  fetched 2000/2456  fetched 2050/2456  fetched 2100/2456  fetched 2150/2456  fetched 2200/2456  fetched 2250/2456  fetched 2300/2456  fetched 2350/2456  fetched 2400/2456  fetched 2450/2456  fetched 2456/2456
+Team-season articles: 923
+  fetched 50/923  fetched 100/923  fetched 150/923  fetched 200/923  fetched 250/923  fetched 300/923  fetched 350/923  fetched 400/923  fetched 450/923  fetched 500/923  fetched 550/923  fetched 600/923  fetched 650/923  fetched 700/923  fetched 750/923  fetched 800/923  fetched 850/923  fetched 900/923  fetched 923/923
+Team-seasons without a GS table: 86 (looking up the players that link to them)
+Player articles: 2871
+  fetched 50/2871  fetched 100/2871  fetched 150/2871  fetched 200/2871  fetched 250/2871  fetched 300/2871  fetched 350/2871  fetched 400/2871  fetched 450/2871  fetched 500/2871  fetched 550/2871  fetched 600/2871  fetched 650/2871  fetched 700/2871  fetched 750/2871  fetched 800/2871  fetched 850/2871  fetched 900/2871  fetched 950/2871  fetched 1000/2871  fetched 1050/2871  fetched 1100/2871  fetched 1150/2871  fetched 1200/2871  fetched 1250/2871  fetched 1300/2871  fetched 1350/2871  fetched 1400/2871  fetched 1450/2871  fetched 1500/2871  fetched 1550/2871  fetched 1600/2871  fetched 1650/2871  fetched 1700/2871  fetched 1750/2871  fetched 1800/2871  fetched 1850/2871  fetched 1900/2871  fetched 1950/2871  fetched 2000/2871  fetched 2050/2871  fetched 2100/2871  fetched 2150/2871  fetched 2200/2871  fetched 2250/2871  fetched 2300/2871  fetched 2350/2871  fetched 2400/2871  fetched 2450/2871  fetched 2500/2871  fetched 2550/2871  fetched 2600/2871  fetched 2650/2871  fetched 2700/2871  fetched 2750/2871  fetched 2800/2871  fetched 2850/2871  fetched 2871/2871
 Jerseys magic: rosters in 192/194 team-seasons, 2500 numbers, 718 players
 Jerseys jordan: rosters in 311/311 team-seasons, 4400 numbers, 1027 players
 Jerseys kobe: rosters in 238/238 team-seasons, 3437 numbers, 914 players
-Jerseys lebron: rosters in 30/30 team-seasons, 437 numbers, 434 players
-From stats tables: 688 · from player careers: 85 · without data: 0
+Jerseys lebron: rosters in 180/180 team-seasons, 2666 numbers, 848 players
+From stats tables: 837 · from player careers: 86 · without data: 0
+EXIT 0

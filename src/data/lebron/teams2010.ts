@@ -8,6 +8,41 @@ export const LEBRON_SEASONS: { id: SeasonId; label: string; shortLabel: string; 
     eraNote:
       'NBA 2K LeBron Era Opening Night (Oct 26, 2010): after “The Decision”, LeBron James and Chris Bosh join Dwyane Wade in Miami. Amar’e Stoudemire is a Knick, Carlos Boozer a Bull and the Lakers chase a three-peat. Carmelo Anthony (New York) and Deron Williams (New Jersey) are traded in February, Derrick Rose becomes the youngest MVP and Dirk Nowitzki’s Mavericks beat Miami in the Finals.',
   },
+  {
+    id: '2011-12',
+    label: '2011–12 Season (Lockout)',
+    shortLabel: '2011–12',
+    eraNote:
+      "The lockout delays the start to Christmas Day (66 games). Chris Paul goes to the Clippers after the Lakers deal is vetoed, Tyson Chandler joins the Knicks, Linsanity takes over New York and LeBron wins his first title.",
+  },
+  {
+    id: '2012-13',
+    label: '2012–13 Season',
+    shortLabel: '2012–13',
+    eraNote:
+      "The Nets move to Brooklyn and add Joe Johnson; Steve Nash and Dwight Howard join Kobe in Los Angeles, James Harden is traded to Houston days before the opener, Ray Allen joins Miami and the Heat repeat.",
+  },
+  {
+    id: '2013-14',
+    label: '2013–14 Season',
+    shortLabel: '2013–14',
+    eraNote:
+      "Pierce, Garnett and Terry go to Brooklyn, Dwight Howard signs with Houston, Iguodala joins Golden State and New Orleans becomes the Pelicans. Kevin Durant is MVP and the Spurs beat Miami in the Finals.",
+  },
+  {
+    id: '2014-15',
+    label: '2014–15 Season',
+    shortLabel: '2014–15',
+    eraNote:
+      "LeBron returns to Cleveland and Kevin Love follows, the Bobcats become the Charlotte Hornets again and Pau Gasol joins Chicago. Stephen Curry is MVP and Golden State wins its first title in 40 years.",
+  },
+  {
+    id: '2015-16',
+    label: '2015–16 Season',
+    shortLabel: '2015–16',
+    eraNote:
+      "LaMarcus Aldridge signs with San Antonio, the Warriors win 73 games and Kobe Bryant plays his farewell season (60 points in his final game). Cleveland comes back from 3–1 to win the title.",
+  },
 ];
 
 /** The 30 franchises of 2010–11 with that season’s colours. */
