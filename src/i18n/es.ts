@@ -1145,6 +1145,8 @@ export const ES: Record<string, string> = {
   "same as real life": "igual que en la realidad",
   "different from real life": "distinto a la realidad",
   "Best players of the night": "Mejores jugadores de la noche",
+  "Highlights": "Resumen en vídeo",
+  "opens YouTube": "abre YouTube",
   "Places better (+) or worse (−) in your league than in the real power ranking": "Puestos mejor (+) o peor (−) en tu liga que en el power ranking real",
   "The app’s own ranking: points of difference per game plus the form of the last 10 games.": "Ranking propio de la app: diferencia de puntos por partido más la forma de los últimos 10 partidos.",
   "«Your league»: place by win percentage in your standings (the photo has no points).": "«Tu liga»: puesto por porcentaje de victorias en tu clasificación (la foto no trae puntos).",
