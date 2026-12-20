@@ -5,7 +5,9 @@
  *
  * Source: the game logs of Wikipedia's «2026–27 {team} season» articles (CC BY-SA 4.0), read with
  * index.php?action=raw. Same format as src/data/gameDay/schedule-modern-2026-27.json:
- *   teams[id] = [[day, rival, away (1|0), points?, rival's points?], ...]
+ *   teams[id] = [[day, rival, away (1|0), points?, rival's points?, best?], ...]
+ * best = the team's top scorer that night: [name, points, rebounds?, assists?] (rebounds and
+ * assists only when the same player also led the team in them; 0 when not).
  *
  *   node scripts/build-real-results.mjs --out out/schedule-modern-2026-27.json
  *   node scripts/build-real-results.mjs --out src/data/gameDay/schedule-modern-2026-27.json   # refresh the bundled copy
@@ -73,6 +75,33 @@ async function raw(title) {
   }
 }
 
+/** "[[Mitchell Robinson|Robinson]]" → "Mitchell Robinson"; plain text stays as written. */
+const fullName = (s) =>
+  s.replace(/\{\{tooltip\|[^|}]*\|([^}]*)\}\}/gi, '$1').replace(/\[\[([^|\]]*)(?:\|[^\]]+)?\]\]/g, (_, target) => target.replace(/\s*\([^)]*\)$/, '')).replace(/<[^>]+>/g, '').replace(/'''?/g, '').trim();
+/** A leader cell: "[[Paul George]] (38)" / "Brown, Tatum (25)" → { names, value }. */
+function leader(cell) {
+  const m = fullName(cell ?? '').match(/^(.+?)\s*\((\d+)\)\s*$/);
+  // "three players" (a tie with no names) says nothing about who.
+  if (!m || /\bplayers\b/i.test(m[1])) return null;
+  return { names: m[1].split(/\s*(?:,|\/)\s*/), value: Number(m[2]) };
+}
+/** Same player, also when one cell has only the surname ("Tatum" / "Jayson Tatum"). */
+const samePlayer = (a, b) => a === b || a.endsWith(` ${b}`) || b.endsWith(` ${a}`);
+/** The team's top scorer of the night, with rebounds and assists when he also led them. */
+export function bestOfNight(cells) {
+  const pts = leader(cells[4]);
+  if (!pts) return null;
+  const name = pts.names.join(' / ');
+  if (pts.names.length > 1) return [name, pts.value];
+  const also = (cell) => {
+    const l = leader(cell);
+    return l && l.names.some((n) => samePlayer(n, pts.names[0])) ? l.value : 0;
+  };
+  const best = [name, pts.value, also(cells[5]), also(cells[6])];
+  while (best.length > 2 && best[best.length - 1] === 0) best.pop();
+  return best;
+}
+
 /** Regular-season games of one team-season article. */
 export function parseGameLog(id, wikitext) {
   const text = stripRefs(wikitext);
@@ -89,9 +118,14 @@ export function parseGameLog(id, wikitext) {
     const away = opp.startsWith('@');
     const rival = SHORT[opp.replace(/^@\s*/, '').replace(/\s*\(.*\)$/, '').trim()];
     if (!day || !rival) throw new Error(`${id}: cannot read game ${cells[0]}: ${cells[1]} / ${cells[2]}`);
-    const score = cells[3].match(/\{\{NBA game\|[^}]*pf=(\d+)\|pa=(\d+)/);
+    const score = cells[3].match(/\{\{NBA game\|[^}]*pf=(\d+)\|+pa=(\d+)/);
     const played = score && !cells[3].startsWith('<!--');
-    games.push(played ? [day, rival, away ? 1 : 0, Number(score[1]), Number(score[2])] : [day, rival, away ? 1 : 0]);
+    if (!played) {
+      games.push([day, rival, away ? 1 : 0]);
+      continue;
+    }
+    const best = bestOfNight(cells);
+    games.push([day, rival, away ? 1 : 0, Number(score[1]), Number(score[2]), ...(best ? [best] : [])]);
   }
   return games.sort((a, b) => a[0].localeCompare(b[0]));
 }
@@ -123,16 +157,16 @@ for (const [id, name] of Object.entries(TEAMS)) {
 // A game is played once either side has it: fill the other side's score (pages are edited at different times).
 for (const [id, games] of Object.entries(teams)) {
   for (const g of games) {
-    if (g.length === 5) continue;
-    const other = teams[g[1]]?.find((o) => o[0] === g[0] && o[1] === id && o.length === 5);
+    if (g.length >= 5) continue;
+    const other = teams[g[1]]?.find((o) => o[0] === g[0] && o[1] === id && o.length >= 5);
     if (other) g.push(other[4], other[3]);
   }
 }
 
-const played = Object.values(teams).reduce((n, g) => n + g.filter((x) => x.length === 5).length, 0) / 2;
-const last = Object.values(teams).flat().filter((g) => g.length === 5).map((g) => g[0]).sort().at(-1);
+const played = Object.values(teams).reduce((n, g) => n + g.filter((x) => x.length >= 5).length, 0) / 2;
+const last = Object.values(teams).flat().filter((g) => g.length >= 5).map((g) => g[0]).sort().at(-1);
 if (prev?.teams) {
-  const before = Object.values(prev.teams).reduce((n, g) => n + g.filter((x) => x.length === 5).length, 0) / 2;
+  const before = Object.values(prev.teams).reduce((n, g) => n + g.filter((x) => x.length >= 5).length, 0) / 2;
   if (played + 5 < before) throw new Error(`Fewer games played than the last run (${played} < ${before}): not publishing`);
 }
 
