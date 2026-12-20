@@ -12,7 +12,8 @@
  *   node scripts/build-modern-schedules.mjs --offline  # only uses scripts/.cache/modern
  *   ONLY=2024-25 node scripts/build-modern-schedules.mjs
  *
- * Output: src/data/gameDay/schedule-modern-{season}.json
+ * Output: src/data/gameDay/schedule-steph-{season}.json (Steph Era: 2016–17, its first season, and
+ * 2021–22 to 2025–26, the first seasons of NBA 2K23–2K26)
  *   teams[teamId] = [[YYYY-MM-DD, rivalId, away (1|0), points, rival points], ...]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -23,7 +24,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'scripts', '.cache', 'modern');
 const OFFLINE = process.argv.includes('--offline');
 const USER_AGENT = 'Mozilla/5.0 (compatible; nba-eras-modern/1.0; open-data build script)';
-const SEASONS = ['2022-23', '2023-24', '2024-25', '2025-26'].filter((s) => !process.env.ONLY || s === process.env.ONLY);
+/** Opening Night of each season: earlier rows are preseason games listed as regular ones. */
+const OPENING = { '2016-17': '2016-10-25', '2021-22': '2021-10-19', '2022-23': '2022-10-18', '2023-24': '2023-10-24', '2024-25': '2024-10-22', '2025-26': '2025-10-21' };
+const SEASONS = Object.keys(OPENING).filter((s) => !process.env.ONLY || s === process.env.ONLY);
 
 /** App team id → franchise name used by Wikipedia. */
 const TEAMS = {
@@ -41,7 +44,7 @@ const BY_NAME = Object.fromEntries(Object.entries(TEAMS).map(([id, name]) => [na
 const SHORT = {
   Atlanta: 'ATL', Boston: 'BOS', Brooklyn: 'BKN', Charlotte: 'CHA', Chicago: 'CHI', Cleveland: 'CLE',
   Dallas: 'DAL', Denver: 'DEN', Detroit: 'DET', 'Golden State': 'GSW', Houston: 'HOU', Indiana: 'IND',
-  'L.A. Clippers': 'LAC', 'LA Clippers': 'LAC', 'L.A. Lakers': 'LAL', 'LA Lakers': 'LAL', Memphis: 'MEM',
+  'L.A. Clippers': 'LAC', 'L. A. Clippers': 'LAC', 'LA Clippers': 'LAC', 'L.A. Lakers': 'LAL', 'L. A. Lakers': 'LAL', 'LA Lakers': 'LAL', Memphis: 'MEM',
   Miami: 'MIA', Milwaukee: 'MIL', Minnesota: 'MIN', 'New Orleans': 'NOP', 'New York': 'NYK',
   'Oklahoma City': 'OKC', Oklahoma: 'OKC', Orlando: 'ORL', Philadelphia: 'PHI', Phoenix: 'PHX', Portland: 'POR',
   Sacramento: 'SAC', 'San Antonio': 'SAS', Toronto: 'TOR', Utah: 'UTA', Washington: 'WAS',
@@ -76,10 +79,14 @@ for (const season of SEASONS) {
   const wiki = `${y}–${season.slice(5)}`;
   /** "November 25" → YYYY-11-25 (Jul–Dec of the first year, Jan–Jun of the second). */
   const isoDay = (text) => {
-    const m = text.match(/(January|February|March|April|May|June|July|August|September|October|November|December) (\d{1,2})/);
-    if (!m) return null;
-    const month = MONTHS[m[1]];
-    return `${month >= 7 ? y : y + 1}-${String(month).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    const NAMES = 'January|February|March|April|May|June|July|August|September|October|November|December';
+    // "January 1" or "1 January" (some 2021–22 logs)
+    const m = text.match(new RegExp(`(${NAMES}) (\\d{1,2})`));
+    const d = m ? null : text.match(new RegExp(`(\\d{1,2}) (${NAMES})`));
+    if (!m && !d) return null;
+    const month = MONTHS[m ? m[1] : d[2]];
+    const day = m ? m[2] : d[1];
+    return `${month >= 7 ? y : y + 1}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`;
   };
   /** Each team's own log: [day, rival, away, pf, pa, won by its running record, arena]. */
   const logs = {};
@@ -92,6 +99,8 @@ for (const season of SEASONS) {
     for (const m of text.matchAll(/\{\{NBA game log start\|[^}]*\}\}/g)) {
       const end = text.indexOf('{{NBA game log end', m.index);
       let prevWins = 0;
+      // A regular-season log (no preseason/playoff flag) whose rows lost their game id still counts.
+      const regular = !/pre-?season=|playoff|play-in/i.test(m[0]);
       for (const block of text.slice(m.index, end).split(/\n\|-/).slice(1)) {
         const cells = block
           .split('\n')
@@ -103,16 +112,26 @@ for (const season of SEASONS) {
         const won = wins === null ? null : wins > prevWins;
         if (wins !== null) prevWins = wins;
         // Some ids on Wikipedia lose their leading zero or repeat: the day tells the games apart.
-        const gid = cells[3].match(/id=(\d+)/)?.[1]?.padStart(10, '0');
+        // Ids in older logs come as "den-vs-phx-0022100012", lose zeros or are blank: in the
+        // regular-season log every row counts.
+        // Older logs (2016–17) give the score as a box-score link "[url 117–88]".
+        const linkScore = cells[3].match(/(\d+)[–-](\d+)\]/);
+        if (!/NBA game/.test(cells[3]) && !linkScore) continue; // postponed game, played later in another row
+        const digits = cells[3].match(/id=(?:[a-z]+-vs-[a-z]+-)?(\d+)/)?.[1]?.padStart(10, '0');
+        const gid = regular ? digits ?? '002' : digits;
         const day = isoDay(unlink(cells[1]));
-        if (!gid?.startsWith('002') || seen.has(day)) continue;
+        if (!gid?.startsWith('002') || seen.has(day) || (day && day < OPENING[season])) continue;
         seen.add(day);
-        const opp = unlink(cells[2]).replace(/^\|+/, '').trim();
+        const opp = unlink(cells[2].replace(/\{\{nowrap\|([^{}]*)\}\}/g, '$1')).replace(/^\|+/, '').trim();
         const away = /^(@|at )/.test(opp);
         // The link to the rival's season article names it best ("[[2022–23 Utah Jazz season|Utah]]").
-        const linked = cells[2].match(/\d{4}–\d{2} (.+?) season[|\]]/)?.[1];
+        const linked = cells[2].match(/\d{4}[–-]\d{2} (.+?) season[|\]]/)?.[1];
         const rival = BY_NAME[linked] ?? SHORT[opp.replace(/^(@|at )\s*/, '').replace(/\s*\(.*\)$/, '').trim()];
-        const score = cells[3].match(/pf=(\d+)\|pa=(\d+)/);
+        const hi = linkScore ? String(Math.max(+linkScore[1], +linkScore[2])) : undefined;
+        const lo = linkScore ? String(Math.min(+linkScore[1], +linkScore[2])) : undefined;
+        const pf = cells[3].match(/pf=(\d+)/)?.[1] ?? (linkScore ? (won === false ? lo : hi) : undefined);
+        const pa = cells[3].match(/pa=(\d+)/)?.[1] ?? (linkScore ? (won === false ? hi : lo) : undefined);
+        const score = pf && pa ? [null, pf, pa] : null;
         if (!day || !rival || !score) throw new Error(`${season} ${id}: cannot read game ${cells[0]}: ${cells[1]} / ${cells[2]} / ${cells[3]}`);
         const arena = unlink(cells[7] ?? '').split('<br')[0].trim();
         games.push([day, rival, away, Number(score[1]), Number(score[2]), won, arena, gid]);
@@ -192,7 +211,7 @@ for (const season of SEASONS) {
   const last = Object.values(schedule).map((g) => g[g.length - 1][0]).sort().pop();
   console.log(`${season}: ${first} → ${last}, ${final.length} games (${Math.min(...counts)}-${Math.max(...counts)} a team), ${fixes.length} fixed`);
   writeFileSync(
-    join(ROOT, 'src', 'data', 'gameDay', `schedule-modern-${season}.json`),
+    join(ROOT, 'src', 'data', 'gameDay', `schedule-steph-${season}.json`),
     JSON.stringify({ source: `Wikipedia (CC BY-SA 4.0): ${wiki} team-season game logs`, season, teams: schedule }) + '\n'
   );
 }

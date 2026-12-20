@@ -50,6 +50,7 @@ const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
   'jordan:1991-92': () => import('../data/gameDay/jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/kobe-2002-03.json'),
   'lebron:2010-11': () => import('../data/gameDay/lebron-2010-11.json'),
+  'steph:2016-17': () => import('../data/gameDay/steph-2016-17.json'),
   'modern:2026-27': () => import('../data/gameDay/modern-2026-27.json'),
 };
 
@@ -59,11 +60,13 @@ const SCHEDULES: Partial<Record<string, () => Promise<{ default: unknown }>>> = 
   'jordan:1991-92': () => import('../data/gameDay/schedule-jordan-1991-92.json'),
   'kobe:2002-03': () => import('../data/gameDay/schedule-kobe-2002-03.json'),
   'lebron:2010-11': () => import('../data/gameDay/schedule-lebron-2010-11.json'),
-  // Modern Era: 2022–23 to 2025–26 are ready for when those seasons are built.
-  'modern:2022-23': () => import('../data/gameDay/schedule-modern-2022-23.json'),
-  'modern:2023-24': () => import('../data/gameDay/schedule-modern-2023-24.json'),
-  'modern:2024-25': () => import('../data/gameDay/schedule-modern-2024-25.json'),
-  'modern:2025-26': () => import('../data/gameDay/schedule-modern-2025-26.json'),
+  'steph:2016-17': () => import('../data/gameDay/schedule-steph-2016-17.json'),
+  // Steph Era: the real schedules of 2021–22 to 2025–26 are also known (NBA 2K23–2K26 start years).
+  'steph:2021-22': () => import('../data/gameDay/schedule-steph-2021-22.json'),
+  'steph:2022-23': () => import('../data/gameDay/schedule-steph-2022-23.json'),
+  'steph:2023-24': () => import('../data/gameDay/schedule-steph-2023-24.json'),
+  'steph:2024-25': () => import('../data/gameDay/schedule-steph-2024-25.json'),
+  'steph:2025-26': () => import('../data/gameDay/schedule-steph-2025-26.json'),
   'modern:2026-27': () => import('../data/gameDay/schedule-modern-2026-27.json'),
 };
 

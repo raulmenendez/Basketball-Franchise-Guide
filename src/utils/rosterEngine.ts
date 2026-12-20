@@ -52,6 +52,24 @@ export function resolvePlayer(playerId: string, customPlayers?: Player[]): Playe
 
 type MoveVia = 'trade' | 'signing' | 'release';
 
+/**
+ * Eras with starters per season (Modern Era): the player as he opens that season, with isStarter
+ * set from startsIn. Cached so each player/season keeps one object.
+ */
+const seasonStarterCache = new Map<string, Player>();
+export function asOfSeason(player: Player, season: SeasonId): Player {
+  if (!player.startsIn) return player;
+  const isStarter = player.startsIn.includes(season);
+  if (Boolean(player.isStarter) === isStarter) return player;
+  const key = `${player.id}|${season}`;
+  let p = seasonStarterCache.get(key);
+  if (!p || p.name !== player.name) {
+    p = { ...player, isStarter };
+    seasonStarterCache.set(key, p);
+  }
+  return p;
+}
+
 interface Location {
   teamId: string; // FREE_AGENT_ID for the free-agent pool
   status: RosterPlayerEntry['status'];
@@ -265,7 +283,7 @@ function computeLeague(state: LeagueLedgerState, mode: 'live' | 'baseline-2k27')
     const snap = snapshots[loc.teamId];
     if (!snap) continue;
     snap.activePlayers.push({
-      player,
+      player: asOfSeason(player, mode === 'baseline-2k27' ? ERA.startSeason : state.activeSeason),
       status: loc.status,
       acquiredFromTeamId: loc.acquiredFromTeamId,
       acquiredTradeTitle: loc.acquiredTradeTitle,

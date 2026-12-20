@@ -24,6 +24,8 @@ function loadEra(era: EraId): Promise<RealEraData> {
   const p =
     era === 'modern'
       ? import('../data/real/modern.json')
+      : era === 'steph'
+      ? import('../data/real/steph.json')
       : era === 'lebron'
       ? import('../data/real/lebron.json')
       : era === 'kobe'

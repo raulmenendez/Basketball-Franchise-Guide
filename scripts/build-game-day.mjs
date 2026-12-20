@@ -28,6 +28,7 @@ const TARGETS = [
   { era: 'jordan', year: 1992 },
   { era: 'kobe', year: 2003 },
   { era: 'lebron', year: 2011 },
+  { era: 'steph', year: 2017 },
   { era: 'modern', year: 2027 }, // season in progress: rebuild to refresh
 ].filter((t) => !process.env.ONLY || t.era === process.env.ONLY);
 export const SKILLS = ['paint', 'mid', 'three', 'reb', 'ast', 'blk', 'stl', 'def', 'score'];
