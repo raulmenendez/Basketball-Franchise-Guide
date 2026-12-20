@@ -31,13 +31,20 @@ import { LEBRON_LATER_SIGNINGS } from './lebron/laterSignings';
 import { LEBRON_LATER_RETIREMENTS } from './lebron/laterRetirements';
 import { LEBRON_SEASONS, LEBRON_TEAM_MAP, LEBRON_TEAMS } from './lebron/teams2010';
 import { MODERN_SLIDER_PROFILES } from './modern/gameplaySliders';
+import { STEPH_SLIDER_PROFILES } from './steph/gameplaySliders';
+import { STEPH_PLAYERS_DATABASE } from './steph/rosters2016';
+import { STEPH_LATER_PLAYERS, STEPH_STARTERS } from './steph/laterPlayers';
+import { STEPH_LATER_TRADES } from './steph/laterTrades';
+import { STEPH_LATER_SIGNINGS } from './steph/laterSignings';
+import { STEPH_LATER_RETIREMENTS } from './steph/laterRetirements';
+import { STEPH_SEASONS } from './steph/teams2016';
 import { MODERN_RETIREMENTS, MODERN_SIGNINGS, MODERN_TRADES } from './modern/moves';
 import { MODERN_PLAYER_MAP, MODERN_PLAYERS_DATABASE } from './modern/rosters2026';
 import { MODERN_SEASONS, MODERN_TEAM_MAP, MODERN_TEAMS } from './modern/teams2026';
 import { SEASONS as JORDAN_SEASONS, TEAM_MAP as JORDAN_TEAM_MAP, TEAMS_1992 } from './teams1992';
 import { fillJerseys } from './jerseys';
 
-export type EraId = 'magic' | 'jordan' | 'kobe' | 'lebron' | 'modern';
+export type EraId = 'magic' | 'jordan' | 'kobe' | 'lebron' | 'steph' | 'modern';
 
 export type SeasonMeta = { id: SeasonId; label: string; shortLabel: string; eraNote: string };
 
@@ -440,21 +447,117 @@ const LEBRON: EraDataset = {
   sliders: LEBRON_SLIDER_PROFILES,
 };
 
+// Steph Era players: Opening Night 2016 plus everyone who joins through 2025–26, each with the seasons
+// in which he was one of his team's five most frequent starters (Game Day and the rosters use it).
+const STEPH_PLAYERS: Player[] = (() => {
+  const startsIn: Record<string, SeasonId[]> = {};
+  for (const [season, ids] of Object.entries(STEPH_STARTERS) as [SeasonId, string[]][]) {
+    for (const id of ids) (startsIn[id] ??= []).push(season);
+  }
+  return [...STEPH_PLAYERS_DATABASE, ...STEPH_LATER_PLAYERS].map((p) => ({ ...p, startsIn: startsIn[p.id] ?? [] }));
+})();
+const STEPH_PLAYER_MAP: Record<string, Player> = Object.fromEntries(STEPH_PLAYERS.map((p) => [p.id, p]));
+
+const STEPH: EraDataset = {
+  meta: {
+    id: 'steph',
+    name: 'Steph Era',
+    range: '2016–2026',
+    startSeason: '2016-17',
+    startLabel: '2016–17',
+    endLabel: '2025–26',
+    storageKey: 'steph-era-trade-ledger-v1',
+    legacyStorageKeys: [],
+    readySeasons: 'all',
+    signingsReadySeasons: 'all',
+    rosters: {
+      kicker: 'NBA 2K Steph Era Start · Opening Night 2016–17 Rosters (30 Teams)',
+      title: '2K Steph Era Starting Rosters',
+      blurb:
+        'All 30 teams on Opening Night 2016 (Oct 25): Kevin Durant joins Stephen Curry, Klay Thompson and Draymond Green in Golden State, LeBron’s champion Cavaliers, Dwyane Wade in Chicago, Westbrook alone in Oklahoma City and rookies Ben Simmons, Brandon Ingram and Jaylen Brown. Locked as your starting baseline.',
+      defaultRole: '2016–17 Opening Night Roster',
+    },
+    guide: {
+      step1Label: 'Step 1 · Load the 2016–17 Steph Era',
+      step1Title: 'Start From the Official Era Rosters',
+      step1Body:
+        'Start a MyNBA Eras save in the Steph Era (Opening Night Oct 25, 2016) with the official 2K rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
+      teamControlValue: 'All 30 Teams',
+      rulesWhy:
+        'Keeps the league at 30 teams with no random CPU expansions or moves. The real rule changes (play-in from 2020–21, NBA Cup from 2023–24) arrive with the game’s own calendar.',
+      partBTitle: 'B. Big Summers & Deadline Workflow',
+      partBRange: '2016–17 Base · 2017–2026',
+      partBSteps: [
+        {
+          label: 'Step 1 · Superteams',
+          title: '2017, 2018 and 2019 Reshape the League',
+          body: 'Kyrie to Boston, Chris Paul to Houston and Paul George to Oklahoma City (2017), LeBron to the Lakers and Kawhi to Toronto (2018), Anthony Davis to the Lakers, Kawhi and George to the Clippers and Durant to Brooklyn (2019): keep **Trade Override ON** all summer and follow the **Trades** and **Signings** tabs day by day.',
+        },
+        {
+          label: 'Step 2 · The 2020 Bubble',
+          title: 'A Season That Ends in October',
+          body: 'Real life paused in March 2020 and finished in Orlando; the 2020 draft (Nov 18) and free agency (Nov 20) came months late and 2020–21 started on Dec 22 with 72 games. MyNBA plays a normal calendar: run those cards before your 2020–21 opener.',
+        },
+        {
+          label: 'Step 3 · Trade Deadlines',
+          title: 'Harden, Durant, Luka',
+          body: 'Blake Griffin (2018), Harden to Brooklyn (Jan 2021), Harden for Simmons (2022), Durant and Kyrie out of Brooklyn (2023), Luka Dončić to the Lakers (2025): set the Agenda to that week and run the **Trades** cards with **Trade Override ON**.',
+        },
+        {
+          label: 'Step 4 · Draft Classes',
+          title: 'Keep the Real Rookies Coming',
+          body: 'If your save uses fictional draft classes, load each real class from **2K Share** via **Scouting > Load Draft Class** so Luka Dončić, Zion Williamson, Victor Wembanyama and Cooper Flagg arrive on schedule.',
+        },
+      ],
+      resources: [
+        {
+          label: 'Starting Rosters:',
+          body: 'Official NBA 2K Steph Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+        },
+        {
+          label: 'Ten Seasons:',
+          body: 'From Opening Night 2016 to the end of 2025–26: every trade, signing and retirement that changed a real roster, with the real schedule of 2016–17. The season after (2026–27) is the Modern Era.',
+        },
+      ],
+      turningPoints:
+        'Keep 3PT volume near `27` attempts a game in `2016–17`, then raise it every season to `35` in `2021–22` and `37` from `2024–25`; pace jumps from 96 to 100 possessions in `2018–19`.',
+      retireStep1:
+        'Open the **Retirements** tab each season to see who retired in real life (Paul Pierce in 2017, Manu Ginóbili in 2018, Dirk Nowitzki and Dwyane Wade in 2019, Vince Carter in 2020, Carmelo Anthony in 2023). After checking MyNBA’s offseason **League History / Retirements**, click **Mark Retired**—or **Skip** to keep them active.',
+      retireStep2:
+        'If a star refuses to retire in MyNBA, edit their **Roster > Edit Player > Vitals** age before the offseason so CPU retires them, or release them to Free Agency with a 0-minute rotation.',
+      extraNote: {
+        label: 'Injured All Season:',
+        body: 'Some stars missed whole seasons: Kevin Durant (2019–20), Klay Thompson (2019–20 and 2020–21), Kawhi Leonard and Jamal Murray (2021–22), Ben Simmons (2021–22). Put them on the injured list or out of the rotation so the sim does not use them.',
+      },
+      coaches: 'Steve Kerr, Gregg Popovich, Erik Spoelstra',
+      relocationWhy: 'Prevents random CPU moves; the 30 franchises stay as they are through 2026.',
+    },
+  },
+  seasons: STEPH_SEASONS,
+  teams: MODERN_TEAMS,
+  teamMap: MODERN_TEAM_MAP,
+  players: STEPH_PLAYERS,
+  playerMap: STEPH_PLAYER_MAP,
+  trades: STEPH_LATER_TRADES,
+  retirements: STEPH_LATER_RETIREMENTS,
+  signings: STEPH_LATER_SIGNINGS,
+  sliders: STEPH_SLIDER_PROFILES,
+};
+
 const MODERN: EraDataset = {
   meta: {
     id: 'modern',
     name: 'Modern Era',
-    range: '2022–27',
-    // The era starts in 2022–23, but only 2026–27 is built: it is the base rosters and where the
-    // app opens until the earlier seasons are ready.
+    range: '2026–27',
+    // The season being played (2016–17 to 2025–26 are the Steph Era).
     startSeason: '2026-27',
     startLabel: '2026–27',
     endLabel: '2026–27',
     storageKey: 'modern-era-trade-ledger-v1',
     legacyStorageKeys: [],
-    // Only 2026–27 is built (the season being played: moves are added as they happen).
-    readySeasons: ['2026-27'],
-    signingsReadySeasons: ['2026-27'],
+    // The season being played: moves are added as they happen.
+    readySeasons: 'all',
+    signingsReadySeasons: 'all',
     rosters: {
       kicker: 'NBA 2K Modern Era Start · Opening Night 2026–27 Rosters (30 Teams)',
       title: '2K Modern Era Starting Rosters',
@@ -524,10 +627,10 @@ const MODERN: EraDataset = {
   sliders: MODERN_SLIDER_PROFILES,
 };
 
-export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE, lebron: LEBRON, modern: MODERN };
+export const ERA_DATASETS: Record<EraId, EraDataset> = { magic: MAGIC, jordan: JORDAN, kobe: KOBE, lebron: LEBRON, steph: STEPH, modern: MODERN };
 // Players the era files list without a number get the one from the real rosters (cards, Game Day jerseys).
 for (const [id, d] of Object.entries(ERA_DATASETS)) fillJerseys(id, d.players);
-export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe', 'lebron', 'modern'];
+export const ERA_ORDER: EraId[] = ['magic', 'jordan', 'kobe', 'lebron', 'steph', 'modern'];
 
 export function isSeasonReady(meta: EraMeta, season: SeasonId) {
   return meta.readySeasons === 'all' || meta.readySeasons.includes(season);

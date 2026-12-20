@@ -57,10 +57,26 @@ export const ERA_NOTES_ES: Record<SeasonId, string> = {
     'LeBron vuelve a Cleveland y Kevin Love le sigue, los Bobcats recuperan el nombre de Charlotte Hornets y Pau Gasol ficha por Chicago. Stephen Curry es MVP y Golden State gana su primer anillo en 40 años.',
   '2015-16':
     'LaMarcus Aldridge ficha por San Antonio, los Warriors ganan 73 partidos y Kobe Bryant juega su temporada de despedida (60 puntos en su último partido). Cleveland remonta un 3–1 y gana el anillo.',
-  '2022-23': 'Temporada en preparación. La Era Moderna empieza aquí (NBA 2K23): faltan las plantillas y movimientos de 2022–23; su calendario real ya está listo.',
-  '2023-24': 'Temporada en preparación (NBA 2K24 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
-  '2024-25': 'Temporada en preparación (NBA 2K25 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
-  '2025-26': 'Temporada en preparación (NBA 2K26 empieza aquí su Era Moderna): faltan plantillas y movimientos; su calendario real ya está listo.',
+  '2016-17':
+    "Noche inaugural de la Era Steph en NBA 2K (25 oct. 2016): Kevin Durant se une a los Warriors de Stephen Curry tras sus 73 victorias, Dwyane Wade vuelve a casa con los Bulls, Dwight Howard llega a Atlanta y Derrick Rose a Nueva York; Kobe Bryant y Tim Duncan ya se han retirado. Russell Westbrook promedia un triple-doble y gana el MVP, y Golden State gana a Cleveland en las Finales.",
+  '2017-18':
+    "Kyrie Irving se va a Boston, Chris Paul a Houston, Paul George y Carmelo Anthony a Oklahoma City y Jimmy Butler a Minnesota; Blake Griffin es traspasado a Detroit en enero. James Harden es MVP y los Warriors barren a Cleveland para repetir anillo.",
+  '2018-19':
+    "LeBron James llega a los Lakers, Kawhi Leonard es traspasado a Toronto y DeMarcus Cousins ficha por Golden State; Jimmy Butler pasa a Filadelfia en noviembre. Giannis Antetokounmpo es MVP y los Raptors ganan a los Warriors su primer anillo.",
+  '2019-20':
+    "Anthony Davis se une a LeBron, Kawhi Leonard y Paul George llegan a los Clippers, Durant y Kyrie Irving a Brooklyn y Westbrook a Houston. La COVID-19 suspende la temporada en marzo; termina en la burbuja de Orlando, donde los Lakers ganan su anillo 17.",
+  '2020-21':
+    "Inicio tardío el 22 dic. 2020 tras la burbuja (72 partidos): Chris Paul se va a Phoenix, Jrue Holiday a Milwaukee y Westbrook a Washington, y James Harden llega a Brooklyn en enero. Nikola Jokić es MVP y Milwaukee gana a Phoenix el anillo.",
+  '2021-22':
+    "Temporada 75 de la NBA: Russell Westbrook se une a LeBron James y Anthony Davis en los Lakers, DeMar DeRozan y Lonzo Ball llegan a Chicago y Kyle Lowry a Miami, mientras Kawhi Leonard y Jamal Murray se pierden toda la temporada. James Harden y Ben Simmons se cambian de equipo en el cierre de mercado, Jokić repite MVP y Golden State gana a Boston su cuarto anillo en ocho años.",
+  '2022-23':
+    "Rudy Gobert se va a Minnesota y Donovan Mitchell a Cleveland; Kyrie Irving (Dallas) y Kevin Durant (Phoenix) dejan Brooklyn en el cierre de mercado. Paolo Banchero es el número 1 del draft, Joel Embiid gana el MVP y Denver gana a Miami, octavo cabeza de serie, su primer anillo.",
+  '2023-24':
+    "Debuta Victor Wembanyama en San Antonio. Damian Lillard llega a Milwaukee, Jrue Holiday y Kristaps Porziņģis a Boston, Bradley Beal a Phoenix y James Harden a los Clippers; OG Anunoby y Pascal Siakam cambian de equipo a mitad de temporada. Los Lakers ganan la primera NBA Cup, Jokić su tercer MVP y Boston su anillo 18.",
+  '2024-25':
+    "Mikal Bridges y Karl-Anthony Towns llegan a los Knicks, Paul George ficha por Filadelfia y Klay Thompson se va a Dallas. Luka Dončić es traspasado a los Lakers por Anthony Davis, y De’Aaron Fox y Jimmy Butler cambian de equipo en el cierre de mercado. Shai Gilgeous-Alexander es MVP y Oklahoma City gana a Indiana en siete partidos.",
+  '2025-26':
+    "Kevin Durant se va a Houston en un traspaso a siete bandas, Desmond Bane a Orlando y Jrue Holiday a Portland, donde vuelve Damian Lillard mientras se recupera de la rotura del tendón de Aquiles. Debuta Cooper Flagg en Dallas; Trae Young, James Harden y Anthony Davis cambian de equipo antes del cierre de mercado, y los Knicks ganan el anillo.",
   '2026-27':
     'Noche inaugural de la Era Moderna en NBA 2K (20 oct. 2026): los Knicks defienden el título de 2026, Giannis Antetokounmpo empieza su primera temporada en Miami, Jaylen Brown y Paul George han cambiado Boston por Filadelfia y viceversa, Kawhi Leonard es raptor, Ja Morant juega en Portland y LaMelo Ball en Minnesota. La final de la NBA Cup es en Indianápolis (11 dic.) y el cierre de mercado, el 11 feb. 2027.',
 };

@@ -39,11 +39,18 @@ export type SeasonId =
   | '2013-14'
   | '2014-15'
   | '2015-16'
-  // Modern Era (2022–23 to the current season; only 2026–27 has its data so far)
+  // Steph Era (NBA 2K MyNBA Eras: 2016–17 to 2025–26)
+  | '2016-17'
+  | '2017-18'
+  | '2018-19'
+  | '2019-20'
+  | '2020-21'
+  | '2021-22'
   | '2022-23'
   | '2023-24'
   | '2024-25'
   | '2025-26'
+  // Modern Era (the season being played)
   | '2026-27';
 
 export type TradeSignificance = 'Blockbuster' | 'Major' | 'Notable';
@@ -75,6 +82,8 @@ export interface Player {
   originTeamId: string; // 1991-92 2K starting team or later draft/expansion team
   entrySeason: SeasonId; // '1991-92' for 2K Jordan Era start, later for draftees
   isStarter?: boolean; // True for authentic 1991-92 starting 5
+  /** Seasons in which the player opens as a starter (eras with several bases); overrides isStarter. */
+  startsIn?: SeasonId[];
   missingInDefault2K?: boolean; // True for Barkley & Reggie Miller (no default likeness rights)
   roleNote?: string;
 }

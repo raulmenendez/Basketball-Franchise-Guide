@@ -24,8 +24,8 @@ const HOME_ERAS: HomeEra[] = [
   { key: 'jordan', id: 'jordan', year: '1991', start: '1991–92', name: 'Jordan Era', from: '#c8102e', to: '#3a0a12' },
   { key: 'kobe', id: 'kobe', year: '2002', start: '2002–03', name: 'Kobe Era', from: '#4b2a7b', to: '#1b1030' },
   { key: 'lebron', id: 'lebron', year: '2010', start: '2010–11', name: 'LeBron Era', from: '#8a1c3c', to: '#2a0a14' },
-  { key: 'steph', year: '2016', start: '2016–17', name: 'Steph Era', from: '#1d4fa0', to: '#0b1e45' },
-  { key: 'modern', id: 'modern', year: '2022', start: '2022–23', name: 'Modern Era', from: '#1f8a8a', to: '#0b2e33' },
+  { key: 'steph', id: 'steph', year: '2016', start: '2016–17', name: 'Steph Era', from: '#1d4fa0', to: '#0b1e45' },
+  { key: 'modern', id: 'modern', year: '2026', start: '2026–27', name: 'Modern Era', from: '#1f8a8a', to: '#0b2e33' },
 ];
 
 type Status = 'ready' | 'partial' | 'locked';

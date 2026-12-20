@@ -89,10 +89,18 @@ const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
   '2013-14': { season: '2013-10-29', deadline: '2014-02-20', playoffs: '2014-04-19', finals: '2014-06-05' },
   '2014-15': { season: '2014-10-28', deadline: '2015-02-19', playoffs: '2015-04-18', finals: '2015-06-04' },
   '2015-16': { season: '2015-10-27', deadline: '2016-02-18', playoffs: '2016-04-16', finals: '2016-06-02' },
-  // Modern Era: 2022–23 to 2025–26 (real schedules) and the season being played (dates announced by the NBA).
-  '2022-23': { season: '2022-10-18', deadline: '2023-02-09', playoffs: '2023-04-15' },
-  '2023-24': { season: '2023-10-24', deadline: '2024-02-08', playoffs: '2024-04-20' },
-  '2024-25': { season: '2024-10-22', deadline: '2025-02-06', playoffs: '2025-04-19' },
+  // Steph Era (2016–17 to 2025–26, real schedules) and the Modern Era (the season being played).
+  '2016-17': { season: '2016-10-25', deadline: '2017-02-23', playoffs: '2017-04-15', finals: '2017-06-01' },
+  '2017-18': { season: '2017-10-17', deadline: '2018-02-08', playoffs: '2018-04-14', finals: '2018-05-31' },
+  '2018-19': { season: '2018-10-16', deadline: '2019-02-07', playoffs: '2019-04-13', finals: '2019-05-30' },
+  // 2019–20: suspended on Mar 11, 2020 and finished in the Orlando bubble.
+  '2019-20': { season: '2019-10-22', deadline: '2020-02-06', playoffs: '2020-08-17', finals: '2020-09-30' },
+  // 2020–21: draft Nov 18 and free agency Nov 20, 2020; a 72-game season from Dec 22.
+  '2020-21': { freeAgency: '2020-11-20', season: '2020-12-22', deadline: '2021-03-25', playoffs: '2021-05-22', finals: '2021-07-06' },
+  '2021-22': { freeAgency: '2021-08-02', season: '2021-10-19', deadline: '2022-02-10', playoffs: '2022-04-16', finals: '2022-06-02' },
+  '2022-23': { season: '2022-10-18', deadline: '2023-02-09', playoffs: '2023-04-15', finals: '2023-06-01' },
+  '2023-24': { season: '2023-10-24', deadline: '2024-02-08', playoffs: '2024-04-20', finals: '2024-06-06' },
+  '2024-25': { season: '2024-10-22', deadline: '2025-02-06', playoffs: '2025-04-19', finals: '2025-06-05' },
   '2025-26': { season: '2025-10-21', deadline: '2026-02-05', playoffs: '2026-04-18' },
   '2026-27': { season: '2026-10-20', deadline: '2027-02-11', playoffs: '2027-04-17' },
   '1998-99': { season: '1999-02-05', playoffs: '1999-05-08', finals: '1999-06-25' },
