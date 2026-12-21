@@ -304,7 +304,9 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   );
 
   const viewTabs = hasRealLeague && (
-    <div role="tablist" className="flex gap-1 mb-3 border-b border-slate-200 overflow-x-auto">
+    // Fits all five tabs on a 320px phone without scrolling: on phones each tab takes its label's
+    // width plus a share of what is left, and the results counter floats over the tab's corner.
+    <div role="tablist" className="flex sm:gap-1 mb-3 border-b border-slate-200">
       {views.map((v) => (
         <button
           key={v}
@@ -312,13 +314,13 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           role="tab"
           aria-selected={shownView === v}
           onClick={() => pickView(v)}
-          className={`shrink-0 px-3 h-9 -mb-px border-b-2 text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
+          className={`relative flex-auto sm:flex-none min-w-0 px-0.5 sm:px-3 h-9 -mb-px border-b-2 text-[12px] min-[400px]:text-[13px] sm:text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
             shownView === v ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           {t(VIEW_LABEL[v])}
           {v === 'results' && newGames > 0 && shownView !== 'results' && (
-            <span className="ml-1.5 inline-block min-w-[18px] h-[18px] px-[5px] rounded-full bg-[#dc2626] text-[#fff] text-[11px] font-bold leading-[18px] text-center tabular-nums">
+            <span className="absolute -top-1 right-0 sm:static sm:ml-1.5 inline-block min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] px-[4px] sm:px-[5px] rounded-full bg-[#dc2626] text-[#fff] text-[10px] sm:text-[11px] font-bold leading-[16px] sm:leading-[18px] text-center tabular-nums">
               {newGames}
             </span>
           )}
