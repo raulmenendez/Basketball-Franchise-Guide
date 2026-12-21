@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { SEASONS } from '../data/era';
+import { ERA, SEASONS } from '../data/era';
 import { RetirementTier, SeasonId, TradeSignificance } from '../types/nba';
 import { ES } from './es';
 import { ERA_NOTES_ES } from './esData';
@@ -42,7 +42,15 @@ interface Preferences {
 
 function interpolate(text: string, vars?: Vars) {
   if (!vars) return text;
-  return text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  const out = text.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  // An empty value (e.g. no season in the Current Season) leaves no double or trailing space.
+  if (!Object.values(vars).some((v) => v === '')) return out;
+  return out
+    .replace(/\s*\(\s*\)/g, '')
+    .replace(/\s*·\s*\)/g, ')')
+    .replace(/ {2,}/g, ' ')
+    .replace(/\s*·\s*$/, '')
+    .trim();
 }
 
 function readLang(): Lang {
@@ -187,6 +195,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const seasonMeta = (id: SeasonId) => SEASONS.find((s) => s.id === id);
 
     const seasonLabel = (id: SeasonId) => {
+      // Current Season is a single season: its name stands in for the year (no «2026–27»).
+      if (ERA.id === 'modern') return t('Current Season');
       const label = seasonMeta(id)?.label ?? id;
       if (!isEs) return label;
       return label

@@ -56,7 +56,7 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t('Change era and season ({era} · {season})', { era: t(ERA.name), season: seasonShort(state.activeSeason) })}
+        aria-label={t('Change era and season ({era} · {season})', { era: t(ERA.name), season: ERA.id === 'modern' ? '' : seasonShort(state.activeSeason) })}
         className={`inline-flex items-center gap-1.5 h-10 pl-3 pr-2 max-[379px]:pl-2.5 max-[379px]:pr-1.5 max-[379px]:gap-1 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
       >
         <span className="font-condensed font-bold uppercase tracking-wide text-[15px] text-brand-orange leading-none">
@@ -231,7 +231,7 @@ function SeasonPickerPanel({
                 <span className="flex items-center gap-1 font-condensed text-lg font-bold leading-tight tabular-nums">
                   {complete && <Check className={`w-3.5 h-3.5 shrink-0 ${active ? '' : 'text-emerald-700'}`} strokeWidth={3} />}
                   {!ready && <Clock className="w-3.5 h-3.5 shrink-0" />}
-                  {seasonShort(s.id)}
+                  {ERA.id === 'modern' ? t('Current') : seasonShort(s.id)}
                 </span>
                 <span className={`block font-mono text-[10px] tabular-nums truncate ${active ? 'opacity-75' : 'text-slate-500'}`}>
                   {ready ? (sp.total > 0 ? `${sp.done}/${sp.total}` : '—') : t('In preparation')}
@@ -249,7 +249,13 @@ function SeasonPickerPanel({
         {/* Whole-league summary (moved here from the sidebar) */}
         <div className="mt-4 pt-3 border-t border-slate-200">
           <div className="text-[11px] font-semibold text-slate-500 tracking-wide mb-2">
-            {t('Whole league decisions')} · <span className="font-mono font-normal">{ERA.range}</span>
+            {t('Whole league decisions')}
+            {ERA.range && (
+              <>
+                {' '}
+                · <span className="font-mono font-normal">{ERA.range}</span>
+              </>
+            )}
           </div>
           <div className="grid grid-cols-3 sm:grid-cols-5 gap-x-3 gap-y-2">
             {kpi(executed, t('Executed'), 'text-emerald-700')}

@@ -1587,7 +1587,13 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const title = (
     <header className="mb-3">
       <div className="text-xs font-medium text-slate-500 mb-1">
-        {t(ERA.name)} · <span className="tabular-nums">{seasonShort(m.season)}</span>
+        {t(ERA.name)}
+        {ERA.id !== 'modern' && (
+          <>
+            {' '}
+            · <span className="tabular-nums">{seasonShort(m.season)}</span>
+          </>
+        )}
       </div>
       <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Game Day</h1>
     </header>

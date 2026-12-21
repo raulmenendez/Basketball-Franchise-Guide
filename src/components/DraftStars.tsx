@@ -157,11 +157,13 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
           {t('Stars of the {year} Draft', { year })}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          {t('Held on {date}, at the end of the {season} season. Its rookies play from {next}.', {
-            date: dateLabel,
-            season,
-            next: nextSeason,
-          })}
+          {ERA.id === 'modern'
+            ? t('Held on {date}, at the end of the season. Its rookies play from the next one.', { date: dateLabel })
+            : t('Held on {date}, at the end of the {season} season. Its rookies play from {next}.', {
+                date: dateLabel,
+                season,
+                next: nextSeason,
+              })}
         </p>
       </header>
 

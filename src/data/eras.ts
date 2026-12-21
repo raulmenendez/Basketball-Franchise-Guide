@@ -548,7 +548,8 @@ const MODERN: EraDataset = {
   meta: {
     id: 'modern',
     name: 'Current Season',
-    range: '2026–27',
+    // Empty on purpose: the Current Season shows no «2026–27» beside its name.
+    range: '',
     // The season being played (2016–17 to 2025–26 are the Steph Era).
     startSeason: '2026-27',
     startLabel: '2026–27',
@@ -559,14 +560,14 @@ const MODERN: EraDataset = {
     readySeasons: 'all',
     signingsReadySeasons: 'all',
     rosters: {
-      kicker: 'NBA 2K Modern Era Start · Opening Night 2026–27 Rosters (30 Teams)',
+      kicker: 'NBA 2K Modern Era Start · Opening Night Rosters (30 Teams)',
       title: '2K Modern Era Starting Rosters',
       blurb:
         'All 30 teams on Opening Night 2026 (Oct 20): the champion Knicks, Giannis in Miami, Jaylen Brown in Philadelphia, Kawhi in Toronto, Ja Morant in Portland and rookies AJ Dybantsa, Darryn Peterson and Cameron Boozer. Locked as your starting baseline.',
       defaultRole: '2026–27 Opening Night Roster',
     },
     guide: {
-      step1Label: 'Step 1 · Load the 2026–27 Modern Era',
+      step1Label: 'Step 1 · Load the Modern Era',
       step1Title: 'Start From the Official Current Rosters',
       step1Body:
         'Start a MyNBA Eras save in the Modern Era with the official 2K rosters (install the latest roster update first) and leave them unedited. Select all 30 teams so you act as league commissioner. If your roster update already includes a trade listed in the **Trades** tab, simply mark it as executed.',
