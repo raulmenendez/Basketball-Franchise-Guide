@@ -25,7 +25,7 @@ const HOME_ERAS: HomeEra[] = [
   { key: 'kobe', id: 'kobe', year: '2002', start: '2002–03', name: 'Kobe Era', from: '#4b2a7b', to: '#1b1030' },
   { key: 'lebron', id: 'lebron', year: '2010', start: '2010–11', name: 'LeBron Era', from: '#8a1c3c', to: '#2a0a14' },
   { key: 'steph', id: 'steph', year: '2016', start: '2016–17', name: 'Steph Era', from: '#1d4fa0', to: '#0b1e45' },
-  { key: 'modern', id: 'modern', year: '2026', start: '2026–27', name: 'Modern Era', from: '#1f8a8a', to: '#0b2e33' },
+  { key: 'modern', id: 'modern', year: '2026', start: '', name: 'Current Season', from: '#1f8a8a', to: '#0b2e33' },
 ];
 
 type Status = 'ready' | 'partial' | 'locked';
@@ -164,7 +164,14 @@ function EraTile({
       )}
       <span className="pointer-events-none relative block whitespace-nowrap" aria-hidden="true">
         <span className="block font-condensed text-[40px] sm:text-5xl font-extrabold leading-[0.9] tabular-nums">{era.year}</span>
-        <span className="block font-display text-[15px] sm:text-lg font-bold mt-0.5">{name}</span>
+        {/* A long name without a start line (Current Season) wraps beside the setup button instead. */}
+        <span
+          className={`block font-display text-[15px] sm:text-lg font-bold mt-0.5 ${
+            era.start ? '' : 'whitespace-normal pr-9 sm:pr-11 leading-tight'
+          }`}
+        >
+          {name}
+        </span>
         {playing ? (
           <span className="mt-1 pr-8 sm:pr-10 flex items-center gap-1.5 min-w-0 font-condensed text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.06em]">
             {playing.team && (
@@ -180,12 +187,12 @@ function EraTile({
               {dayLabel ?? playing.season}
             </span>
           </span>
-        ) : (
+        ) : era.start ? (
           <span className="block font-condensed text-[10.5px] sm:text-xs font-semibold uppercase tracking-[0.1em] opacity-75">
             <span className="max-[359px]:hidden">{t('Starts in')} </span>
             {era.start}
           </span>
-        )}
+        ) : null}
       </span>
       {!locked && era.id && (
         <button

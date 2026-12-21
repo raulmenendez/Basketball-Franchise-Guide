@@ -26,10 +26,10 @@ function seasonProgress(state: LeagueLedgerState, season: SeasonId, showAll: boo
   return { trades, rets, signings, tradesDecided, retsDecided, signingsDecided, total, done, pct: total === 0 ? 0 : Math.round((done / total) * 100) };
 }
 
-/** "Jordan Era" -> "Jordan". Era names are proper nouns, except "Modern", which is translated. */
+/** "Jordan Era" -> "Jordan". Era names are proper nouns, except "Current Season", which is translated. */
 function shortEraName(id: EraId, t: (text: string) => string) {
-  const name = ERA_DATASETS[id].meta.name.replace(/\s*Era\s*/i, '').trim();
-  return id === 'modern' ? t(name) : name;
+  if (id === 'modern') return t(ERA_DATASETS[id].meta.name);
+  return ERA_DATASETS[id].meta.name.replace(/\s*Era\s*/i, '').trim();
 }
 
 /* ------------------------------------------------------------------ */
@@ -62,9 +62,12 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         <span className="font-condensed font-bold uppercase tracking-wide text-[15px] text-brand-orange leading-none">
           {shortEraName(eraId, t)}
         </span>
-        <span className="font-condensed font-extrabold text-[19px] leading-none tabular-nums">
-          {seasonShort(state.activeSeason)}
-        </span>
+        {/* Current Season is a single season: its name says it all. */}
+        {eraId !== 'modern' && (
+          <span className="font-condensed font-extrabold text-[19px] leading-none tabular-nums">
+            {seasonShort(state.activeSeason)}
+          </span>
+        )}
         <ChevronDown className={`w-4 h-4 shrink-0 max-[379px]:w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open &&
