@@ -516,7 +516,7 @@ const STEPH: EraDataset = {
         },
         {
           label: 'Ten Seasons:',
-          body: 'From Opening Night 2016 to the end of 2025–26: every trade, signing and retirement that changed a real roster, with the real schedule of 2016–17. The season after (2026–27) is the Modern Era.',
+          body: 'From Opening Night 2016 to the end of 2025–26: every trade, signing and retirement that changed a real roster, with the real schedule of 2016–17. The season after (2026–27) is the Current Season.',
         },
       ],
       turningPoints:
@@ -547,7 +547,7 @@ const STEPH: EraDataset = {
 const MODERN: EraDataset = {
   meta: {
     id: 'modern',
-    name: 'Modern Era',
+    name: 'Current Season',
     range: '2026–27',
     // The season being played (2016–17 to 2025–26 are the Steph Era).
     startSeason: '2026-27',
