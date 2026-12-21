@@ -1,10 +1,10 @@
-import { ArrowLeftRight, ChevronRight, Flame, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, Flame, Trophy, X } from 'lucide-react';
 import { ReactNode, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 
 const DISMISS_KEY = 'ui-modern-news-dismissed';
 
-type Seen = { trades: number; rumors: number };
+type Seen = { trades: number; rumors: number; results?: number };
 
 function readDismissed(): Seen | null {
   try {
@@ -20,23 +20,26 @@ interface ModernNewsProps {
   pendingTrades: number;
   /** Rumor headlines you have not seen yet. */
   newRumors: number;
+  /** Real NBA results not seen yet in Clasificación. */
+  newResults?: number;
   onOpenPendingTrades: () => void;
   onOpenRumors: () => void;
+  onOpenResults?: () => void;
 }
 
 /**
  * Modern Era: notice shown on entering the era with what changed in the real NBA — real trades
- * still to do in your save and new rumors. Closing it (or following one of its links) hides it
+ * still to do in your save, new rumors and new results. Closing it (or following one of its links) hides it
  * for this app session, until a count goes up.
  */
-export function ModernNews({ pendingTrades, newRumors, onOpenPendingTrades, onOpenRumors }: ModernNewsProps) {
+export function ModernNews({ pendingTrades, newRumors, newResults = 0, onOpenPendingTrades, onOpenRumors, onOpenResults }: ModernNewsProps) {
   const { t } = usePrefs();
   const [dismissed, setDismissed] = useState(readDismissed);
-  if (!pendingTrades && !newRumors) return null;
-  if (dismissed && pendingTrades <= dismissed.trades && newRumors <= dismissed.rumors) return null;
+  if (!pendingTrades && !newRumors && !newResults) return null;
+  if (dismissed && pendingTrades <= dismissed.trades && newRumors <= dismissed.rumors && newResults <= (dismissed.results ?? 0)) return null;
 
   const dismiss = () => {
-    const seen = { trades: pendingTrades, rumors: newRumors };
+    const seen = { trades: pendingTrades, rumors: newRumors, results: newResults };
     try {
       sessionStorage.setItem(DISMISS_KEY, JSON.stringify(seen));
     } catch {
@@ -87,6 +90,14 @@ export function ModernNews({ pendingTrades, newRumors, onOpenPendingTrades, onOp
             newRumors === 1 ? t('1 new trade rumor') : t('{n} new trade rumors', { n: newRumors }),
             t('Read'),
             onOpenRumors
+          )}
+        {newResults > 0 &&
+          onOpenResults &&
+          row(
+            <Trophy className="w-4 h-4 text-sky-700 dark:text-sky-300" aria-hidden="true" />,
+            newResults === 1 ? t('1 new real result') : t('{n} new real results', { n: newResults }),
+            t('See'),
+            onOpenResults
           )}
       </div>
     </section>

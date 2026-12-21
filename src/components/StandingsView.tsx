@@ -8,7 +8,8 @@ import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
 import { useGameDaySaved, useRealSchedule } from '../utils/gameDay';
 import { lastPlayedDay, realTable } from '../utils/realLeague';
-import { RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
+import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, RealWeekPanel, useDayLabel } from './RealLeague';
+import { conferencePlaces, hasRealNews, markRealSeen, newGamesSince, placeChanges, readRealSeen, snapshotOf, todayIso } from '../utils/realNews';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import {
   clearSeasonStandings,
@@ -29,10 +30,10 @@ import { TeamCrest } from './TeamCrest';
 type Mode = 'East' | 'West' | 'Division';
 const MODE_KEY = 'ui-standings-mode';
 /** Your league, the real standings, the power ranking or the real results of a day. */
-type View = 'mine' | 'real' | 'power' | 'results';
+type View = 'mine' | 'real' | 'power' | 'results' | 'week';
 const VIEW_KEY = 'ui-standings-view';
-const VIEWS: View[] = ['mine', 'real', 'power', 'results'];
-const VIEW_LABEL: Record<View, string> = { mine: 'Your league', real: 'Real NBA', power: 'Power', results: 'Results' };
+const VIEWS: View[] = ['mine', 'real', 'power', 'results', 'week'];
+const VIEW_LABEL: Record<View, string> = { mine: 'Your league', real: 'Real NBA', power: 'Power', results: 'Results', week: 'Upcoming' };
 
 export interface SeasonTeam {
   id: string;
@@ -228,7 +229,19 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   );
   const realLines = useMemo(() => (real && realDay ? realTable(real, realDay) : null), [real, realDay]);
   const hasRealLeague = Boolean(realLines);
-  const shownView: View = hasRealLeague ? view : 'mine';
+  // «Next week» only while the real season is being played (Modern Era).
+  const news = hasRealNews(ERA.id, season);
+  const views = news ? VIEWS : VIEWS.filter((v) => v !== 'week');
+  const shownView: View = hasRealLeague && views.includes(view) ? view : 'mine';
+  // Real news since your last look: what you had seen when this screen opened; opening it marks
+  // everything as seen (the cup's counter clears), the strip and the arrows stay for this visit.
+  const [seenBefore] = useState(readRealSeen);
+  useEffect(() => {
+    if (news && real) markRealSeen(snapshotOf(real, season));
+  }, [news, real, season]);
+  const latestLines = useMemo(() => (news && real ? realTable(real, lastPlayedDay(real) ?? '') : null), [news, real]);
+  const newGames = news && real ? newGamesSince(real, seenBefore) : 0;
+  const moves = useMemo(() => (news && real ? placeChanges(conferencePlaces(real, season), seenBefore) : {}), [news, real, season, seenBefore]);
   const myGames = useGameDaySaved(ERA.id, myTeam ?? '').saved.games;
   const dayLabel = useDayLabel();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
@@ -292,7 +305,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
 
   const viewTabs = hasRealLeague && (
     <div role="tablist" className="flex gap-1 mb-3 border-b border-slate-200 overflow-x-auto">
-      {VIEWS.map((v) => (
+      {views.map((v) => (
         <button
           key={v}
           type="button"
@@ -304,6 +317,11 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           }`}
         >
           {t(VIEW_LABEL[v])}
+          {v === 'results' && newGames > 0 && shownView !== 'results' && (
+            <span className="ml-1.5 inline-block min-w-[18px] h-[18px] px-[5px] rounded-full bg-[#dc2626] text-[#fff] text-[11px] font-bold leading-[18px] text-center tabular-nums">
+              {newGames}
+            </span>
+          )}
         </button>
       ))}
     </div>
@@ -320,6 +338,11 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       <RealResultsPanel schedule={real} season={season} myTeam={myTeam} initialDay={realDay} myGames={myGames} />
     </section>
   );
+  const weekPanel = real && news && shownView === 'week' && (
+    <section className={`${card} py-3`}>
+      <RealWeekPanel schedule={real} season={season} myTeam={myTeam} from={todayIso()} table={latestLines} />
+    </section>
+  );
   const realStandings = realLines && (
     <>
       {modeTabs}
@@ -331,6 +354,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
             myTeam={myTeam}
             mineRows={saved?.rows}
             cuts={conferenceCuts(season)}
+            moves={moves}
           />
         </section>
       ) : (
@@ -393,7 +417,22 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
         </div>
       </header>
 
+      {hasRealLeague && (
+        <RealNewsStrip
+          newGames={newGames}
+          moves={moves}
+          season={season}
+          myTeam={myTeam}
+          onOpenResults={() => pickView('results')}
+          onOpenStandings={() => {
+            const mine = teams.find((x) => x.id === myTeam)?.conference as Mode | undefined;
+            if (mode === 'Division') pick(mine ?? 'East');
+            pickView('real');
+          }}
+        />
+      )}
       {viewTabs}
+      {shownView === 'week' && weekPanel}
       {shownView === 'real' && realStandings}
       {shownView === 'power' && powerPanel}
       {shownView === 'results' && resultsPanel}

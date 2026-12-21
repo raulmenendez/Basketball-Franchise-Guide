@@ -346,15 +346,23 @@ export function TopBar({
             type="button"
             onClick={() => onSelectTab('standings')}
             aria-pressed={activeTab === 'standings'}
-            aria-label={t('Standings')}
-            title={t('Standings')}
-            className={`lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+            aria-label={badges.standings ? `${t('Standings')}, ${badgeLabel(badges.standings, t)}` : t('Standings')}
+            title={badges.standings ? `${t('Standings')} · ${badgeLabel(badges.standings, t)}` : t('Standings')}
+            className={`relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
               activeTab === 'standings'
                 ? 'bg-brand-orange text-brand-navy border-brand-orange'
                 : 'bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream border-brand-cream/20'
             }`}
           >
             <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />
+            {badges.standings && 'count' in badges.standings && (
+              <span
+                aria-hidden="true"
+                className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-[#fff] text-[10.5px] font-bold leading-[17px] text-center tabular-nums ring-2 ring-brand-navy"
+              >
+                {badges.standings.count > 99 ? '99+' : badges.standings.count}
+              </span>
+            )}
           </button>
           <button
             type="button"

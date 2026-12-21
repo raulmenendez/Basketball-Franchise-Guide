@@ -52,6 +52,7 @@ import {
 import { computeLeagueRosters, resolvePlayer } from './utils/rosterEngine';
 import { useLeagueReality } from './hooks/useLeagueReality';
 import { computeNavBadges } from './utils/pendingBadges';
+import { useNewRealResults } from './utils/realNews';
 import { useNewRumors } from './hooks/useNewRumors';
 import { hasLiveRumors } from './data/modern/rumors';
 import { ModernNews } from './components/ModernNews';
@@ -248,11 +249,14 @@ export default function App({
   // Rumors only count on the season being played (Modern Era 2026–27).
   const liveRumors = useNewRumors();
   const newRumors = hasLiveRumors(ERA.id, state.activeSeason) ? liveRumors : 0;
+  const newRealResults = useNewRealResults(state.activeSeason);
   const navBadges = useMemo(() => {
     const badges = computeNavBadges(state, realityPct, showAllMoves);
     if (newRumors > 0 && !badges.queue) badges.queue = { dot: true, label: 'New rumors' };
+    // The cup (Clasificación): real NBA results not seen yet.
+    if (newRealResults > 0) badges.standings = { count: newRealResults, label: newRealResults === 1 ? '1 new real result' : '{n} new real results' };
     return badges;
-  }, [state, realityPct, showAllMoves, newRumors]);
+  }, [state, realityPct, showAllMoves, newRumors, newRealResults]);
   const pendingRealTrades = ERA.id === 'modern' && navBadges.queue && 'count' in navBadges.queue ? navBadges.queue.count : 0;
   // «What's new» notice → Traspasos on Rumors, or on the pending real trades (n remounts it there).
   const [tradesRequest, setTradesRequest] = useState<{ view: 'rumors' | 'pending'; n: number } | null>(null);
@@ -726,8 +730,17 @@ export default function App({
             <ModernNews
               pendingTrades={pendingRealTrades}
               newRumors={newRumors}
+              newResults={activeTab === 'standings' ? 0 : newRealResults}
               onOpenPendingTrades={() => openTrades('pending')}
               onOpenRumors={() => openTrades('rumors')}
+              onOpenResults={() => {
+                try {
+                  localStorage.setItem('ui-standings-view', 'results');
+                } catch {
+                  /* ignore */
+                }
+                setActiveTab('standings');
+              }}
             />
           )}
           {activeTab === 'queue' && (
