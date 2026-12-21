@@ -155,7 +155,8 @@ export function LeagueRostersView({
 
   // Real-life NBA rosters for the active season (loaded on demand) and the comparison with your league
   const realSeason = realSeasonFor(state.activeSeason);
-  const realSeasonText = seasonShort(realSeason);
+  // Current Season: no «2026–27» beside it.
+  const realSeasonText = ERA.id === 'modern' ? '' : seasonShort(realSeason);
   const { realTeams, realComparisons, realityGaps, leagueReality } = useLeagueReality(state, liveRosters);
   const gapsByTeam = useMemo(() => {
     const out: Record<string, RealityGap[]> = {};
@@ -256,11 +257,11 @@ export function LeagueRostersView({
           <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-md">
             <button type="button" onClick={() => setRosterViewMode('baseline-2k27')}
               aria-pressed={rosterViewMode === 'baseline-2k27'}
-              title={t('2K Start ({start})', { start: ERA.startLabel })}
+              title={t('2K Start ({start})', { start: ERA.id === 'modern' ? '' : ERA.startLabel })}
               className={`inline-flex items-center justify-center gap-1 px-2 max-[359px]:px-1.5 sm:px-2.5 h-8 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${rosterViewMode === 'baseline-2k27' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
               <Lock className="w-3 h-3 max-[359px]:hidden" />
               <span className="sm:hidden">{t('2K Start')}</span>
-              <span className="hidden sm:inline">{t('2K Start ({start})', { start: ERA.startLabel })}</span>
+              <span className="hidden sm:inline">{t('2K Start ({start})', { start: ERA.id === 'modern' ? '' : ERA.startLabel })}</span>
             </button>
             <button type="button" onClick={() => setRosterViewMode('live')}
               aria-pressed={rosterViewMode === 'live'}

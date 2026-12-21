@@ -678,7 +678,7 @@ export default function App({
           )
         }
       >
-        {leagueReality && <RealityStripMeter {...leagueReality} seasonText={seasonShort(realSeasonFor(state.activeSeason))} />}
+        {leagueReality && <RealityStripMeter {...leagueReality} seasonText={ERA.id === 'modern' ? '' : seasonShort(realSeasonFor(state.activeSeason))} />}
       </SeasonStrip>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">

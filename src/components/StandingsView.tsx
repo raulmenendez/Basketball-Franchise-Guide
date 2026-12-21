@@ -390,7 +390,8 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
         <div className="min-w-0">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5" />
-            {t(ERA.name)} · {season}
+            {t(ERA.name)}
+            {ERA.id !== 'modern' && ` · ${season}`}
           </div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Standings')}</h1>
         </div>

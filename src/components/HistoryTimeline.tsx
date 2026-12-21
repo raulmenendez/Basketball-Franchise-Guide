@@ -36,7 +36,13 @@ export function HistoryTimeline({ state, onOpenSeason }: HistoryTimelineProps) {
       <header className="mb-5">
         <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
           <History className="w-3.5 h-3.5" />
-          {t(ERA.name)} · <span className="tabular-nums">{ERA.range}</span>
+          {t(ERA.name)}
+          {ERA.range && (
+            <>
+              {' '}
+              · <span className="tabular-nums">{ERA.range}</span>
+            </>
+          )}
         </div>
         <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
           {t('Historical Timeline')}
