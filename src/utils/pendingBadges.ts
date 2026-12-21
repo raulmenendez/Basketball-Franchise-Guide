@@ -6,7 +6,7 @@ import type { ActiveTab } from '../components/TopBar';
 import { agendaDateOf, isDue } from './agenda';
 
 /** A nav badge: a count of moves still to decide, or just a dot. */
-export type NavBadge = { count: number } | { dot: true; label?: string };
+export type NavBadge = { count: number; label?: string } | { dot: true; label?: string };
 export type NavBadges = Partial<Record<ActiveTab, NavBadge>>;
 
 const undecided = (status: string | undefined) => !status || status === 'pending';
@@ -44,5 +44,6 @@ export function computeNavBadges(state: LeagueLedgerState, realityPct: number | 
 export function badgeLabel(badge: NavBadge | undefined, t: (s: string, v?: Record<string, string | number>) => string) {
   if (!badge) return '';
   if ('dot' in badge) return t(badge.label ?? 'Not 100% real yet');
+  if (badge.label) return t(badge.label, { n: badge.count });
   return badge.count === 1 ? t('1 pending') : t('{n} pending', { n: badge.count });
 }

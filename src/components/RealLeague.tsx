@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, PlayCircle, Star } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, PlayCircle, Star } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
@@ -6,6 +6,7 @@ import { SeasonId } from '../types/nba';
 import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
 import { myLeaguePlaces, RealResult, RealTeamLine, realPower, resultDays, resultsOn } from '../utils/realLeague';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
+import { addDays, upcomingWeek } from '../utils/realNews';
 import { TeamCrest } from './TeamCrest';
 
 /**
@@ -45,7 +46,7 @@ function Place({ place }: { place: number }) {
   return <td className="py-1.5 text-center text-slate-500 font-medium">{place}</td>;
 }
 
-function TeamCell({ id, season, mine, full }: { id: string; season: SeasonId; mine: boolean; full?: boolean }) {
+function TeamCell({ id, season, mine, full, move }: { id: string; season: SeasonId; mine: boolean; full?: boolean; move?: number }) {
   return (
     <td className="py-1.5 pl-1">
       <span className="flex items-center gap-2 min-w-0">
@@ -53,8 +54,185 @@ function TeamCell({ id, season, mine, full }: { id: string; season: SeasonId; mi
         <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
           <TeamName id={id} season={season} full={full} />
         </span>
+        {move ? <MoveTag move={move} /> : null}
       </span>
     </td>
+  );
+}
+
+/** «▲2» green / «▼1» red: places moved since your last look. */
+export function MoveTag({ move }: { move: number }) {
+  const { t } = usePrefs();
+  const up = move > 0;
+  const Icon = up ? ArrowUp : ArrowDown;
+  return (
+    <span
+      className={`shrink-0 inline-flex items-center text-[11px] font-bold tabular-nums ${
+        up ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'
+      }`}
+      title={t(up ? 'Up {n} since your last look' : 'Down {n} since your last look', { n: Math.abs(move) })}
+    >
+      <Icon className="w-3 h-3" strokeWidth={3} aria-hidden />
+      {Math.abs(move)}
+      <span className="sr-only"> {t(up ? 'Up {n} since your last look' : 'Down {n} since your last look', { n: Math.abs(move) })}</span>
+    </span>
+  );
+}
+
+/**
+ * What changed in the real NBA since your last look at Clasificación: new results and the teams
+ * that moved in their conference. Shown on this visit only (the cup's counter clears on opening).
+ */
+export function RealNewsStrip({
+  newGames,
+  moves,
+  season,
+  myTeam,
+  onOpenResults,
+  onOpenStandings,
+}: {
+  newGames: number;
+  moves: Record<string, number>;
+  season: SeasonId;
+  myTeam: string | null;
+  onOpenResults: () => void;
+  onOpenStandings: () => void;
+}) {
+  const { t } = usePrefs();
+  const moved = Object.entries(moves).sort(
+    ([a, x], [b, y]) => Number(b === myTeam) - Number(a === myTeam) || Math.abs(y) - Math.abs(x) || y - x,
+  );
+  if (!newGames && !moved.length) return null;
+  const shown = moved.slice(0, 6);
+  return (
+    <section className="mb-3 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-3 py-2.5">
+      <div className="flex items-start gap-2">
+        <BellRing className="w-4 h-4 mt-0.5 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-semibold text-slate-900">{t('Real NBA since your last look')}</p>
+          <p className="text-[12.5px] text-slate-600">
+            {[
+              newGames ? (newGames === 1 ? t('1 new result') : t('{n} new results', { n: newGames })) : null,
+              moved.length ? (moved.length === 1 ? t('1 team changes place') : t('{n} teams change place', { n: moved.length })) : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          {shown.length > 0 && (
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {shown.map(([id, move]) => (
+                <li
+                  key={id}
+                  className={`inline-flex items-center gap-1 h-7 pl-1 pr-2 rounded-full border text-[12px] ${
+                    id === myTeam ? 'border-amber-300 bg-amber-50 dark:bg-amber-500/10 font-bold' : 'border-slate-200 bg-white'
+                  }`}
+                >
+                  <TeamCrest teamId={id} size="sm" season={season} />
+                  <span className="text-slate-800">
+                    <TeamName id={id} season={season} full={false} />
+                  </span>
+                  <MoveTag move={move} />
+                </li>
+              ))}
+              {moved.length > shown.length && (
+                <li className="inline-flex items-center h-7 px-1 text-[12px] text-slate-500">+{moved.length - shown.length}</li>
+              )}
+            </ul>
+          )}
+          <div className="mt-1.5 flex gap-3 text-[12.5px] font-semibold">
+            {newGames > 0 && (
+              <button type="button" onClick={onOpenResults} className="text-sky-800 dark:text-sky-300 hover:underline cursor-pointer">
+                {t('See results')}
+              </button>
+            )}
+            {moved.length > 0 && (
+              <button type="button" onClick={onOpenStandings} className="text-sky-800 dark:text-sky-300 hover:underline cursor-pointer">
+                {t('See standings')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Real games of the next 7 days, by day, your team's first; each team with its real W-L. */
+export function RealWeekPanel({
+  schedule,
+  season,
+  myTeam,
+  from,
+  table,
+}: {
+  schedule: Record<string, RealGame[]>;
+  season: SeasonId;
+  myTeam: string | null;
+  from: string;
+  table: RealTeamLine[] | null;
+}) {
+  const { t } = usePrefs();
+  const label = useDayLabel();
+  const games = useMemo(() => upcomingWeek(schedule, from), [schedule, from]);
+  const wl = useMemo(() => Object.fromEntries((table ?? []).map((l) => [l.id, l.wl])), [table]);
+  const days = [...new Set(games.map((g) => g.day))];
+  const mine = myTeam ? games.filter((g) => g.away === myTeam || g.home === myTeam) : [];
+  const record = (id: string) => (wl[id] ? `${wl[id].w}-${wl[id].l}` : '');
+  const side = (id: string, right: boolean) => (
+    <span className={`flex items-center gap-1.5 min-w-0 ${right ? 'flex-row-reverse text-right' : ''}`}>
+      <TeamCrest teamId={id} size="sm" season={season} />
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate">
+          <TeamName id={id} season={season} full={false} />
+        </span>
+        <span className="block text-[11px] font-normal text-slate-400 tabular-nums">{record(id)}</span>
+      </span>
+    </span>
+  );
+  return (
+    <>
+      <div className="mb-2 px-0.5">
+        <div className="text-[14px] font-semibold text-slate-900">
+          {t('Next 7 days')} · <span className="first-letter:uppercase">{label(from)}</span> – {label(addDays(from, 6))}
+        </div>
+        <div className="text-[11.5px] text-slate-500">
+          {t('{n} games', { n: games.length })}
+          {myTeam && ` · ${mine.length === 1 ? t('1 of your team') : t('{n} of your team', { n: mine.length })}`}
+        </div>
+      </div>
+      {!games.length && <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games in the next 7 days.')}</p>}
+      <div className="space-y-3">
+        {days.map((day) => {
+          const list = games
+            .filter((g) => g.day === day)
+            .sort((a, b) => Number(b.away === myTeam || b.home === myTeam) - Number(a.away === myTeam || a.home === myTeam));
+          return (
+            <div key={day}>
+              <h3 className="mb-1 px-0.5 text-[12px] font-semibold uppercase tracking-wider text-slate-500 first-letter:uppercase">
+                {label(day, true)} · {t('{n} games', { n: list.length })}
+              </h3>
+              <div className="grid gap-1.5 sm:grid-cols-2">
+                {list.map((g) => {
+                  const yours = g.away === myTeam || g.home === myTeam;
+                  return (
+                    <div
+                      key={g.away + g.home}
+                      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-[13px] ${
+                        yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 font-semibold' : 'border-slate-200 bg-white text-slate-800'
+                      }`}
+                    >
+                      {side(g.away, false)}
+                      <span className="text-[12px] font-normal text-slate-400">@</span>
+                      {side(g.home, true)}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -68,12 +246,15 @@ export function RealStandingsTable({
   myTeam,
   mineRows,
   cuts,
+  moves,
 }: {
   lines: RealTeamLine[];
   season: SeasonId;
   myTeam: string | null;
   mineRows?: Record<string, WL>;
   cuts?: { direct: number; playIn?: number };
+  /** Places up (+) or down (−) since your last look, by team. */
+  moves?: Record<string, number>;
 }) {
   const { t } = usePrefs();
   const rows = sortStandings(lines);
@@ -108,7 +289,7 @@ export function RealStandingsTable({
           return (
             <tr key={r.id} className={rowClass(mine, line)}>
               <Place place={i + 1} />
-              <TeamCell id={r.id} season={season} mine={mine} />
+              <TeamCell id={r.id} season={season} mine={mine} move={moves?.[r.id]} />
               <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
                 {r.wl.w}-{r.wl.l}
               </td>
