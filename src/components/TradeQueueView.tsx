@@ -19,6 +19,8 @@ import { UndoBar, useUndo } from './UndoBar';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
 import { RumorsView } from './RumorsView';
+import { AdvisorView } from './AdvisorView';
+import type { CustomTradeSeed } from './CustomTradeModal';
 import { hasLiveRumors, readRumors, refreshRumors } from '../data/modern/rumors';
 import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
 
@@ -31,6 +33,9 @@ interface TradeQueueViewProps {
   onSelectTeamFilter: (teamId: string) => void;
   onSetDecision: (tradeId: string, status: TradeDecisionStatus) => void;
   onCustomizeTrade: (trade: HistoricalTrade) => void;
+  /** Advisor: opens the trade composer with that offer, or signs a free agent for your team. */
+  onPrepareTrade: (seed: CustomTradeSeed) => void;
+  onSignFreeAgent: (playerId: string, teamId: string) => void;
   /** Opens on «Rumors», or on «Happened» showing only the trades still pending (What's new notice). */
   initialView?: 'done' | 'rumors' | 'pending';
 }
@@ -41,6 +46,8 @@ export function TradeQueueView({
   onSelectTeamFilter,
   onSetDecision,
   onCustomizeTrade,
+  onPrepareTrade,
+  onSignFreeAgent,
   initialView = 'done',
 }: TradeQueueViewProps) {
   const { fullName } = useTeamLook();
@@ -55,7 +62,7 @@ export function TradeQueueView({
   // Modern Era, season being played: «Done» = real trades, «Rumors» = what the NBA talks about.
   // Earlier seasons (and the other eras) are history: no rumors there.
   const hasRumors = hasLiveRumors(ERA.id, state.activeSeason);
-  const [view, setView] = useState<'done' | 'rumors'>(hasRumors && initialView === 'rumors' ? 'rumors' : 'done');
+  const [view, setView] = useState<'done' | 'rumors' | 'advisor'>(hasRumors && initialView === 'rumors' ? 'rumors' : 'done');
   const newRumors = useNewRumors();
   const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.filter((r) => r.kind !== 'injury').length ?? 0 : 0));
   useEffect(() => {
@@ -144,14 +151,16 @@ export function TradeQueueView({
         <div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
             {t('Trades')}
-            {selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
+            {view !== 'advisor' && selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
                 {' '}· {fullName(selectedTeamFilter)}
               </span>
             )}
           </h1>
           <p className="hidden sm:block mt-1 text-sm text-slate-600 max-w-2xl">
-            {scope === 'season'
+            {view === 'advisor'
+              ? t('What to improve in your team, whom to go after and what to offer.')
+              : scope === 'season'
               ? eraNote(state.activeSeason)
               : t('Review and manually decide every significant NBA trade from {start} through {end} while preserving your 2K starting rosters.', { start: ERA.startLabel, end: ERA.endLabel })}
           </p>
@@ -159,33 +168,34 @@ export function TradeQueueView({
 
       </div>
 
-      {hasRumors && (
-        <div className="flex p-1 bg-slate-100 rounded-lg" role="tablist" aria-label={t('Trades')}>
-          {([
-            { id: 'done', label: t('Happened'), n: HISTORICAL_TRADES.filter((tr) => tr.season === state.activeSeason).length },
-            { id: 'rumors', label: t('Rumors'), n: rumorCount, fresh: view === 'rumors' ? 0 : newRumors },
-          ] as const).map((tab) => (
-            <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}
-              className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 min-h-10 rounded-md text-sm font-semibold cursor-pointer transition-colors ${
-                view === tab.id ? 'bg-white text-brand-navy shadow-xs dark:text-brand-cream' : 'text-slate-600 hover:text-slate-900'
-              }`}>
-              {tab.label}
-              {'fresh' in tab && tab.fresh > 0 ? (
-                <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-white bg-red-600"
-                  aria-label={tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}>
-                  {tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}
-                </span>
-              ) : tab.n > 0 && (
-                <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
-                  {tab.n}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-      )}
+      <div className="flex p-1 bg-slate-100 rounded-lg" role="tablist" aria-label={t('Trades')}>
+        {([
+          { id: 'done', label: t('Happened'), n: HISTORICAL_TRADES.filter((tr) => tr.season === state.activeSeason).length },
+          ...(hasRumors ? [{ id: 'rumors' as const, label: t('Rumors'), n: rumorCount, fresh: view === 'rumors' ? 0 : newRumors }] : []),
+          { id: 'advisor', label: t('Advisor'), n: 0 },
+        ] as const).map((tab) => (
+          <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}
+            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 min-h-10 rounded-md text-sm font-semibold cursor-pointer transition-colors ${
+              view === tab.id ? 'bg-white text-brand-navy shadow-xs dark:text-brand-cream' : 'text-slate-600 hover:text-slate-900'
+            }`}>
+            {tab.label}
+            {'fresh' in tab && tab.fresh > 0 ? (
+              <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-white bg-red-600"
+                aria-label={tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}>
+                {tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}
+              </span>
+            ) : tab.n > 0 && (
+              <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
+                {tab.n}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
 
-      {hasRumors && view === 'rumors' ? (
+      {view === 'advisor' ? (
+        <AdvisorView state={state} onPrepareTrade={onPrepareTrade} onSignFreeAgent={onSignFreeAgent} />
+      ) : hasRumors && view === 'rumors' ? (
         <RumorsView
           season={state.activeSeason}
           onOpenTrade={(name) => {

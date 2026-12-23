@@ -540,6 +540,14 @@ export interface Lineup {
   day?: string;
 }
 
+/** A contract you typed from your 2K, for the signings advisor. */
+export interface Contract {
+  /** Millions of dollars a year. */
+  salary?: number;
+  /** Year its last season ends in (1993 = through 1992–93), so it runs down on its own. */
+  until?: number;
+}
+
 /** Stored per era: the calendar of each team you played with, so changing team starts a clean one. */
 interface Stored {
   ovr: Record<string, number>;
@@ -548,6 +556,8 @@ interface Stored {
   injured?: Record<string, Injury>;
   /** Starting fives from your save, by team. */
   lineups?: Record<string, Lineup>;
+  /** Salaries and years you typed, by player id. */
+  contracts?: Record<string, Contract>;
 }
 
 export interface Record_ {
@@ -594,7 +604,7 @@ function read(era: EraId): Stored {
       // Save the move now, so changing team before any new note does not hand it to the new team.
       if (parsed) localStorage.setItem(storeKey(era), JSON.stringify({ ovr: parsed.ovr ?? {}, teams }));
     }
-    snapshots[era] = { ovr: parsed?.ovr ?? {}, teams, injured: parsed?.injured ?? {}, lineups: parsed?.lineups ?? {} };
+    snapshots[era] = { ovr: parsed?.ovr ?? {}, teams, injured: parsed?.injured ?? {}, lineups: parsed?.lineups ?? {}, contracts: parsed?.contracts ?? {} };
   } catch {
     snapshots[era] = EMPTY;
   }
@@ -628,7 +638,8 @@ export function gameDayBackup(era: EraId): Stored | null {
   return Object.keys(stored.teams).length ||
     Object.keys(stored.ovr).length ||
     Object.keys(stored.injured ?? {}).length ||
-    Object.keys(stored.lineups ?? {}).length
+    Object.keys(stored.lineups ?? {}).length ||
+    Object.keys(stored.contracts ?? {}).length
     ? stored
     : null;
 }
@@ -657,7 +668,12 @@ export function restoreGameDayBackup(era: EraId, input: unknown): boolean {
     if (l && typeof l === 'object' && Array.isArray(l.ids) && typeof l.season === 'string')
       lineups[id] = { ids: l.ids.slice(0, 5).map((x) => (typeof x === 'string' ? x : '')), season: l.season, ...(typeof l.day === 'string' ? { day: l.day } : {}) };
   }
-  write(era, { ovr: raw.ovr && typeof raw.ovr === 'object' ? raw.ovr : {}, teams, injured, lineups });
+  const contracts: Record<string, Contract> = {};
+  for (const [id, c] of Object.entries(raw.contracts && typeof raw.contracts === 'object' ? raw.contracts : {})) {
+    if (c && typeof c === 'object')
+      contracts[id] = { ...(Number.isFinite(c.salary) ? { salary: c.salary } : {}), ...(Number.isFinite(c.until) ? { until: c.until } : {}) };
+  }
+  write(era, { ovr: raw.ovr && typeof raw.ovr === 'object' ? raw.ovr : {}, teams, injured, lineups, contracts });
   return true;
 }
 
@@ -692,6 +708,30 @@ export function useInjuries(era: EraId) {
       // Nobody keeps covering for a player who is back.
       for (const [id, inj] of Object.entries(next)) if (inj.sub === playerId) next[id] = { team: inj.team };
       put(next);
+    },
+  };
+}
+
+const NO_CONTRACTS: Record<string, Contract> = {};
+const NO_OVR: Record<string, number> = {};
+
+/** What you typed from your 2K about any player (OVR, salary, years), and how to save it all at once. */
+export function usePlayerNotes(era: EraId) {
+  const ovr = useSyncExternalStore(subscribe, () => read(era).ovr, () => NO_OVR);
+  const contracts = useSyncExternalStore(subscribe, () => read(era).contracts ?? NO_CONTRACTS, () => NO_CONTRACTS);
+  return {
+    ovr,
+    contracts,
+    /** Null or an empty contract goes back to the estimate. */
+    savePlayer: (playerId: string, value: number | null, contract: Contract) => {
+      const stored = read(era);
+      const ovrs = { ...stored.ovr };
+      if (value === null) delete ovrs[playerId];
+      else ovrs[playerId] = Math.max(40, Math.min(99, Math.round(value)));
+      const next = { ...(stored.contracts ?? {}) };
+      if (contract.salary === undefined && contract.until === undefined) delete next[playerId];
+      else next[playerId] = contract;
+      write(era, { ...stored, ovr: ovrs, contracts: next });
     },
   };
 }
