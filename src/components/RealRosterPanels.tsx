@@ -1,4 +1,5 @@
 import { ArrowLeftRight, BookOpen, Check, ChevronRight } from 'lucide-react';
+import { BenchFold } from './BenchFold';
 import { RosterPlayerEntry } from '../types/nba';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { RealTeamSeason, RETIRED_LOCATION, TeamComparison } from '../utils/realRosters';
@@ -57,12 +58,9 @@ export function RealTeamCardBody({ real }: { real: RealTeamSeason | undefined })
         </ul>
       </div>
       {bench.length > 0 && (
-        <div className="mt-3 pt-2.5 border-t border-slate-100">
-          <div className="text-[11px] font-semibold text-slate-500 tracking-wide mb-1">{t('Rotation (by minutes)')}</div>
-          <p className="text-xs text-slate-600 leading-relaxed">
-            {bench.map(([name, pos, , , mpg]) => `${name} (${pos}, ${mpg.toFixed(1)})`).join(', ')}
-          </p>
-        </div>
+        <BenchFold label={t('Rotation (by minutes)')} count={bench.length}>
+          {bench.map(([name, pos, , , mpg]) => `${name} (${pos}, ${mpg.toFixed(1)})`).join(', ')}
+        </BenchFold>
       )}
     </>
   );

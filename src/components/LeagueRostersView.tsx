@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, FREE_AGENT_ID, TEAM_MAP, TEAMS } from '../data/era';
 import { Division, LeagueLedgerState, Player, RetiredPlayerEntry, Team } from '../types/nba';
 import { computeLeagueRosters, isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
+import { BenchFold } from './BenchFold';
 import { TeamCrest } from './TeamCrest';
 import { CrestEditor } from './CrestEditor';
 import { PlayerNameWithHonor } from './HonorBadge';
@@ -424,19 +425,18 @@ export function LeagueRostersView({
 
                           {/* Bench */}
                           {bench.length > 0 && (
-                            <div className="mt-3 pt-2.5 border-t border-slate-100">
-                              <div className="text-[11px] font-semibold text-slate-500 tracking-wide mb-1">
-                                {t('Bench Rotation')}
-                              </div>
-                              <p className="text-xs text-slate-600 leading-relaxed line-clamp-2 sm:line-clamp-none">
-                                {bench
-                                  .map(
-                                    (b) =>
-                                      `${b.player.name} (${b.player.pos})${rosterViewMode === 'live' && isOut(b.player.id, team.id) ? ` ✚ ${t('injured')}` : ''}`
-                                  )
-                                  .join(', ')}
-                              </p>
-                            </div>
+                            <BenchFold
+                              label={t('Bench Rotation')}
+                              count={bench.length}
+                              injured={rosterViewMode === 'live' ? bench.filter((b) => isOut(b.player.id, team.id)).length : 0}
+                            >
+                              {bench
+                                .map(
+                                  (b) =>
+                                    `${b.player.name} (${b.player.pos})${rosterViewMode === 'live' && isOut(b.player.id, team.id) ? ` ✚ ${t('injured')}` : ''}`
+                                )
+                                .join(', ')}
+                            </BenchFold>
                           )}
                           <TeamGapsNote gaps={teamGaps} handlers={gapHandlers} />
                           </>
