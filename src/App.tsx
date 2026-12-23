@@ -318,6 +318,13 @@ export default function App({
     setCustomModalOpen(true);
   };
 
+  /** Advisor: the composer with the proposed offer, dated on your save's day. */
+  const handlePrepareTrade = (seed: CustomTradeSeed) => {
+    const day = state.agendaDates?.[state.activeSeason];
+    setCustomTradeSeed({ season: state.activeSeason, ...(day ? { displayDate: formatDate(day) } : {}), ...seed });
+    setCustomModalOpen(true);
+  };
+
   const handleInitiateTradeForPlayer = (teamId: string, playerId: string) => {
     setCustomTradeSeed({
       teamAId: teamId,
@@ -752,6 +759,8 @@ export default function App({
               onSelectTeamFilter={setSelectedTeamFilter}
               onSetDecision={handleSetDecision}
               onCustomizeTrade={handleCustomizeHistoricalTrade}
+              onPrepareTrade={handlePrepareTrade}
+              onSignFreeAgent={handleSignFreeAgent}
             />
           )}
 
