@@ -1,6 +1,8 @@
 import { MyTeamProvider, setStoredMyTeam } from './myTeam';
 import { gameDayBackup, restoreGameDayBackup } from './utils/gameDay';
 import { playoffsBackup, restorePlayoffsBackup } from './utils/playoffs';
+import { historyBackup, restoreHistoryBackup } from './utils/seasonHistory';
+import { syncModernSeasons } from './data/modern/futureSeasons';
 import { restoreStandingsBackup, standingsBackup } from './utils/standings';
 import { TeamLookProvider } from './teamLook';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -37,7 +39,7 @@ import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
-import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS, TEAM_MAP } from './data/era';
+import { ERA, isCurrentSeason, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS, TEAM_MAP } from './data/era';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { usePrefs } from './i18n/PreferencesContext';
 import {
@@ -224,7 +226,7 @@ export default function App({
   // «See what’s missing» from the % in the Agenda column opens that list in Plantillas
   const [gapsRequest, setGapsRequest] = useState(0);
   const clearGapsRequest = useCallback(() => setGapsRequest(0), []);
-  // Agenda page (header button): by date, or the Historical Timeline by season.
+  // Agenda page (header button): by date, your seasons, or your franchise's totals.
   const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
   const openAgenda = (mode: AgendaMode) => {
     setAgendaMode(mode);
@@ -382,11 +384,13 @@ export default function App({
     const gameDay = gameDayBackup(ERA.id);
     const standings = standingsBackup(ERA.id);
     const playoffs = playoffsBackup(ERA.id);
+    const history = historyBackup(ERA.id);
     const backup = {
       ...state,
       ...(gameDay ? { gameDay } : {}),
       ...(standings ? { standings } : {}),
       ...(playoffs ? { playoffs } : {}),
+      ...(history ? { history } : {}),
       ...(myTeam !== null ? { myTeam } : {}),
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -405,7 +409,10 @@ export default function App({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown; standings?: unknown; playoffs?: unknown };
+        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown; standings?: unknown; playoffs?: unknown; history?: unknown };
+        // Before the save itself: in the Current Season, the closed seasons say which ones exist.
+        restoreHistoryBackup(ERA.id, parsed.history);
+        if (ERA.id === 'modern') syncModernSeasons(parsed.activeSeason);
         setState(normalizeState(parsed));
         if (typeof parsed.myTeam === 'string') setStoredMyTeam(parsed.myTeam);
         const withGames = restoreGameDayBackup(ERA.id, parsed.gameDay);
@@ -627,6 +634,13 @@ export default function App({
   const handleSelectSeason = (season: SeasonId) =>
     setState((prev) => ({ ...prev, activeSeason: season }));
 
+  /** Agenda → Seasons: a season was closed (or corrected); goes on to the next one, if it asked to. */
+  const handleAdvanceSeason = (closed: SeasonId, next: SeasonId | null) => {
+    if (ERA.id === 'modern') syncModernSeasons(next);
+    if (next) handleSelectSeason(next);
+    setToastMessage(t('Season {season} saved.', { season: seasonShort(closed) }));
+  };
+
   /** Agenda: the day the save is on, per season (null clears it). */
   const handleSetAgendaDay = (day: string | null) =>
     setState((prev) => {
@@ -693,7 +707,7 @@ export default function App({
           )
         }
       >
-        {leagueReality && <RealityStripMeter {...leagueReality} seasonText={ERA.id === 'modern' ? '' : seasonShort(realSeasonFor(state.activeSeason))} />}
+        {leagueReality && <RealityStripMeter {...leagueReality} seasonText={isCurrentSeason(state.activeSeason) ? '' : seasonShort(realSeasonFor(state.activeSeason))} />}
       </SeasonStrip>
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
@@ -848,6 +862,7 @@ export default function App({
                 handleSelectSeason(season);
                 openTrades('done', selectedTeamFilter);
               }}
+              onAdvance={handleAdvanceSeason}
               onOpenGameDay={() => setActiveTab('gameDay')}
               onOpenAdvisor={() => openTrades('advisor')}
               onMovePlayer={handleBringToRealTeam}
@@ -881,6 +896,7 @@ export default function App({
                   handleSelectSeason(season);
                   openTrades('done', selectedTeamFilter);
                 }}
+                onAdvance={handleAdvanceSeason}
                 onOpenGameDay={() => setActiveTab('gameDay')}
                 onOpenAdvisor={() => openTrades('advisor')}
                 onMovePlayer={handleBringToRealTeam}

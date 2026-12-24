@@ -14,6 +14,7 @@ import { useSyncExternalStore } from 'react';
 import { ERA_DATASETS, ERA_ORDER, EraId } from '../data/eras';
 import { forgetGameDayCache } from '../utils/gameDay';
 import { forgetPlayoffsCache } from '../utils/playoffs';
+import { forgetHistoryCache } from '../utils/seasonHistory';
 import { forgetStandingsCache } from '../utils/standings';
 import { FIREBASE_CONFIG } from './config';
 import type { CloudClient, CloudSave, CloudUser } from './firebaseClient';
@@ -41,7 +42,7 @@ const PUSH_DELAY = 1200;
 
 /* localStorage keys of each era's save ------------------------------------ */
 
-const eraKeys = (era: EraId) => [ERA_DATASETS[era].meta.storageKey, `ui-my-team-${era}`, `ui-game-day-${era}`, `ui-standings-${era}`, `ui-playoffs-${era}`];
+const eraKeys = (era: EraId) => [ERA_DATASETS[era].meta.storageKey, `ui-my-team-${era}`, `ui-game-day-${era}`, `ui-standings-${era}`, `ui-playoffs-${era}`, `ui-history-${era}`];
 const KEY_ERA = new Map<string, EraId>(ERA_ORDER.flatMap((era) => eraKeys(era).map((k) => [k, era] as const)));
 
 function get(key: string): string | null {
@@ -288,6 +289,8 @@ function apply(era: EraId, cloud: CloudSave) {
   applying = true;
   try {
     for (const key of eraKeys(era)) {
+      // Saved by a version of the app that did not know this key: keep what this device has.
+      if (!(key in cloud.data)) continue;
       const v = cloud.data[key] ?? null;
       if (v === null) localStorage.removeItem(key);
       else localStorage.setItem(key, v);
@@ -302,6 +305,7 @@ function apply(era: EraId, cloud: CloudSave) {
   forgetGameDayCache(era);
   forgetStandingsCache(era);
   forgetPlayoffsCache(era);
+  forgetHistoryCache(era);
   window.dispatchEvent(new CustomEvent(CLOUD_APPLIED_EVENT, { detail: { era } }));
 }
 

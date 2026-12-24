@@ -1,7 +1,7 @@
 import { SeasonId } from '../types/nba';
 
 /** Spanish (Spain) era notes for each season header. */
-export const ERA_NOTES_ES: Record<SeasonId, string> = {
+export const ERA_NOTES_ES: Partial<Record<SeasonId, string>> = {
   '1983-84':
     'Noche inaugural de la Era Magic vs. Bird en NBA 2K (28 oct. 1983): los 76ers campeones de Moses Malone, los Lakers de Magic y Kareem, los Celtics de Bird y el novato Ralph Sampson en Houston. Bird gana el MVP y los Celtics ganan a los Lakers unas Finales a siete partidos.',
   '1984-85':

@@ -103,7 +103,7 @@ function storedMyTeam(era: EraId): string {
 }
 
 /** Your team's results in the season's games. The play-in and the playoffs do not count in the standings. */
-function notedResults(games: Record<string, Game>, team: string, season: SeasonId): NotedResults {
+export function notedResults(games: Record<string, Game>, team: string, season: SeasonId): NotedResults {
   const out: NotedResults = {};
   if (!team) return out;
   const milestones = seasonMilestones(season);
@@ -156,6 +156,16 @@ function current(era: EraId, season: SeasonId) {
   const saved = read(era)[season];
   return { rows: saved ? withNoted(saved, team, now, postseasonStart(season)).rows : {}, base: team ? { team, results: now } : undefined };
 }
+
+/** W-L of every team you have that season, with your results so far, read outside React. */
+export const standingsNow = (era: EraId, season: SeasonId): Record<string, WL> => current(era, season).rows;
+
+export const subscribeStandings = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
 
 /**
  * The standings of that season (null when there are none): the W-L you saved, plus the results of

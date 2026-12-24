@@ -95,7 +95,7 @@ export function useItemText() {
 
 /**
  * Agenda: the user says what day their MyNBA save is on and gets the real moves as tasks:
- * overdue, due today, the next 7 days and later on. Lives next to the Historical Timeline.
+ * overdue, due today, the next 7 days and later on. Lives next to your seasons.
  */
 export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaViewProps) {
   const { t, lang, showAllMoves, seasonLabel } = usePrefs();

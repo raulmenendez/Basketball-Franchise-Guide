@@ -590,7 +590,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
         />
         <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <p className="text-sm text-slate-600 max-w-2xl">
-            {t('The season-by-season roadmap now has its own Historical Timeline, inside the Agenda (calendar button at the top), under «By season».')}
+            {t('The season-by-season story, yours and the real one, is in the Agenda (calendar button at the top), under «Seasons».')}
           </p>
           <button
             type="button"
@@ -598,7 +598,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-11 sm:min-h-9 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
           >
             <History className="w-4 h-4" />
-            {t('Open Historical Timeline')}
+            {t('Open Seasons')}
           </button>
         </div>
       </section>

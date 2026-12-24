@@ -1,6 +1,6 @@
 import { ArrowLeftRight, BookOpen, Check, Cross, HeartPulse, LayoutGrid, List, Lock, MoreHorizontal, Plus, RotateCcw, Trash2, UserMinus, UserX, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ERA, FREE_AGENT_ID, TEAM_MAP, TEAMS } from '../data/era';
+import { ERA, isCurrentSeason, FREE_AGENT_ID, TEAM_MAP, TEAMS } from '../data/era';
 import { Division, LeagueLedgerState, Player, RetiredPlayerEntry, Team } from '../types/nba';
 import { computeLeagueRosters, isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import { BenchFold } from './BenchFold';
@@ -157,7 +157,7 @@ export function LeagueRostersView({
   // Real-life NBA rosters for the active season (loaded on demand) and the comparison with your league
   const realSeason = realSeasonFor(state.activeSeason);
   // Current Season: no «2026–27» beside it.
-  const realSeasonText = ERA.id === 'modern' ? '' : seasonShort(realSeason);
+  const realSeasonText = isCurrentSeason(realSeason) ? '' : seasonShort(realSeason);
   const { realTeams, realComparisons, realityGaps, leagueReality } = useLeagueReality(state, liveRosters);
   const gapsByTeam = useMemo(() => {
     const out: Record<string, RealityGap[]> = {};
