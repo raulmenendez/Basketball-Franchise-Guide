@@ -1,6 +1,7 @@
-import { HistoricalRetirement, HistoricalSigning, HistoricalTrade, Player, Team } from '../types/nba';
+import { HistoricalRetirement, HistoricalSigning, HistoricalTrade, Player, SeasonId, Team } from '../types/nba';
 import { SeasonSliderProfile } from './gameplaySliders';
 import { ERA_DATASETS, EraId, EraMeta, SeasonMeta } from './eras';
+import { syncModernSeasons } from './modern/futureSeasons';
 
 /**
  * Active-era data. These are ES module live bindings: `setActiveEra` swaps them,
@@ -21,7 +22,11 @@ export let SEASON_SLIDER_PROFILES: SeasonSliderProfile[] = ERA_DATASETS.jordan.s
 /** Pseudo team id for the free-agent pool. */
 export const FREE_AGENT_ID = 'FA';
 
+/** The Current Season itself: its name says it all, so no year is shown beside it (the seasons after it do show theirs). */
+export const isCurrentSeason = (season: SeasonId) => ERA.id === 'modern' && season === ERA.startSeason;
+
 export function setActiveEra(id: EraId) {
+  if (id === 'modern') syncModernSeasons();
   const d = ERA_DATASETS[id] ?? ERA_DATASETS.jordan;
   ERA = d.meta;
   SEASONS = d.seasons;

@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cross, Pencil, X } from 'lucide-react';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ERA, TEAMS } from '../data/era';
+import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
@@ -1620,7 +1620,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
     <header className="mb-3">
       <div className="text-xs font-medium text-slate-500 mb-1">
         {t(ERA.name)}
-        {ERA.id !== 'modern' && (
+        {!isCurrentSeason(m.season) && (
           <>
             {' '}
             · <span className="tabular-nums">{seasonShort(m.season)}</span>

@@ -12,6 +12,7 @@ import {
   allSeries,
   Bracket,
   buildBracket,
+  conferenceRows,
   Conf,
   conferenceOf,
   CONFS,
@@ -19,6 +20,8 @@ import {
   hasPlayIn,
   homeCourt,
   homePattern,
+  myBracket,
+  mySeeds,
   nextGameDay,
   playedScore,
   PlayIn,
@@ -362,9 +365,6 @@ function BracketPanel(props: Omit<DrawProps, 'width'>) {
 /* The view                                                             */
 /* ------------------------------------------------------------------ */
 
-const conferenceRows = (teams: SeasonTeam[], rows: Record<string, WL> | undefined, c: Conf) =>
-  teams.filter((x) => x.conference === conferenceOf(c) && rows?.[x.id]).map((x) => ({ id: x.id, division: x.division, wl: rows![x.id] }));
-
 interface ViewProps {
   season: SeasonId;
   teams: SeasonTeam[];
@@ -432,27 +432,8 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
   const [editing, setEditing] = useState(false);
   const count = hasPlayIn(season) ? 10 : 8;
 
-  const seeds = useMemo(() => {
-    const of = (c: Conf) => saved.seeds?.[c] ?? seedOrder(conferenceRows(teams, rows, c), season).slice(0, count);
-    return { W: of('W'), E: of('E') };
-  }, [saved.seeds, teams, rows, season, count]);
-
-  const bracket = useMemo(
-    () =>
-      buildBracket(
-        { W: finalSeeds(seeds.W, saved.playIn?.W, season), E: finalSeeds(seeds.E, saved.playIn?.E, season) },
-        season,
-        (key, a, b, round) => {
-          const v = saved.series?.[key];
-          const typed: [number, number] | undefined = !v ? undefined : v.a === a && v.b === b ? [v.x, v.y] : v.a === b && v.b === a ? [v.y, v.x] : undefined;
-          if (myTeam !== a && myTeam !== b) return typed;
-          const [w, l] = playedScore(playoffGames(games, myTeam === a ? b : a, season), winsNeeded(season, round));
-          if (typed && typed[0] + typed[1] > w + l) return typed;
-          return myTeam === a ? [w, l] : [l, w];
-        },
-      ),
-    [seeds, saved, season, games, myTeam],
-  );
+  const seeds = useMemo(() => mySeeds({ season, teams, rows, saved }), [season, teams, rows, saved]);
+  const bracket = useMemo(() => myBracket({ season, teams, rows, saved, games, myTeam }), [season, teams, rows, saved, games, myTeam]);
   const mine = seriesOfTeam(bracket, myTeam);
   const known = seeds.W.some(Boolean) || seeds.E.some(Boolean);
   const incomplete = CONFS.some((c) => Array.from({ length: count }, (_, i) => seeds[c][i]).some((id) => !id));
@@ -626,7 +607,7 @@ function PlayInCard({
 /* Sheets                                                               */
 /* ------------------------------------------------------------------ */
 
-function Sheet({ title, onClose, children, footer }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Sheet({ title, onClose, children, footer }: { title: ReactNode; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const { t } = usePrefs();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

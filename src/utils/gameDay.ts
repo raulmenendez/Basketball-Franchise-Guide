@@ -767,6 +767,17 @@ export const lineupFor = (lineups: Record<string, Lineup>, team: string | null |
 /** The games you noted for a team (with their results), read outside React (e.g. when saving the standings). */
 export const notedGamesOf = (era: EraId, team: string): Record<string, Game> => read(era).teams[team]?.games ?? EMPTY_TEAM.games;
 
+/** The W-L you typed by hand for a team that season, if any. */
+export const typedRecordOf = (era: EraId, team: string, season: SeasonId): Record_ | undefined => read(era).teams[team]?.records[season];
+
+/** The starting five you read from a photo that season, if any. */
+export const savedLineupOf = (era: EraId, team: string, season: SeasonId): Lineup | undefined => {
+  const l = read(era).lineups?.[team];
+  return l?.season === season ? l : undefined;
+};
+
+export const subscribeGameDay = subscribe;
+
 /** Game Day data of the team you play with in the era (team '' = none picked). */
 export function useGameDaySaved(era: EraId, team: string) {
   const saved = useSyncExternalStore(subscribe, () => viewOf(read(era), team), () => viewOf(EMPTY, team));

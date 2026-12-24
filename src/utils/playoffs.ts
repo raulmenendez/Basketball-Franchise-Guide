@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, useState } from 'react';
+import { useCallback, useEffect, useSyncExternalStore, useState } from 'react';
 import type { EraId } from '../data/eras';
 import { Conference, SeasonId } from '../types/nba';
 import { addDays, playoffsStart, postseasonEnd } from './agenda';
@@ -213,6 +213,11 @@ export function usePlayoffs(era: EraId, season: SeasonId) {
   };
 }
 
+/** What you noted of that season's playoffs, read outside its screen. */
+export const savedPlayoffs = (era: EraId, season: SeasonId): SeasonPlayoffs => read(era)[season] ?? NOTHING;
+
+export const subscribePlayoffs = subscribe;
+
 /** Starting an era over forgets its playoffs too. */
 export const clearPlayoffs = (era: EraId) => write(era, {});
 
@@ -312,6 +317,44 @@ export function buildBracket(
 
 export const allSeries = (b: Bracket) => [...b.rounds.W.flat(), ...b.rounds.E.flat(), b.final];
 
+interface MyBracketInput {
+  season: SeasonId;
+  teams: { id: string; conference: Conference; division: string }[];
+  /** W-L of your save. */
+  rows?: Record<string, WL>;
+  saved: SeasonPlayoffs;
+  /** Your team's games in Game Day. */
+  games: Record<string, Game>;
+  myTeam: string | null;
+}
+
+export const conferenceRows = (teams: MyBracketInput['teams'], rows: Record<string, WL> | undefined, c: Conf): SeedRow[] =>
+  teams.filter((x) => x.conference === conferenceOf(c) && rows?.[x.id]).map((x) => ({ id: x.id, division: x.division, wl: rows![x.id] }));
+
+/** Your save's seeds: the ones you fixed, or else the standings. */
+export function mySeeds({ season, teams, rows, saved }: Pick<MyBracketInput, 'season' | 'teams' | 'rows' | 'saved'>): Record<Conf, string[]> {
+  const of = (c: Conf) => saved.seeds?.[c] ?? seedOrder(conferenceRows(teams, rows, c), season).slice(0, hasPlayIn(season) ? 10 : 8);
+  return { W: of('W'), E: of('E') };
+}
+
+/** Your save's bracket: the scores you typed and, in your series, the games of Game Day. */
+export function myBracket(input: MyBracketInput): Bracket {
+  const { season, saved, games, myTeam } = input;
+  const seeds = mySeeds(input);
+  return buildBracket(
+    { W: finalSeeds(seeds.W, saved.playIn?.W, season), E: finalSeeds(seeds.E, saved.playIn?.E, season) },
+    season,
+    (key, a, b, round) => {
+      const v = saved.series?.[key];
+      const typed: [number, number] | undefined = !v ? undefined : v.a === a && v.b === b ? [v.x, v.y] : v.a === b && v.b === a ? [v.y, v.x] : undefined;
+      if (myTeam !== a && myTeam !== b) return typed;
+      const [w, l] = playedScore(playoffGames(games, myTeam === a ? b : a, season), winsNeeded(season, round));
+      if (typed && typed[0] + typed[1] > w + l) return typed;
+      return myTeam === a ? [w, l] : [l, w];
+    },
+  );
+}
+
 /** Your current series: the latest one with your team in it. */
 export function seriesOfTeam(b: Bracket, team: string | null): Series | undefined {
   if (!team) return undefined;
@@ -384,8 +427,8 @@ interface RealPlayoffs {
 
 let realCache: Record<string, RealPlayoffs> | null = null;
 
-/** The real bracket of that season; null when it has not been played yet (or while it loads). */
-export function useRealBracket(season: SeasonId): Bracket | null {
+/** Every real bracket, loaded on demand (null while it loads). */
+function useRealPlayoffs() {
   const [all, setAll] = useState(realCache);
   useEffect(() => {
     if (all) return;
@@ -398,6 +441,19 @@ export function useRealBracket(season: SeasonId): Bracket | null {
       alive = false;
     };
   }, [all]);
-  const real = all?.[season];
-  return real ? buildBracket({ E: real.seeds.East, W: real.seeds.West }, season, (key) => real.series[key]) : null;
+  return all;
+}
+
+const realBracket = (real: RealPlayoffs | undefined, season: SeasonId): Bracket | null =>
+  real ? buildBracket({ E: real.seeds.East, W: real.seeds.West }, season, (key) => real.series[key]) : null;
+
+/** The real bracket of that season; null when it has not been played yet (or while it loads). */
+export function useRealBracket(season: SeasonId): Bracket | null {
+  return realBracket(useRealPlayoffs()?.[season], season);
+}
+
+/** The real bracket of any season, for the screens that show them all. */
+export function useRealBrackets(): (season: SeasonId) => Bracket | null {
+  const all = useRealPlayoffs();
+  return useCallback((season) => realBracket(all?.[season], season), [all]);
 }

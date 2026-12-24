@@ -1,7 +1,7 @@
 import { Check, ChevronDown, LayoutGrid, ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from '../data/era';
+import { ERA, isCurrentSeason, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from '../data/era';
 import { ERA_DATASETS, EraId, isSeasonReady } from '../data/eras';
 import { isMoveShown } from '../data/keyMoves';
 import { useEraSwitch } from '../eraContext';
@@ -56,14 +56,14 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={t('Change era and season ({era} · {season})', { era: t(ERA.name), season: ERA.id === 'modern' ? '' : seasonShort(state.activeSeason) })}
+        aria-label={t('Change era and season ({era} · {season})', { era: t(ERA.name), season: isCurrentSeason(state.activeSeason) ? '' : seasonShort(state.activeSeason) })}
         className={`inline-flex items-center gap-1.5 h-10 pl-3 pr-2 max-[379px]:pl-2.5 max-[379px]:pr-1.5 max-[379px]:gap-1 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
       >
         <span className="font-condensed font-bold uppercase tracking-wide text-[15px] text-brand-orange leading-none">
-          {shortEraName(eraId, t)}
+          {/* The Current Season's name says it all; the ones you simulate after it go by their year. */}
+          {(eraId !== 'modern' || isCurrentSeason(state.activeSeason)) && shortEraName(eraId, t)}
         </span>
-        {/* Current Season is a single season: its name says it all. */}
-        {eraId !== 'modern' && (
+        {!isCurrentSeason(state.activeSeason) && (
           <span className="font-condensed font-extrabold text-[19px] leading-none tabular-nums">
             {seasonShort(state.activeSeason)}
           </span>
@@ -231,7 +231,7 @@ function SeasonPickerPanel({
                 <span className="flex items-center gap-1 font-condensed text-lg font-bold leading-tight tabular-nums">
                   {complete && <Check className={`w-3.5 h-3.5 shrink-0 ${active ? '' : 'text-emerald-700'}`} strokeWidth={3} />}
                   {!ready && <Clock className="w-3.5 h-3.5 shrink-0" />}
-                  {ERA.id === 'modern' ? t('Current') : seasonShort(s.id)}
+                  {isCurrentSeason(s.id) ? t('Current') : seasonShort(s.id)}
                 </span>
                 <span className={`block font-mono text-[10px] tabular-nums truncate ${active ? 'opacity-75' : 'text-slate-500'}`}>
                   {ready ? (sp.total > 0 ? `${sp.done}/${sp.total}` : '—') : t('In preparation')}

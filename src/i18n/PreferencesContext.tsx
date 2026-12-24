@@ -1,5 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { ERA, SEASONS } from '../data/era';
+import { isCurrentSeason, SEASONS } from '../data/era';
 import { RetirementTier, SeasonId, TradeSignificance } from '../types/nba';
 import { ES } from './es';
 import { ERA_NOTES_ES } from './esData';
@@ -195,8 +195,8 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const seasonMeta = (id: SeasonId) => SEASONS.find((s) => s.id === id);
 
     const seasonLabel = (id: SeasonId) => {
-      // Current Season is a single season: its name stands in for the year (no «2026–27»).
-      if (ERA.id === 'modern') return t('Current Season');
+      // The Current Season's name stands in for the year (no «2026–27»).
+      if (isCurrentSeason(id)) return t('Current Season');
       const label = seasonMeta(id)?.label ?? id;
       if (!isEs) return label;
       return label
@@ -211,7 +211,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     };
 
     const eraNote = (id: SeasonId) =>
-      isEs ? (ERA_NOTES_ES[id] ?? seasonMeta(id)?.eraNote ?? '') : (seasonMeta(id)?.eraNote ?? '');
+      isEs ? (ERA_NOTES_ES[id] ?? t(seasonMeta(id)?.eraNote ?? '')) : (seasonMeta(id)?.eraNote ?? '');
 
     const significance = (s: TradeSignificance) =>
       isEs ? ({ Blockbuster: 'Bombazo', Major: 'Importante', Notable: 'Destacado' } as const)[s] : s;

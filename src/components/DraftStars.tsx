@@ -1,6 +1,6 @@
 import { GraduationCap } from 'lucide-react';
 import { useMemo } from 'react';
-import { ERA, PLAYERS_DATABASE, TEAM_MAP } from '../data/era';
+import { ERA, isCurrentSeason, PLAYERS_DATABASE, TEAM_MAP } from '../data/era';
 import { DRAFT_DATES, draftForSeason, DraftPick, draftYearOf, eraTeamId } from '../data/draft';
 import { getPlayerHonor } from '../data/playerHonors';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -157,9 +157,9 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
           {t('Stars of the {year} Draft', { year })}
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          {ERA.id === 'modern'
+          {isCurrentSeason(season)
             ? t('Held on {date}, at the end of the season. Its rookies play from the next one.', { date: dateLabel })
-            : t('Held on {date}, at the end of the {season} season. Its rookies play from {next}.', {
+            : t(date ? 'Held on {date}, at the end of the {season} season. Its rookies play from {next}.' : 'Held at the end of the {season} season. Its rookies play from {next}.', {
                 date: dateLabel,
                 season,
                 next: nextSeason,

@@ -30,6 +30,7 @@ export function ResetEraDialog({
     t('Trades, players and roster moves you created'),
     t('The day you set in the Agenda'),
     t('Game Day: games, results and W-L'),
+    t('The seasons you closed'),
     t('The team OVRs you noted'),
     t('The team you play with'),
   ];

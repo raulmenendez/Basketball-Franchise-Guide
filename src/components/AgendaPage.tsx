@@ -1,14 +1,15 @@
 import { CalendarDays, RefreshCw } from 'lucide-react';
-import { ERA } from '../data/era';
+import { ERA, isCurrentSeason } from '../data/era';
 import { readModernLive } from '../data/modern/live';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId, TradeDecisionStatus } from '../types/nba';
 import { AgendaItem } from '../utils/agenda';
 import { AgendaView } from './AgendaView';
 import type { MovePlayer } from './LineupPhoto';
-import { HistoryTimeline } from './HistoryTimeline';
+import { FranchiseView } from './FranchiseView';
+import { SeasonsView } from './SeasonsView';
 
-export type AgendaMode = 'date' | 'seasons';
+export type AgendaMode = 'date' | 'seasons' | 'franchise';
 
 interface AgendaPageProps {
   mode: AgendaMode;
@@ -18,16 +19,17 @@ interface AgendaPageProps {
   onDecide: (item: AgendaItem, status: TradeDecisionStatus) => void;
   onOpenItem: (item: AgendaItem) => void;
   onOpenSeason: (season: SeasonId) => void;
+  onAdvance: (closed: SeasonId, next: SeasonId | null) => void;
   onOpenGameDay?: () => void;
   onOpenAdvisor?: () => void;
   onMovePlayer?: MovePlayer;
 }
 
-/** Agenda (by date, for the active season) and the Historical Timeline (by season), one tap apart. */
-export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
+/** Agenda (by date, for the active season), your seasons next to the real ones, and what they add up to. */
+export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onAdvance, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
   const { t, seasonShort, lang } = usePrefs();
   // Modern Era: when the app last read the real NBA's moves (it checks on entering the era).
-  const live = ERA.id === 'modern' ? readModernLive() : null;
+  const live = isCurrentSeason(state.activeSeason) ? readModernLive() : null;
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   const checked = live ? new Date(live.checkedAt) : null;
   const checkedToday = checked?.toDateString() === new Date().toDateString();
@@ -57,7 +59,7 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
             <CalendarDays className="w-3.5 h-3.5" />
             {t(ERA.name)}
-            {ERA.id !== 'modern' && (
+            {!isCurrentSeason(state.activeSeason) && (
               <>
                 {' '}
                 · <span className="tabular-nums">{seasonShort(state.activeSeason)}</span>
@@ -65,7 +67,7 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
             )}
           </div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Season agenda')}</h1>
-          {ERA.id === 'modern' && (
+          {isCurrentSeason(state.activeSeason) && (
             <p className="mt-1 text-[11.5px] text-slate-500 flex items-center gap-1.5">
               <RefreshCw className="w-3 h-3 shrink-0" />
               {checkedLabel
@@ -77,12 +79,15 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
       )}
       <div role="tablist" aria-label={t('Season agenda')} className="flex p-[3px] rounded-xl bg-slate-100 mb-4">
         {tab('date', t('By date'))}
-        {tab('seasons', t('By season'))}
+        {tab('seasons', t('Seasons'))}
+        {tab('franchise', t('Franchise'))}
       </div>
       {mode === 'date' ? (
         <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} />
+      ) : mode === 'seasons' ? (
+        <SeasonsView state={state} onOpenSeason={onOpenSeason} onAdvance={onAdvance} />
       ) : (
-        <HistoryTimeline state={state} onOpenSeason={onOpenSeason} />
+        <FranchiseView state={state} onOpenSeasons={() => setMode('seasons')} />
       )}
     </div>
   );

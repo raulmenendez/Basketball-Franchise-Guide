@@ -50,8 +50,9 @@ export type SeasonId =
   | '2023-24'
   | '2024-25'
   | '2025-26'
-  // Modern Era (the season being played)
-  | '2026-27';
+  // Modern Era (the season being played, and the ones you simulate after it)
+  | '2026-27'
+  | `20${number}-${number}`;
 
 export type TradeSignificance = 'Blockbuster' | 'Major' | 'Notable';
 

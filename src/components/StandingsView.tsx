@@ -1,7 +1,7 @@
 import { AlertTriangle, Camera, Check, Gamepad2, Globe, Loader2, PenLine, Trophy, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ERA, TEAMS } from '../data/era';
+import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
@@ -485,7 +485,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5" />
             {t(ERA.name)}
-            {ERA.id !== 'modern' && ` · ${season}`}
+            {!isCurrentSeason(season) && ` · ${season}`}
           </div>
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('League')}</h1>
         </div>
