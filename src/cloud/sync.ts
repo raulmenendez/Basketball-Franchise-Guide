@@ -13,6 +13,7 @@
 import { useSyncExternalStore } from 'react';
 import { ERA_DATASETS, ERA_ORDER, EraId } from '../data/eras';
 import { forgetGameDayCache } from '../utils/gameDay';
+import { forgetPlayoffsCache } from '../utils/playoffs';
 import { forgetStandingsCache } from '../utils/standings';
 import { FIREBASE_CONFIG } from './config';
 import type { CloudClient, CloudSave, CloudUser } from './firebaseClient';
@@ -40,7 +41,7 @@ const PUSH_DELAY = 1200;
 
 /* localStorage keys of each era's save ------------------------------------ */
 
-const eraKeys = (era: EraId) => [ERA_DATASETS[era].meta.storageKey, `ui-my-team-${era}`, `ui-game-day-${era}`, `ui-standings-${era}`];
+const eraKeys = (era: EraId) => [ERA_DATASETS[era].meta.storageKey, `ui-my-team-${era}`, `ui-game-day-${era}`, `ui-standings-${era}`, `ui-playoffs-${era}`];
 const KEY_ERA = new Map<string, EraId>(ERA_ORDER.flatMap((era) => eraKeys(era).map((k) => [k, era] as const)));
 
 function get(key: string): string | null {
@@ -61,8 +62,8 @@ function sameData(a: Record<string, string | null>, b: Record<string, string | n
 
 /** True when the era has real progress here (marked moves, Agenda day, games, standings…). */
 function hasProgress(era: EraId, data = localData(era)): boolean {
-  const [ledgerKey, , gameDayKey, standingsKey] = eraKeys(era);
-  if (data[gameDayKey] || data[standingsKey]) return true;
+  const [ledgerKey, , gameDayKey, standingsKey, playoffsKey] = eraKeys(era);
+  if (data[gameDayKey] || data[standingsKey] || data[playoffsKey]) return true;
   const raw = data[ledgerKey];
   if (!raw) return false;
   try {
@@ -300,6 +301,7 @@ function apply(era: EraId, cloud: CloudSave) {
   saveMeta();
   forgetGameDayCache(era);
   forgetStandingsCache(era);
+  forgetPlayoffsCache(era);
   window.dispatchEvent(new CustomEvent(CLOUD_APPLIED_EVENT, { detail: { era } }));
 }
 

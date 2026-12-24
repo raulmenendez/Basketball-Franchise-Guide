@@ -7,7 +7,9 @@ import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
 import { useGameDaySaved, useRealSchedule } from '../utils/gameDay';
+import { postseasonStart } from '../utils/agenda';
 import { lastPlayedDay, realTable } from '../utils/realLeague';
+import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, RealWeekPanel, useDayLabel } from './RealLeague';
 import { conferencePlaces, hasRealNews, markRealSeen, newGamesSince, placeChanges, readRealSeen, snapshotOf, todayIso } from '../utils/realNews';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
@@ -27,7 +29,7 @@ import {
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { TeamCrest } from './TeamCrest';
 
-type Mode = 'East' | 'West' | 'Division';
+type Mode = 'East' | 'West' | 'Division' | 'Playoffs';
 const MODE_KEY = 'ui-standings-mode';
 /** Your league, the real standings, the power ranking or the real results of a day. */
 type View = 'mine' | 'real' | 'power' | 'results' | 'week';
@@ -193,12 +195,15 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   const real = useRealSchedule(ERA.id, season);
   const { teamId: myTeam } = useMyTeam();
   const teams = useMemo(() => seasonTeams(season), [season]);
-  // Opens on your team's conference (the playoff race you are in); without a team, the last one you looked at.
+  const agendaDay = state.agendaDates?.[season] ?? null;
+  // Opens on the bracket once your save is in the playoffs, else on your team's conference (the
+  // playoff race you are in); without a team, the last one you looked at.
   const [mode, setMode] = useState<Mode>(() => {
+    if (agendaDay && agendaDay >= postseasonStart(season)) return 'Playoffs';
     const mine = teams.find((x) => x.id === myTeam)?.conference as Mode | undefined;
     if (mine) return mine;
     const s = localStorage.getItem(MODE_KEY);
-    if (s === 'East' || s === 'West' || s === 'Division') return s;
+    if (s === 'East' || s === 'West' || s === 'Division' || s === 'Playoffs') return s;
     return 'East';
   });
   const pick = (m: Mode) => {
@@ -222,7 +227,6 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
     }
   };
   // Real league at your Agenda day (or the last day with results, when the Agenda is ahead of real life).
-  const agendaDay = state.agendaDates?.[season] ?? null;
   const realDay = useMemo(
     () => (real ? (agendaDay ? lastPlayedDay(real, agendaDay) : null) ?? lastPlayedDay(real) : null),
     [real, agendaDay],
@@ -244,6 +248,8 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   const moves = useMemo(() => (news && real ? placeChanges(conferencePlaces(real, season), seenBefore) : {}), [news, real, season, seenBefore]);
   const myGames = useGameDaySaved(ERA.id, myTeam ?? '').saved.games;
   const dayLabel = useDayLabel();
+  // Seasons with no real standings loaded still have their real bracket.
+  const [realBracket, setRealBracket] = useState(false);
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -286,7 +292,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
 
   const modeTabs = (
     <div role="tablist" className="flex p-1 rounded-xl bg-slate-100 mb-3">
-      {(['East', 'West', 'Division'] as Mode[]).map((m) => (
+      {(['East', 'West', 'Division', 'Playoffs'] as Mode[]).map((m) => (
         <button
           key={m}
           type="button"
@@ -297,7 +303,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
             mode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
-          {t(m === 'East' ? 'East' : m === 'West' ? 'West' : 'Division')}
+          {t(m)}
         </button>
       ))}
     </div>
@@ -345,10 +351,19 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       <RealWeekPanel schedule={real} season={season} myTeam={myTeam} from={todayIso()} table={latestLines} />
     </section>
   );
+  const playoffProps = {
+    season,
+    teams,
+    rows: saved?.rows,
+    realRows: news && latestLines ? Object.fromEntries(latestLines.map((l) => [l.id, l.wl])) : undefined,
+    agendaDay,
+  };
   const realStandings = realLines && (
     <>
       {modeTabs}
-      {mode !== 'Division' ? (
+      {mode === 'Playoffs' ? (
+        <RealPlayoffs {...playoffProps} />
+      ) : mode !== 'Division' ? (
         <section className={card}>
           <RealStandingsTable
             lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === mode))}
@@ -386,7 +401,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   );
 
   return (
-    <div className="max-w-3xl">
+    <div className={mode === 'Playoffs' && (shownView === 'mine' || shownView === 'real') ? 'max-w-5xl' : 'max-w-3xl'}>
       <div className="min-w-0">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -429,7 +444,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           onOpenResults={() => pickView('results')}
           onOpenStandings={() => {
             const mine = teams.find((x) => x.id === myTeam)?.conference as Mode | undefined;
-            if (mode === 'Division') pick(mine ?? 'East');
+            if (mode === 'Division' || mode === 'Playoffs') pick(mine ?? 'East');
             pickView('real');
           }}
         />
@@ -440,7 +455,30 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       {shownView === 'power' && powerPanel}
       {shownView === 'results' && resultsPanel}
 
-      {shownView === 'mine' && (!saved ? (
+      {shownView === 'mine' && modeTabs}
+      {shownView === 'mine' && mode === 'Playoffs' && (
+        <>
+          {!hasRealLeague && (
+            <div className="mb-3 flex gap-2">
+              {[false, true].map((r) => (
+                <button
+                  key={String(r)}
+                  type="button"
+                  aria-pressed={realBracket === r}
+                  onClick={() => setRealBracket(r)}
+                  className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold cursor-pointer ${
+                    realBracket === r ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600'
+                  }`}
+                >
+                  {t(r ? 'Real NBA' : 'Your league')}
+                </button>
+              ))}
+            </div>
+          )}
+          {realBracket && !hasRealLeague ? <RealPlayoffs {...playoffProps} /> : <MyPlayoffs {...playoffProps} />}
+        </>
+      )}
+      {shownView === 'mine' && mode !== 'Playoffs' && (!saved ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
           <p className="font-semibold text-slate-900 mb-1.5">{t('Fill in the standings of your save from a photo')}</p>
           <ol className="list-decimal pl-5 space-y-1">
@@ -462,8 +500,6 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
         </div>
       ) : (
         <>
-          {modeTabs}
-
           {mode !== 'Division' ? (
             <section className="rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2">
               {(() => {
@@ -558,7 +594,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           </div>
         </>
       ))}
-      {sourceLine}
+      {!(mode === 'Playoffs' && (shownView === 'mine' || shownView === 'real')) && sourceLine}
       </div>
 
 

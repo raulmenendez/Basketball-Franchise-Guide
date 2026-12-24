@@ -1,0 +1,363 @@
+import { useEffect, useSyncExternalStore, useState } from 'react';
+import type { EraId } from '../data/eras';
+import { Conference, SeasonId } from '../types/nba';
+import { addDays, playoffsStart, postseasonEnd } from './agenda';
+import type { Game } from './gameDay';
+import { sortStandings, winPct, WL } from './standings';
+
+/**
+ * Playoff bracket (Standings → Playoffs): your save's, worked out from its standings and the
+ * results you note, and the real one of each season (built by scripts/build-playoffs.ts).
+ *
+ * Series keys: conference (E|W) + round (1-3) + place in the bracket from top to bottom, and F for
+ * the Finals. In a conference series `a` is the upper team of the bracket; in the Finals, the West.
+ */
+
+export type Conf = 'E' | 'W';
+export const CONFS: Conf[] = ['W', 'E'];
+export const conferenceOf = (c: Conf): Conference => (c === 'E' ? 'East' : 'West');
+
+/** Seeds from top to bottom of each half of the bracket (fixed: teams are never reseeded). */
+export const SEED_SLOTS = [1, 8, 4, 5, 3, 6, 2, 7];
+
+/* ------------------------------------------------------------------ */
+/* Format of each season                                                */
+/* ------------------------------------------------------------------ */
+
+const startYear = (season: SeasonId) => Number(season.slice(0, 4));
+
+/** From 2020–21 the 7th to 10th play for the last two seeds. */
+export const hasPlayIn = (season: SeasonId) => startYear(season) >= 2020;
+
+/** Wins needed: the first round was best of five until 2002. */
+export const winsNeeded = (season: SeasonId, round: number) => (round === 1 && startYear(season) < 2002 ? 3 : 4);
+
+/** Who hosts each game: true = the team with home-court advantage. The Finals were 2-3-2 from 1985 to 2013. */
+export function homePattern(season: SeasonId, round: number): boolean[] {
+  const y = startYear(season) + 1;
+  if (winsNeeded(season, round) === 3) return [true, true, false, false, true];
+  if (round === 4 && y >= 1985 && y <= 2013) return [true, true, false, false, false, true, true];
+  return [true, true, false, false, true, false, true];
+}
+
+export interface SeedRow {
+  id: string;
+  division: string;
+  wl: WL;
+}
+
+/**
+ * The conference in seed order. Division winners were guaranteed the top places until 2015:
+ * the first ones up to 2005–06, and one of the first four afterwards. Teams level on wins keep the
+ * order of the standings (the app does not know the tiebreakers: the seeds can be corrected).
+ */
+export function seedOrder(rows: SeedRow[], season: SeasonId): string[] {
+  const sorted = sortStandings(rows);
+  const y = startYear(season);
+  if (y >= 2015) return sorted.map((r) => r.id);
+  const seen = new Set<string>();
+  const winners = sorted.filter((r) => !seen.has(r.division) && seen.add(r.division));
+  const rest = sorted.filter((r) => !winners.includes(r));
+  if (y <= 2005) return [...winners, ...rest].map((r) => r.id);
+  const top = sortStandings([...winners, ...rest.slice(0, 4 - winners.length)]);
+  return [...top, ...rest.filter((r) => !top.includes(r))].map((r) => r.id);
+}
+
+/* ------------------------------------------------------------------ */
+/* What you note                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Winners of the play-in games: 7th v 8th, 9th v 10th, and the game for the 8th seed. */
+export interface PlayIn {
+  high?: string;
+  low?: string;
+  last?: string;
+}
+
+export interface SeriesScore {
+  a: string;
+  b: string;
+  x: number;
+  y: number;
+}
+
+export interface SeasonPlayoffs {
+  /**
+   * Teams by seed (10 with play-in, else 8; '' = unknown). Until there is one, the bracket follows
+   * the standings; it is fixed when the first result is noted or the seeds are corrected.
+   */
+  seeds?: Partial<Record<Conf, string[]>>;
+  playIn?: Partial<Record<Conf, PlayIn>>;
+  /** By series key. A score only counts while the same two teams meet in that series. */
+  series?: Record<string, SeriesScore>;
+}
+
+type Stored = Record<string, SeasonPlayoffs>;
+
+const storeKey = (era: EraId) => `ui-playoffs-${era}`;
+const listeners = new Set<() => void>();
+const snapshots: Partial<Record<EraId, Stored>> = {};
+const NOTHING: SeasonPlayoffs = {};
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+function clean(input: unknown): Stored {
+  const out: Stored = {};
+  if (!isObj(input)) return out;
+  for (const [season, raw] of Object.entries(input)) {
+    if (!isObj(raw)) continue;
+    const s: SeasonPlayoffs = {};
+    for (const c of CONFS) {
+      const seeds = isObj(raw.seeds) ? raw.seeds[c] : undefined;
+      if (Array.isArray(seeds)) (s.seeds ??= {})[c] = seeds.slice(0, 10).map(str);
+      const pi = isObj(raw.playIn) ? raw.playIn[c] : undefined;
+      if (isObj(pi)) {
+        const p: PlayIn = {};
+        for (const k of ['high', 'low', 'last'] as const) if (str(pi[k])) p[k] = str(pi[k]);
+        (s.playIn ??= {})[c] = p;
+      }
+    }
+    for (const [key, v] of Object.entries(isObj(raw.series) ? raw.series : {})) {
+      if (!isObj(v) || !str(v.a) || !str(v.b)) continue;
+      const wins = (n: unknown) => Math.max(0, Math.min(4, Math.round(Number(n)) || 0));
+      (s.series ??= {})[key] = { a: str(v.a), b: str(v.b), x: wins(v.x), y: wins(v.y) };
+    }
+    if (Object.keys(s).length) out[season] = s;
+  }
+  return out;
+}
+
+function read(era: EraId): Stored {
+  const cached = snapshots[era];
+  if (cached) return cached;
+  let stored: Stored = {};
+  try {
+    stored = clean(JSON.parse(localStorage.getItem(storeKey(era)) ?? 'null'));
+  } catch {
+    /* ignore */
+  }
+  snapshots[era] = stored;
+  return stored;
+}
+
+function write(era: EraId, next: Stored) {
+  snapshots[era] = next;
+  try {
+    if (Object.keys(next).length) localStorage.setItem(storeKey(era), JSON.stringify(next));
+    else localStorage.removeItem(storeKey(era));
+  } catch {
+    /* ignore */
+  }
+  listeners.forEach((l) => l());
+}
+
+const subscribe = (l: () => void) => {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+};
+
+/** What you noted of that season's playoffs, and how to change it. */
+export function usePlayoffs(era: EraId, season: SeasonId) {
+  const saved = useSyncExternalStore(subscribe, () => read(era)[season] ?? NOTHING);
+  return {
+    saved,
+    save: (patch: Partial<SeasonPlayoffs>) => write(era, { ...read(era), [season]: { ...read(era)[season], ...patch } }),
+    clear: () => {
+      const next = { ...read(era) };
+      delete next[season];
+      write(era, next);
+    },
+  };
+}
+
+/** Starting an era over forgets its playoffs too. */
+export const clearPlayoffs = (era: EraId) => write(era, {});
+
+/** For the full backup (⚙ Export). */
+export const playoffsBackup = (era: EraId): Stored | null => (Object.keys(read(era)).length ? read(era) : null);
+
+/** Restores a full backup (replaces what the era had); without playoffs in it, leaves what there was. */
+export function restorePlayoffsBackup(era: EraId, input: unknown) {
+  const data = clean(input);
+  if (Object.keys(data).length) write(era, data);
+}
+
+/** Drops what was read from localStorage, after a save from another device was written there. */
+export function forgetPlayoffsCache(era: EraId) {
+  delete snapshots[era];
+  listeners.forEach((l) => l());
+}
+
+/* ------------------------------------------------------------------ */
+/* The bracket                                                          */
+/* ------------------------------------------------------------------ */
+
+export interface Series {
+  key: string;
+  conf: Conf | null;
+  /** 1 to 4 (the Finals). */
+  round: number;
+  /** Team ids; undefined while they are not known. */
+  a?: string;
+  b?: string;
+  /** Games won by each. */
+  x: number;
+  y: number;
+  need: number;
+  winner?: string;
+}
+
+export interface Bracket {
+  /** Rounds 1 to 3 of each conference. */
+  rounds: Record<Conf, Series[][]>;
+  final: Series;
+  /** Seed of each team in its conference. */
+  seedOf: Record<string, number>;
+}
+
+/** The seeds 1 to 8 once the play-in is played ('' while unknown). */
+export function finalSeeds(seeds: string[], playIn: PlayIn | undefined, season: SeasonId): string[] {
+  if (!hasPlayIn(season)) return Array.from({ length: 8 }, (_, i) => seeds[i] ?? '');
+  const g = playInGames(seeds, playIn);
+  return [...Array.from({ length: 6 }, (_, i) => seeds[i] ?? ''), g[0].winner ?? '', g[2].winner ?? ''];
+}
+
+export interface PlayInGame {
+  key: keyof PlayIn;
+  a?: string;
+  b?: string;
+  winner?: string;
+}
+
+/** The three play-in games of a conference: 7 v 8 (for the 7th seed), 9 v 10, and loser v winner. */
+export function playInGames(seeds: string[], p: PlayIn = {}): [PlayInGame, PlayInGame, PlayInGame] {
+  const game = (key: keyof PlayIn, a?: string, b?: string): PlayInGame => {
+    const w = p[key];
+    return { key, a: a || undefined, b: b || undefined, winner: w && a && b && (w === a || w === b) ? w : undefined };
+  };
+  const high = game('high', seeds[6], seeds[7]);
+  const low = game('low', seeds[8], seeds[9]);
+  const loser = high.winner && (high.winner === high.a ? high.b : high.a);
+  return [high, low, game('last', loser, low.winner)];
+}
+
+/** Puts the bracket together round by round from the seeds and the score of each series. */
+export function buildBracket(
+  seeds: Record<Conf, string[]>,
+  season: SeasonId,
+  scoreOf: (key: string, a: string, b: string, round: number) => [number, number] | undefined,
+): Bracket {
+  const seedOf: Record<string, number> = {};
+  const make = (key: string, conf: Conf | null, round: number, a?: string, b?: string): Series => {
+    const need = winsNeeded(season, round);
+    const [x, y] = (a && b && scoreOf(key, a, b, round)) || [0, 0];
+    return { key, conf, round, a, b, x, y, need, winner: x >= need ? a : y >= need ? b : undefined };
+  };
+  const half = (c: Conf) => {
+    seeds[c].forEach((id, i) => id && (seedOf[id] = i + 1));
+    let teams: (string | undefined)[] = SEED_SLOTS.map((n) => seeds[c][n - 1] || undefined);
+    return [1, 2, 3].map((round) => {
+      const list: Series[] = [];
+      for (let i = 0; i < teams.length; i += 2) list.push(make(`${c}${round}${i / 2}`, c, round, teams[i], teams[i + 1]));
+      teams = list.map((s) => s.winner);
+      return list;
+    });
+  };
+  const rounds = { W: half('W'), E: half('E') };
+  return { rounds, seedOf, final: make('F', null, 4, rounds.W[2][0].winner, rounds.E[2][0].winner) };
+}
+
+export const allSeries = (b: Bracket) => [...b.rounds.W.flat(), ...b.rounds.E.flat(), b.final];
+
+/** Your current series: the latest one with your team in it. */
+export function seriesOfTeam(b: Bracket, team: string | null): Series | undefined {
+  if (!team) return undefined;
+  return allSeries(b)
+    .filter((s) => s.a === team || s.b === team)
+    .sort((s, r) => r.round - s.round)[0];
+}
+
+/**
+ * The team with home-court advantage. Until 2003 the better seed of the conference; since then,
+ * and always in the Finals, the better record (undefined when it is not known).
+ */
+export function homeCourt(s: Series, b: Bracket, season: SeasonId, rows: Record<string, WL> | undefined): string | undefined {
+  if (!s.a || !s.b) return undefined;
+  const [ra, rb] = [rows?.[s.a], rows?.[s.b]];
+  if ((s.round === 4 || startYear(season) >= 2003) && ra && rb && winPct(ra) !== winPct(rb)) return winPct(ra) > winPct(rb) ? s.a : s.b;
+  if (s.round === 4) return undefined;
+  return b.seedOf[s.a] < b.seedOf[s.b] ? s.a : s.b;
+}
+
+/* ------------------------------------------------------------------ */
+/* Your series, game by game (from Game Day)                            */
+/* ------------------------------------------------------------------ */
+
+/** Your games against that rival in the playoffs, in order. */
+export function playoffGames(games: Record<string, Game>, rival: string, season: SeasonId): [string, Game][] {
+  const from = playoffsStart(season);
+  const to = postseasonEnd(season);
+  return Object.entries(games)
+    .filter(([d, g]) => g.rival === rival && d >= from && d <= to)
+    .sort(([a], [b]) => a.localeCompare(b));
+}
+
+/** Wins and losses of your series, up to the game that decides it. */
+export function playedScore(list: [string, Game][], need: number): [number, number] {
+  let w = 0;
+  let l = 0;
+  for (const [, g] of list) {
+    if (w >= need || l >= need) break;
+    if (g.result === 'W') w++;
+    else if (g.result === 'L') l++;
+  }
+  return [w, l];
+}
+
+/** Day proposed for your next playoff game: two days after the last one you noted. */
+export function nextGameDay(games: Record<string, Game>, season: SeasonId, agendaDay: string | null): string {
+  const from = playoffsStart(season);
+  const to = postseasonEnd(season);
+  const last = Object.entries(games)
+    .filter(([d, g]) => d >= from && d <= to && g.result)
+    .map(([d]) => d)
+    .sort()
+    .pop();
+  let day = last ? addDays(last, 2) : from;
+  if (agendaDay && agendaDay > day && agendaDay <= to) day = agendaDay;
+  while (games[day] && day < to) day = addDays(day, 1);
+  return day;
+}
+
+/* ------------------------------------------------------------------ */
+/* Real brackets                                                        */
+/* ------------------------------------------------------------------ */
+
+interface RealPlayoffs {
+  start: string;
+  seeds: { East: string[]; West: string[] };
+  series: Record<string, [number, number]>;
+}
+
+let realCache: Record<string, RealPlayoffs> | null = null;
+
+/** The real bracket of that season; null when it has not been played yet (or while it loads). */
+export function useRealBracket(season: SeasonId): Bracket | null {
+  const [all, setAll] = useState(realCache);
+  useEffect(() => {
+    if (all) return;
+    let alive = true;
+    void import('../data/playoffs/real.json').then((m) => {
+      realCache = m.default as unknown as Record<string, RealPlayoffs>;
+      if (alive) setAll(realCache);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [all]);
+  const real = all?.[season];
+  return real ? buildBracket({ E: real.seeds.East, W: real.seeds.West }, season, (key) => real.series[key]) : null;
+}

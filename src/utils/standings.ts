@@ -3,7 +3,7 @@ import type { EraId } from '../data/eras';
 import { TEAM_MAP } from '../data/era';
 import { useMyTeam } from '../myTeam';
 import { Conference, SeasonId } from '../types/nba';
-import { seasonMilestones } from './agenda';
+import { postseasonStart, seasonMilestones } from './agenda';
 import { teamAlignment } from './rosterEngine';
 import { Game, notedGamesOf, RealGame, useGameDaySaved } from './gameDay';
 
@@ -98,15 +98,15 @@ function storedMyTeam(era: EraId): string {
   }
 }
 
-/** Your team's results in the season's games (regular season and playoffs). */
+/** Your team's results in the season's games. The play-in and the playoffs do not count in the standings. */
 function notedResults(games: Record<string, Game>, team: string, season: SeasonId): NotedResults {
   const out: NotedResults = {};
   if (!team) return out;
   const milestones = seasonMilestones(season);
   const from = milestones.find((m) => m.key === 'season')?.date ?? '';
-  const to = milestones.find((m) => m.key === 'finals')?.date ?? '9999';
+  const end = postseasonStart(season);
   for (const [day, g] of Object.entries(games)) {
-    if (day >= from && day <= to && g.result && g.rival !== team) out[day] = [g.rival, g.result];
+    if (day >= from && day < end && g.result && g.rival !== team) out[day] = [g.rival, g.result];
   }
   return out;
 }
@@ -116,9 +116,10 @@ function notedResults(games: Record<string, Game>, team: string, season: SeasonI
  * your team and an L to the rival (and the other way round); a result changed or deleted is undone.
  * Only teams already in the table move.
  */
-function withNoted(s: SeasonStandings, team: string, now: NotedResults): SeasonStandings {
+function withNoted(s: SeasonStandings, team: string, now: NotedResults, end: string): SeasonStandings {
   if (!team || !s.base || s.base.team !== team) return s;
-  const before = s.base.results;
+  // Playoff results counted by an older version are left as they were.
+  const before = Object.fromEntries(Object.entries(s.base.results).filter(([day]) => day < end));
   const rows = { ...s.rows };
   let changed = false;
   const bump = (id: string, r: 'W' | 'L', by: number) => {
@@ -149,7 +150,7 @@ function current(era: EraId, season: SeasonId) {
   const team = storedMyTeam(era);
   const now = notedResults(notedGamesOf(era, team), team, season);
   const saved = read(era)[season];
-  return { rows: saved ? withNoted(saved, team, now).rows : {}, base: team ? { team, results: now } : undefined };
+  return { rows: saved ? withNoted(saved, team, now, postseasonStart(season)).rows : {}, base: team ? { team, results: now } : undefined };
 }
 
 /**
@@ -177,7 +178,7 @@ export function useStandings(era: EraId, season: SeasonId): SeasonStandings | nu
     write(era, { ...all, [season]: { ...saved, base: { team, results: now } } });
   }, [era, season, saved, team, now]);
 
-  return useMemo(() => (saved ? withNoted(saved, team, now) : null), [saved, team, now]);
+  return useMemo(() => (saved ? withNoted(saved, team, now, postseasonStart(season)) : null), [saved, team, now, season]);
 }
 
 /** Merges these W-L into the season (teams not given keep what they had, with your results so far). */
@@ -269,7 +270,7 @@ export function sortStandings<T extends { wl: WL }>(rows: T[]): T[] {
 
 /**
  * Lines drawn in a conference table: the last playoff seed and, from 2020-21, the play-in
- * (7th to 10th). 1983-84 sent six teams per conference to the playoffs; later, eight.
+ * (7th to 10th). Eight teams per conference make the playoffs since 1983-84.
  */
 export function conferenceCuts(season: SeasonId): {
   direct: number;
@@ -277,7 +278,6 @@ export function conferenceCuts(season: SeasonId): {
 } {
   const start = Number(season.slice(0, 4));
   if (start >= 2020) return { direct: 6, playIn: 10 };
-  if (start <= 1983) return { direct: 6 };
   return { direct: 8 };
 }
 

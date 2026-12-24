@@ -15,7 +15,7 @@ import {
   seasonMilestones,
   seasonWindow,
 } from '../utils/agenda';
-import { gameDayAvailable, record, scheduleText } from '../utils/gameDay';
+import { gameDayAvailable, scheduleText } from '../utils/gameDay';
 import { CalendarPhotoButton } from './CalendarPhoto';
 import { GameEditor, MiniCrest, ScoreSheet, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
 
@@ -301,7 +301,7 @@ export function SeasonCalendarSheet({
               <RecordEditor
                 record={m.record}
                 manual={m.manualRecord}
-                fromGames={record(m.games)}
+                fromGames={m.notedRecord}
                 onSave={(v) => {
                   m.setRecord(v);
                   setTool(null);
@@ -352,7 +352,7 @@ function ShareSchedule({ m }: { m: ReturnType<typeof useMatchup> }) {
   const { t } = usePrefs();
   const [copied, setCopied] = useState(false);
   const share = async () => {
-    const rec = record(m.games);
+    const rec = m.notedRecord;
     const text = scheduleText(m.games, [
       `${t('Hoops Era')} · ${m.myTeam} ${m.season} · ${rec.w}-${rec.l}`,
       t('On the other device: Calendar › Paste a schedule.'),
