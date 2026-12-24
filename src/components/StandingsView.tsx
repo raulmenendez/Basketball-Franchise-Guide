@@ -1,4 +1,4 @@
-import { AlertTriangle, Camera, Check, Loader2, PenLine, Trophy, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, Gamepad2, Globe, Loader2, PenLine, Trophy, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, TEAMS } from '../data/era';
@@ -31,11 +31,12 @@ import { TeamCrest } from './TeamCrest';
 
 type Mode = 'East' | 'West' | 'Division' | 'Playoffs';
 const MODE_KEY = 'ui-standings-mode';
-/** Your league, the real standings, the power ranking or the real results of a day. */
-type View = 'mine' | 'real' | 'power' | 'results' | 'week';
+/** Your save, or one of the tabs of the real NBA: results, coming week, standings, bracket, power ranking. */
+type RealView = 'results' | 'week' | 'real' | 'playoffs' | 'power';
+type View = 'mine' | RealView;
 const VIEW_KEY = 'ui-standings-view';
-const VIEWS: View[] = ['mine', 'real', 'power', 'results', 'week'];
-const VIEW_LABEL: Record<View, string> = { mine: 'Your league', real: 'Real NBA', power: 'Power', results: 'Results', week: 'Upcoming' };
+const REAL_VIEWS: RealView[] = ['results', 'week', 'real', 'playoffs', 'power'];
+const REAL_LABEL: Record<RealView, string> = { results: 'Results', week: 'Upcoming', real: 'Table', playoffs: 'Playoffs', power: 'Power' };
 
 export interface SeasonTeam {
   id: string;
@@ -128,7 +129,7 @@ function StandingsTable({
           <th className="py-1.5 pl-1 text-left font-semibold">{t('Team')}</th>
           <th className="py-1.5 px-1 text-right font-semibold">{t('W-L')}</th>
           <th className="py-1.5 px-1 text-right font-semibold hidden min-[400px]:table-cell">{t('PCT')}</th>
-          <th className="py-1.5 px-1 text-right font-semibold">{t('GB')}</th>
+          <th className={`py-1.5 px-1 text-right font-semibold ${hasReal ? 'max-[359px]:hidden' : ''}`}>{t('GB')}</th>
           {hasReal && (
             <>
               <th className="py-1.5 px-1 text-right font-semibold">{t('Real')}</th>
@@ -167,7 +168,7 @@ function StandingsTable({
                 {r.wl.w}-{r.wl.l}
               </td>
               <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{pct3(r.wl)}</td>
-              <td className="py-1.5 px-1 text-right text-slate-600">{gb ? gb.toFixed(1) : '–'}</td>
+              <td className={`py-1.5 px-1 text-right text-slate-600 ${hasReal ? 'max-[359px]:hidden' : ''}`}>{gb ? gb.toFixed(1) : '–'}</td>
               {hasReal && (
                 <>
                   <td className="py-1.5 px-1 text-right text-slate-500 font-normal whitespace-nowrap">
@@ -216,7 +217,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   };
   const [view, setView] = useState<View>(() => {
     const s = localStorage.getItem(VIEW_KEY) as View | null;
-    return s && VIEWS.includes(s) ? s : 'mine';
+    return s && (REAL_VIEWS as View[]).includes(s) ? s : 'mine';
   });
   const pickView = (v: View) => {
     setView(v);
@@ -235,8 +236,15 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   const hasRealLeague = Boolean(realLines);
   // «Next week» only while the real season is being played (Modern Era).
   const news = hasRealNews(ERA.id, season);
-  const views = news ? VIEWS : VIEWS.filter((v) => v !== 'week');
-  const shownView: View = hasRealLeague && views.includes(view) ? view : 'mine';
+  // Seasons with no real games loaded still have their real bracket.
+  const realViews = REAL_VIEWS.filter((v) => (v === 'week' ? news && hasRealLeague : v === 'playoffs' || hasRealLeague));
+  const shownView: View = view === 'mine' || realViews.includes(view) ? view : realViews[0];
+  const inReal = shownView !== 'mine';
+  // «Real NBA» goes back to the tab you left it on; the first time, to its first tab.
+  const lastReal = useRef<RealView | null>(null);
+  useEffect(() => {
+    if (shownView !== 'mine') lastReal.current = shownView;
+  }, [shownView]);
   // Real news since your last look: what you had seen when this screen opened; opening it marks
   // everything as seen (the cup's counter clears), the strip and the arrows stay for this visit.
   const [seenBefore] = useState(readRealSeen);
@@ -248,8 +256,6 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   const moves = useMemo(() => (news && real ? placeChanges(conferencePlaces(real, season), seenBefore) : {}), [news, real, season, seenBefore]);
   const myGames = useGameDaySaved(ERA.id, myTeam ?? '').saved.games;
   const dayLabel = useDayLabel();
-  // Seasons with no real standings loaded still have their real bracket.
-  const [realBracket, setRealBracket] = useState(false);
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
   const fileInput = useRef<HTMLInputElement>(null);
@@ -290,17 +296,21 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
 
   const updated = saved ? new Date(saved.updated) : null;
 
+  // The real bracket is a tab of its own, so the real table has no «Playoffs» mode.
+  const myConference = (teams.find((x) => x.id === myTeam)?.conference ?? 'East') as Mode;
+  const realMode: Mode = mode === 'Playoffs' ? myConference : mode;
+  const shownMode = inReal ? realMode : mode;
   const modeTabs = (
     <div role="tablist" className="flex p-1 rounded-xl bg-slate-100 mb-3">
-      {(['East', 'West', 'Division', 'Playoffs'] as Mode[]).map((m) => (
+      {(['East', 'West', 'Division', ...(inReal ? [] : ['Playoffs'])] as Mode[]).map((m) => (
         <button
           key={m}
           type="button"
           role="tab"
-          aria-selected={mode === m}
+          aria-selected={shownMode === m}
           onClick={() => pick(m)}
           className={`flex-1 h-8 rounded-lg text-[13px] font-semibold cursor-pointer ${
-            mode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
+            shownMode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
           }`}
         >
           {t(m)}
@@ -309,26 +319,72 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
     </div>
   );
 
-  const viewTabs = hasRealLeague && (
+  const newBadge = newGames > 0 && (
+    <span className="inline-block min-w-[18px] h-[18px] px-[5px] rounded-full bg-[#dc2626] text-[#fff] text-[11px] font-bold leading-[18px] text-center tabular-nums">
+      <span aria-hidden="true">{newGames}</span>
+      <span className="sr-only">{newGames === 1 ? t('1 new real result') : t('{n} new real results', { n: newGames })}</span>
+    </span>
+  );
+  // Your save (your team's colour) or the real NBA (always blue): everything below belongs to the one picked.
+  const worldSwitch = (
+    <div role="group" aria-label={t('Your save or the real NBA')} className="grid grid-cols-2 gap-2 mb-3">
+      {[
+        { real: false, label: t('Your save'), note: t('Simulated'), Icon: Gamepad2, on: 'border-brand-orange bg-brand-orange text-[#fff]' },
+        {
+          real: true,
+          label: t('Real NBA'),
+          note: hasRealLeague && realDay ? t('Up to {date}', { date: dayLabel(realDay) }) : season,
+          Icon: Globe,
+          on: 'border-[#0369a1] bg-[#0369a1] text-[#fff]',
+        },
+      ].map(({ real: isReal, label, note, Icon, on }) => {
+        const active = isReal === inReal;
+        return (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={active}
+            onClick={() => {
+              if (active) return;
+              const last = lastReal.current;
+              pickView(!isReal ? 'mine' : last && realViews.includes(last) ? last : realViews[0]);
+            }}
+            className={`relative min-w-0 flex items-center gap-2.5 h-14 px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
+              active ? on : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
+            }`}
+          >
+            <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[14.5px] font-bold">{label}</span>
+              <span className={`block truncate text-[11.5px] ${active ? '' : 'text-slate-500'}`}>{note}</span>
+            </span>
+            {isReal && !inReal && newBadge && <span className="absolute -top-2 right-2">{newBadge}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const realTabs = (
     // Fits all five tabs on a 320px phone without scrolling: on phones each tab takes its label's
     // width plus a share of what is left, and the results counter floats over the tab's corner.
-    <div role="tablist" className="flex sm:gap-1 mb-3 border-b border-slate-200">
-      {views.map((v) => (
+    <div role="tablist" className="flex sm:gap-1 mb-3 border-b border-sky-200 dark:border-sky-500/30">
+      {realViews.map((v) => (
         <button
           key={v}
           type="button"
           role="tab"
           aria-selected={shownView === v}
           onClick={() => pickView(v)}
-          className={`relative flex-auto sm:flex-none min-w-0 px-0.5 sm:px-3 h-9 -mb-px border-b-2 text-[12px] min-[400px]:text-[13px] sm:text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
-            shownView === v ? 'border-brand-orange text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-800'
+          className={`relative flex-auto sm:flex-none min-w-0 px-0.5 sm:px-3 h-10 -mb-px border-b-2 text-[12px] min-[400px]:text-[13px] sm:text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
+            shownView === v
+              ? 'border-[#0369a1] dark:border-sky-400 text-sky-800 dark:text-sky-300'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
-          {t(VIEW_LABEL[v])}
-          {v === 'results' && newGames > 0 && shownView !== 'results' && (
-            <span className="absolute -top-1 right-0 sm:static sm:ml-1.5 inline-block min-w-[16px] sm:min-w-[18px] h-[16px] sm:h-[18px] px-[4px] sm:px-[5px] rounded-full bg-[#dc2626] text-[#fff] text-[10px] sm:text-[11px] font-bold leading-[16px] sm:leading-[18px] text-center tabular-nums">
-              {newGames}
-            </span>
+          {t(REAL_LABEL[v])}
+          {v === 'results' && shownView !== 'results' && newBadge && (
+            <span className="absolute -top-0.5 right-0 sm:static sm:ml-1.5">{newBadge}</span>
           )}
         </button>
       ))}
@@ -360,13 +416,12 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   };
   const realStandings = realLines && (
     <>
+      <RealNewsStrip moves={moves} season={season} myTeam={myTeam} />
       {modeTabs}
-      {mode === 'Playoffs' ? (
-        <RealPlayoffs {...playoffProps} />
-      ) : mode !== 'Division' ? (
+      {realMode !== 'Division' ? (
         <section className={card}>
           <RealStandingsTable
-            lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === mode))}
+            lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === realMode))}
             season={season}
             myTeam={myTeam}
             mineRows={saved?.rows}
@@ -391,6 +446,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
       )}
     </>
   );
+  const inBracket = shownView === 'playoffs' || (shownView === 'mine' && mode === 'Playoffs');
   const sourceLine = hasRealLeague && realDay && (
     <p className="mt-3 px-1 text-[11.5px] leading-snug text-slate-400">
       {t('Real NBA up to {date}', { date: dayLabel(realDay) })}
@@ -401,7 +457,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
   );
 
   return (
-    <div className={mode === 'Playoffs' && (shownView === 'mine' || shownView === 'real') ? 'max-w-5xl' : 'max-w-3xl'}>
+    <div className={inBracket ? 'max-w-5xl' : 'max-w-3xl'}>
       <div className="min-w-0">
       <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
@@ -413,71 +469,46 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Standings')}</h1>
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
-        <div className="shrink-0 flex items-center gap-2">
-          {saved && (
+        {/* Both change your save only. */}
+        {!inReal && (
+          <div className="shrink-0 flex items-center gap-2">
+            {saved && (
+              <button
+                type="button"
+                onClick={() => setSheet({ manual: true })}
+                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 cursor-pointer active:scale-[0.98]"
+              >
+                <PenLine className="w-4 h-4" />
+                <span className="max-[359px]:sr-only">{t('Edit')}</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setSheet({ manual: true })}
-              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 cursor-pointer active:scale-[0.98]"
+              onClick={() => fileInput.current?.click()}
+              className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
             >
-              <PenLine className="w-4 h-4" />
-              {t('Edit')}
+              <Camera className="w-4 h-4" />
+              {t('Read photo')}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
-          >
-            <Camera className="w-4 h-4" />
-            {t('Read photo')}
-          </button>
-        </div>
+          </div>
+        )}
       </header>
 
-      {hasRealLeague && (
-        <RealNewsStrip
-          newGames={newGames}
-          moves={moves}
-          season={season}
-          myTeam={myTeam}
-          onOpenResults={() => pickView('results')}
-          onOpenStandings={() => {
-            const mine = teams.find((x) => x.id === myTeam)?.conference as Mode | undefined;
-            if (mode === 'Division' || mode === 'Playoffs') pick(mine ?? 'East');
-            pickView('real');
-          }}
-        />
+      {worldSwitch}
+      {inReal && (
+        <div className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">
+          {realTabs}
+          {shownView === 'results' && resultsPanel}
+          {shownView === 'week' && weekPanel}
+          {shownView === 'real' && realStandings}
+          {shownView === 'playoffs' && <RealPlayoffs {...playoffProps} />}
+          {shownView === 'power' && powerPanel}
+          {!inBracket && sourceLine}
+        </div>
       )}
-      {viewTabs}
-      {shownView === 'week' && weekPanel}
-      {shownView === 'real' && realStandings}
-      {shownView === 'power' && powerPanel}
-      {shownView === 'results' && resultsPanel}
 
       {shownView === 'mine' && modeTabs}
-      {shownView === 'mine' && mode === 'Playoffs' && (
-        <>
-          {!hasRealLeague && (
-            <div className="mb-3 flex gap-2">
-              {[false, true].map((r) => (
-                <button
-                  key={String(r)}
-                  type="button"
-                  aria-pressed={realBracket === r}
-                  onClick={() => setRealBracket(r)}
-                  className={`h-9 rounded-full border px-3.5 text-[13px] font-semibold cursor-pointer ${
-                    realBracket === r ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600'
-                  }`}
-                >
-                  {t(r ? 'Real NBA' : 'Your league')}
-                </button>
-              ))}
-            </div>
-          )}
-          {realBracket && !hasRealLeague ? <RealPlayoffs {...playoffProps} /> : <MyPlayoffs {...playoffProps} />}
-        </>
-      )}
+      {shownView === 'mine' && mode === 'Playoffs' && <MyPlayoffs {...playoffProps} />}
       {shownView === 'mine' && mode !== 'Playoffs' && (!saved ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
           <p className="font-semibold text-slate-900 mb-1.5">{t('Fill in the standings of your save from a photo')}</p>
@@ -594,7 +625,7 @@ export function StandingsView({ state }: { state: LeagueLedgerState }) {
           </div>
         </>
       ))}
-      {!(mode === 'Playoffs' && (shownView === 'mine' || shownView === 'real')) && sourceLine}
+      {!inReal && !inBracket && sourceLine}
       </div>
 
 

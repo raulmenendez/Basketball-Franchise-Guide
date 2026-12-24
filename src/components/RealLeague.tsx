@@ -80,77 +80,44 @@ export function MoveTag({ move }: { move: number }) {
 }
 
 /**
- * What changed in the real NBA since your last look at Clasificación: new results and the teams
- * that moved in their conference. Shown on this visit only (the cup's counter clears on opening).
+ * Teams that moved in their real conference since your last look at Clasificación, above the real
+ * table. Shown on this visit only; the new results are counted on the «Real NBA» button and tab.
  */
-export function RealNewsStrip({
-  newGames,
-  moves,
-  season,
-  myTeam,
-  onOpenResults,
-  onOpenStandings,
-}: {
-  newGames: number;
-  moves: Record<string, number>;
-  season: SeasonId;
-  myTeam: string | null;
-  onOpenResults: () => void;
-  onOpenStandings: () => void;
-}) {
+export function RealNewsStrip({ moves, season, myTeam }: { moves: Record<string, number>; season: SeasonId; myTeam: string | null }) {
   const { t } = usePrefs();
   const moved = Object.entries(moves).sort(
     ([a, x], [b, y]) => Number(b === myTeam) - Number(a === myTeam) || Math.abs(y) - Math.abs(x) || y - x,
   );
-  if (!newGames && !moved.length) return null;
+  if (!moved.length) return null;
   const shown = moved.slice(0, 6);
   return (
-    <section className="mb-3 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-3 py-2.5">
+    <section className="mb-3 rounded-2xl border border-sky-200 bg-white dark:border-sky-500/30 px-3 py-2.5">
       <div className="flex items-start gap-2">
         <BellRing className="w-4 h-4 mt-0.5 shrink-0 text-sky-700 dark:text-sky-300" aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="text-[13.5px] font-semibold text-slate-900">{t('Real NBA since your last look')}</p>
           <p className="text-[12.5px] text-slate-600">
-            {[
-              newGames ? (newGames === 1 ? t('1 new result') : t('{n} new results', { n: newGames })) : null,
-              moved.length ? (moved.length === 1 ? t('1 team changes place') : t('{n} teams change place', { n: moved.length })) : null,
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+            {moved.length === 1 ? t('1 team changes place') : t('{n} teams change place', { n: moved.length })}
           </p>
-          {shown.length > 0 && (
-            <ul className="mt-1.5 flex flex-wrap gap-1.5">
-              {shown.map(([id, move]) => (
-                <li
-                  key={id}
-                  className={`inline-flex items-center gap-1 h-7 pl-1 pr-2 rounded-full border text-[12px] ${
-                    id === myTeam ? 'border-amber-300 bg-amber-50 dark:bg-amber-500/10 font-bold' : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  <TeamCrest teamId={id} size="sm" season={season} />
-                  <span className="text-slate-800">
-                    <TeamName id={id} season={season} full={false} />
-                  </span>
-                  <MoveTag move={move} />
-                </li>
-              ))}
-              {moved.length > shown.length && (
-                <li className="inline-flex items-center h-7 px-1 text-[12px] text-slate-500">+{moved.length - shown.length}</li>
-              )}
-            </ul>
-          )}
-          <div className="mt-1.5 flex gap-3 text-[12.5px] font-semibold">
-            {newGames > 0 && (
-              <button type="button" onClick={onOpenResults} className="text-sky-800 dark:text-sky-300 hover:underline cursor-pointer">
-                {t('See results')}
-              </button>
+          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+            {shown.map(([id, move]) => (
+              <li
+                key={id}
+                className={`inline-flex items-center gap-1 h-7 pl-1 pr-2 rounded-full border text-[12px] ${
+                  id === myTeam ? 'border-amber-300 bg-amber-50 dark:bg-amber-500/10 font-bold' : 'border-slate-200 bg-white'
+                }`}
+              >
+                <TeamCrest teamId={id} size="sm" season={season} />
+                <span className="text-slate-800">
+                  <TeamName id={id} season={season} full={false} />
+                </span>
+                <MoveTag move={move} />
+              </li>
+            ))}
+            {moved.length > shown.length && (
+              <li className="inline-flex items-center h-7 px-1 text-[12px] text-slate-500">+{moved.length - shown.length}</li>
             )}
-            {moved.length > 0 && (
-              <button type="button" onClick={onOpenStandings} className="text-sky-800 dark:text-sky-300 hover:underline cursor-pointer">
-                {t('See standings')}
-              </button>
-            )}
-          </div>
+          </ul>
         </div>
       </div>
     </section>
@@ -268,7 +235,7 @@ export function RealStandingsTable({
           <th className="py-1.5 pl-1 text-left font-semibold">{t('Team')}</th>
           <th className={th}>{t('W-L')}</th>
           <th className={`${th} hidden min-[400px]:table-cell`}>{t('GB')}</th>
-          <th className={th} title={t('Last 10 games')}>
+          <th className={`${th} ${showMine ? 'max-[359px]:hidden' : ''}`} title={t('Last 10 games')}>
             {t('L10')}
           </th>
           <th className={`${th} hidden min-[400px]:table-cell`}>{t('Streak')}</th>
@@ -294,7 +261,7 @@ export function RealStandingsTable({
                 {r.wl.w}-{r.wl.l}
               </td>
               <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{gb ? gb.toFixed(1) : '–'}</td>
-              <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
+              <td className={`py-1.5 px-1 text-right text-slate-600 whitespace-nowrap ${showMine ? 'max-[359px]:hidden' : ''}`}>
                 {r.last10.w}-{r.last10.l}
               </td>
               <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{streakLabel(r.streak, t)}</td>
