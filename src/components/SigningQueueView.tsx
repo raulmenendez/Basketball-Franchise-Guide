@@ -12,6 +12,7 @@ import { isMoveShown } from '../data/keyMoves';
 import { SigningCard } from './SigningCard';
 import { SwipeRow } from './SwipeRow';
 import { UndoBar, useUndo } from './UndoBar';
+import { matchesTeamFilter } from '../utils/region';
 import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
 
 const TIERS = ['all', 'Blockbuster', 'Major', 'Notable'] as const;
@@ -52,12 +53,7 @@ export function SigningQueueView({
     const q = searchQuery.trim().toLowerCase();
     return HISTORICAL_SIGNINGS.filter((sg) => {
       if (scope === 'season' && sg.season !== state.activeSeason) return false;
-      if (
-        selectedTeamFilter !== 'ALL' &&
-        sg.toTeamId !== selectedTeamFilter &&
-        sg.fromTeamId !== selectedTeamFilter
-      )
-        return false;
+      if (!matchesTeamFilter(selectedTeamFilter, [sg.toTeamId, sg.fromTeamId], sg.season)) return false;
       const st: TradeDecisionStatus = state.signingDecisions?.[sg.id] ?? 'pending';
       if (statusFilter !== 'all' && st !== statusFilter) return false;
       if (tierFilter !== 'all' && sg.significance !== tierFilter) return false;

@@ -1,4 +1,4 @@
-import { ArrowRight, ExternalLink, RefreshCw } from 'lucide-react';
+import { ArrowRight, ChevronDown, ExternalLink, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { markRumorsSeen, readRumors, refreshRumors, Rumor, RumorKind, RumorList, tradeForRumor, unseenRumorIds } from '../data/modern/rumors';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -6,6 +6,10 @@ import { useMyTeam } from '../myTeam';
 import { resolveIdentity } from '../teamLook';
 import { useStickyState } from '../hooks/useStickyState';
 import { SeasonId } from '../types/nba';
+import { isRegionFilter, matchesTeamFilter, REGION_FILTERS, RegionFilter, regionName } from '../utils/region';
+import { RegionOptions } from './FilterBar';
+
+const SCOPES = ['all', 'mine', ...REGION_FILTERS] as const;
 
 const KIND_LABEL: Record<RumorKind, string> = {
   trade: 'Trade talk',
@@ -48,9 +52,10 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
   const [list, setList] = useState<RumorList | null>(readRumors);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
-  // «Whole league» or «My team» (the team you run in your save); remembered between visits.
-  const [scopePick, setScope] = useStickyState<'all' | 'mine'>('ui-rumors-scope', 'all', ['all', 'mine']);
-  const scope = myTeam ? scopePick : 'all';
+  // «Whole league», «My team» (the team you run in your save) or a conference or division; remembered between visits.
+  const [scopePick, setScope] = useStickyState<'all' | 'mine' | RegionFilter>('ui-rumors-scope', 'all', SCOPES);
+  const scope = scopePick === 'mine' && !myTeam ? 'all' : scopePick;
+  const region = isRegionFilter(scope) ? scope : null;
   const [tradesOnly, setTradesOnly] = useState(false);
   // Headlines that were new when this tab opened: they keep their «New» mark while you are here,
   // and are remembered as seen right away (so the counters go back to zero).
@@ -78,10 +83,11 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
     return (list?.items ?? []).filter((r) => {
       if (r.kind === 'injury') return false; // injury reports are not shown (older lists may hold some)
       if (scope === 'mine' && myTeam && !r.teams.includes(myTeam)) return false;
+      if (region && !matchesTeamFilter(region, r.teams, season)) return false;
       if (tradesOnly && r.kind !== 'trade') return false;
       return true;
     });
-  }, [list, scope, myTeam, tradesOnly]);
+  }, [list, scope, region, season, myTeam, tradesOnly]);
 
   const color = (teamId: string) => resolveIdentity(teamId, season)?.primary ?? '#94a3b8';
   const chip = (on: boolean) =>
@@ -111,6 +117,20 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
             {t('My team…')}
           </button>
         )}
+        {/* A native <select> sits invisibly on top, so phones get their own picker. */}
+        <span className={`relative inline-flex items-center gap-1 shrink-0 focus-within:ring-2 ${chip(region !== null)}`}>
+          {region ? t(regionName(region)) : t('Conference / Division')}
+          <ChevronDown className="w-3.5 h-3.5 opacity-70" aria-hidden="true" />
+          <select
+            value={region ?? 'all'}
+            onChange={(e) => setScope(e.target.value as 'all' | RegionFilter)}
+            aria-label={t('Filter by conference or division')}
+            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          >
+            <option value="all">{t('Whole league')}</option>
+            <RegionOptions season={season} />
+          </select>
+        </span>
         <button type="button" className={chip(tradesOnly)} onClick={() => setTradesOnly((v) => !v)}>
           {t('Trades only')}
         </button>
