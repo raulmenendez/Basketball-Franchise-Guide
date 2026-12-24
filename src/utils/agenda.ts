@@ -103,6 +103,30 @@ const SPECIAL: Record<string, Partial<Record<Milestone['key'], string>>> = {
   '2024-25': { season: '2024-10-22', deadline: '2025-02-06', playoffs: '2025-04-19', finals: '2025-06-05' },
   '2025-26': { season: '2025-10-21', deadline: '2026-02-05', playoffs: '2026-04-18' },
   '2026-27': { season: '2026-10-20', deadline: '2027-02-11', playoffs: '2027-04-17' },
+  // The rest: first day of the real playoffs (src/data/playoffs/real.json).
+  '1984-85': { playoffs: '1985-04-17' },
+  '1985-86': { playoffs: '1986-04-17' },
+  '1986-87': { playoffs: '1987-04-23' },
+  '1987-88': { playoffs: '1988-04-28' },
+  '1988-89': { playoffs: '1989-04-27' },
+  '1989-90': { playoffs: '1990-04-26' },
+  '1990-91': { playoffs: '1991-04-25' },
+  '1992-93': { playoffs: '1993-04-29' },
+  '1993-94': { playoffs: '1994-04-28' },
+  '1994-95': { playoffs: '1995-04-27' },
+  '1995-96': { playoffs: '1996-04-25' },
+  '1996-97': { playoffs: '1997-04-24' },
+  '1997-98': { playoffs: '1998-04-23' },
+  '1999-00': { playoffs: '2000-04-22' },
+  '2000-01': { playoffs: '2001-04-21' },
+  '2001-02': { playoffs: '2002-04-20' },
+  '2003-04': { playoffs: '2004-04-17' },
+  '2004-05': { playoffs: '2005-04-23' },
+  '2005-06': { playoffs: '2006-04-22' },
+  '2006-07': { playoffs: '2007-04-21' },
+  '2007-08': { playoffs: '2008-04-19' },
+  '2008-09': { playoffs: '2009-04-18' },
+  '2009-10': { playoffs: '2010-04-17' },
   '1998-99': { season: '1999-02-05', playoffs: '1999-05-08', finals: '1999-06-25' },
 };
 
@@ -127,6 +151,15 @@ export function seasonMilestones(season: SeasonId): Milestone[] {
     { key: 'finals', label: 'Finals', date: sp.finals ?? `${y + 1}-06-05`, approx: true },
   ];
 }
+
+/** Day the playoffs start in the app's calendar. */
+export const playoffsStart = (season: SeasonId) => seasonMilestones(season).find((m) => m.key === 'playoffs')!.date;
+
+/** First day after the regular season: the play-in (from 2020–21, four days before) or the playoffs. */
+export const postseasonStart = (season: SeasonId) => addDays(playoffsStart(season), startYear(season) >= 2020 ? -4 : 0);
+
+/** Last day a Finals game can be on (the 'finals' milestone is only the approximate day they start). */
+export const postseasonEnd = (season: SeasonId) => addDays(seasonMilestones(season).find((m) => m.key === 'finals')!.date, 25);
 
 /** Moves of the season that are due on `day` and not yet executed or skipped. */
 export function dueCount(items: AgendaItem[], day: string) {

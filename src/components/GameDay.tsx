@@ -7,7 +7,7 @@ import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openStandings, TeamStanding, useTeamStandings } from '../utils/standings';
-import { seasonMilestones } from '../utils/agenda';
+import { postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
   Game,
@@ -68,9 +68,11 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const { lineups } = useLineups(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const from = milestones.find((m) => m.key === 'season')!.date;
-  const to = milestones.find((m) => m.key === 'finals')!.date;
+  const to = postseasonEnd(season);
   const day = state.agendaDates?.[season] ?? from;
   const games = useMemo(() => seasonGames(saved.games, from, to), [saved.games, from, to]);
+  // Your W-L is the regular season's: the play-in and the playoffs do not count.
+  const noted = useMemo(() => record(games.filter(([d]) => d < postseasonStart(season))), [games, season]);
   const nextDay = games.find(([d]) => d >= day)?.[0] ?? null;
   const focus = focusDay && saved.games[focusDay] ? focusDay : nextDay;
   const game = focus ? saved.games[focus] : undefined;
@@ -142,9 +144,10 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
     loadReal,
     setOvr,
     /** Your W-L: typed by hand plus the results noted since, else from the results you noted. */
-    record: totalRecord(saved.records[season], record(games)),
+    record: totalRecord(saved.records[season], noted),
+    notedRecord: noted,
     manualRecord: Boolean(saved.records[season]),
-    setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec, record(games)),
+    setRecord: (rec: { w: number; l: number } | null) => setRecord(season, rec, noted),
     mine,
     theirs,
     rosters,

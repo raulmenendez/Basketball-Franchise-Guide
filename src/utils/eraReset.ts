@@ -1,5 +1,6 @@
 import { ERA_DATASETS, EraId } from '../data/eras';
 import { clearGameDaySaved } from './gameDay';
+import { clearPlayoffs } from './playoffs';
 import { clearStandings } from './standings';
 
 /**
@@ -17,4 +18,5 @@ export function resetEraSave(eraId: EraId) {
   }
   clearGameDaySaved(eraId);
   clearStandings(eraId);
+  clearPlayoffs(eraId);
 }
