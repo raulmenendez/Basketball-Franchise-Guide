@@ -134,7 +134,7 @@ export function RetirementQueueView({
           </h1>
           <p className="mt-1 text-sm text-slate-600 max-w-2xl line-clamp-3 sm:line-clamp-none">
             {scope === 'season'
-              ? t('Real-life NBA retirements for this season. Mark players retired to match history or skip to keep them active in an alternate timeline. You can also retire any player manually from League Rosters.')
+              ? t('Real-life NBA retirements for this season. Mark players retired to match history or skip to keep them active in an alternate timeline. You can also retire any player manually from Rosters.')
               : t('Every notable real-life NBA retirement from {start} through {end}, kept synchronized with your live rosters without modifying your {start} starting baseline.', { start: ERA.startLabel, end: ERA.endLabel })}
           </p>
         </div>

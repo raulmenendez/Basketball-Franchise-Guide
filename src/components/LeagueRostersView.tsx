@@ -242,7 +242,7 @@ export function LeagueRostersView({
               ? t(ERA.rosters.title)
               : rosterViewMode === 'real'
                 ? t('Real NBA Rosters {season}', { season: realSeasonText })
-                : t('Live Simulated League Rosters')}
+                : t('Live Simulated Rosters')}
           </h1>
           <p className="hidden sm:block mt-1.5 text-sm text-slate-600 max-w-2xl">
             {rosterViewMode === 'baseline-2k27'

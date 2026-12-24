@@ -562,7 +562,7 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
                 <Rich text={t(g.retireStep2)} />
               </StepBlock>
               <StepBlock step={t('Step 3 · Manual Retire & Comebacks')} title={t('Retire or Restore Any Player')}>
-                <Rich text={t('In **League Rosters > Live Simulated > Team Detail**, click **Retire** next to any player (including custom additions) to retire them immediately. Click **Restore** in the team’s **Retired From** list—or **Undo** in the Log—for comebacks.')} />
+                <Rich text={t('In **Rosters > Live Simulated > Team Detail**, click **Retire** next to any player (including custom additions) to retire them immediately. Click **Restore** in the team’s **Retired From** list—or **Undo** in the Log—for comebacks.')} />
               </StepBlock>
             </div>
 

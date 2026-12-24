@@ -86,7 +86,7 @@ export function SigningQueueView({
             )}
           </h1>
           <p className="hidden sm:block mt-1 text-sm text-slate-600 max-w-2xl">
-            {t('Real-life players who changed teams without a trade: free agency, waiver pickups and comebacks. Mark them signed to move them in your live rosters, or sign anyone yourself from the free-agent pool in League Rosters.')}
+            {t('Real-life players who changed teams without a trade: free agency, waiver pickups and comebacks. Mark them signed to move them in your live rosters, or sign anyone yourself from the free-agent pool in Rosters.')}
           </p>
         </div>
       </div>
@@ -146,7 +146,7 @@ export function SigningQueueView({
       {showPreparation ? (
         <SeasonInPreparation
           season={state.activeSeason}
-          message={t('Free-agent signings for the {era} are being added in phases. Meanwhile you can release and sign players yourself from League Rosters.', {
+          message={t('Free-agent signings for the {era} are being added in phases. Meanwhile you can release and sign players yourself from Rosters.', {
             era: t(ERA.name),
           })}
         />
