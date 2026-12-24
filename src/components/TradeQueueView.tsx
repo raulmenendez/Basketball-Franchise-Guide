@@ -36,8 +36,8 @@ interface TradeQueueViewProps {
   /** Advisor: opens the trade composer with that offer, or signs a free agent for your team. */
   onPrepareTrade: (seed: CustomTradeSeed) => void;
   onSignFreeAgent: (playerId: string, teamId: string) => void;
-  /** Opens on «Rumors», or on «Happened» showing only the trades still pending (What's new notice). */
-  initialView?: 'done' | 'rumors' | 'pending';
+  /** Opens on «Rumors», on «Advisor», or on «Happened» showing only the trades still pending (What's new notice). */
+  initialView?: 'done' | 'rumors' | 'pending' | 'advisor';
 }
 
 export function TradeQueueView({
@@ -62,7 +62,7 @@ export function TradeQueueView({
   // Modern Era, season being played: «Done» = real trades, «Rumors» = what the NBA talks about.
   // Earlier seasons (and the other eras) are history: no rumors there.
   const hasRumors = hasLiveRumors(ERA.id, state.activeSeason);
-  const [view, setView] = useState<'done' | 'rumors' | 'advisor'>(hasRumors && initialView === 'rumors' ? 'rumors' : 'done');
+  const [view, setView] = useState<'done' | 'rumors' | 'advisor'>(initialView === 'advisor' ? 'advisor' : hasRumors && initialView === 'rumors' ? 'rumors' : 'done');
   const newRumors = useNewRumors();
   const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.filter((r) => r.kind !== 'injury').length ?? 0 : 0));
   useEffect(() => {

@@ -19,11 +19,12 @@ interface AgendaPageProps {
   onOpenItem: (item: AgendaItem) => void;
   onOpenSeason: (season: SeasonId) => void;
   onOpenGameDay?: () => void;
+  onOpenAdvisor?: () => void;
   onMovePlayer?: MovePlayer;
 }
 
 /** Agenda (by date, for the active season) and the Historical Timeline (by season), one tap apart. */
-export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onOpenGameDay, onMovePlayer }: AgendaPageProps) {
+export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
   const { t, seasonShort, lang } = usePrefs();
   // Modern Era: when the app last read the real NBA's moves (it checks on entering the era).
   const live = ERA.id === 'modern' ? readModernLive() : null;
@@ -79,7 +80,7 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
         {tab('seasons', t('By season'))}
       </div>
       {mode === 'date' ? (
-        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onMovePlayer={onMovePlayer} />
+        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} />
       ) : (
         <HistoryTimeline state={state} onOpenSeason={onOpenSeason} />
       )}

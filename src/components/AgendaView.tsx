@@ -1,3 +1,4 @@
+import { AdvisorCard } from './AdvisorCard';
 import { GameDayCard } from './GameDay';
 import type { MovePlayer } from './LineupPhoto';
 import { SyncPhotosButton } from './SyncPhotos';
@@ -33,6 +34,8 @@ interface AgendaViewProps {
   onOpenItem: (item: AgendaItem) => void;
   /** Open the full Game Day preview. */
   onOpenGameDay?: () => void;
+  /** Open Trades → Advisor. */
+  onOpenAdvisor?: () => void;
   /** Move a player to another team (lineups read from a photo). */
   onMovePlayer?: MovePlayer;
 }
@@ -94,7 +97,7 @@ export function useItemText() {
  * Agenda: the user says what day their MyNBA save is on and gets the real moves as tasks:
  * overdue, due today, the next 7 days and later on. Lives next to the Historical Timeline.
  */
-export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onMovePlayer }: AgendaViewProps) {
+export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaViewProps) {
   const { t, lang, showAllMoves, seasonLabel } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   const season = state.activeSeason;
@@ -367,6 +370,8 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
           <ul className="space-y-2">{today.map((i) => row(i, 'today'))}</ul>
         </>
       )}
+      {/* After what is due: the real moves come first */}
+      {onOpenAdvisor && <AdvisorCard state={state} onOpen={onOpenAdvisor} />}
       {week.length > 0 && (
         <>
           {section(savedDay ? t('Next 7 days') : t('First moves'), week.length, 'text-slate-600', 'bg-slate-500')}

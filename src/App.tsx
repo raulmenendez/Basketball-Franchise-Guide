@@ -258,13 +258,18 @@ export default function App({
     return badges;
   }, [state, realityPct, showAllMoves, newRumors, newRealResults]);
   const pendingRealTrades = ERA.id === 'modern' && navBadges.queue && 'count' in navBadges.queue ? navBadges.queue.count : 0;
-  // «What's new» notice → Traspasos on Rumors, or on the pending real trades (n remounts it there).
-  const [tradesRequest, setTradesRequest] = useState<{ view: 'rumors' | 'pending'; n: number } | null>(null);
-  const openTrades = (view: 'rumors' | 'pending') => {
-    setSelectedTeamFilter('ALL');
+  // Traspasos on a given view: Rumors or the pending trades («What's new»), the Advisor (Agenda card)
+  // or the real trades (n remounts it there).
+  const [tradesRequest, setTradesRequest] = useState<{ view: 'rumors' | 'pending' | 'advisor' | 'done'; n: number } | null>(null);
+  const openTrades = (view: 'rumors' | 'pending' | 'advisor' | 'done', teamId = 'ALL') => {
+    setSelectedTeamFilter(teamId);
     setTradesRequest((prev) => ({ view, n: (prev?.n ?? 0) + 1 }));
     setActiveTab('queue');
   };
+  // Coming back to Traspasos later from the navigation opens the real trades again.
+  useEffect(() => {
+    if (activeTab !== 'queue') setTradesRequest(null);
+  }, [activeTab]);
 
   useEffect(() => {
     try {
@@ -636,8 +641,7 @@ export default function App({
   /** Open the move's own section, filtered to its team. */
   const handleOpenAgendaItem = (item: AgendaItem) => {
     if (item.kind === 'trade') {
-      setSelectedTeamFilter(item.move.teamsInvolved[0] ?? 'ALL');
-      setActiveTab('queue');
+      openTrades('done', item.move.teamsInvolved[0]);
     } else if (item.kind === 'signing') {
       setSelectedTeamFilter(item.move.toTeamId);
       setActiveTab('signings');
@@ -837,9 +841,10 @@ export default function App({
               onOpenItem={handleOpenAgendaItem}
               onOpenSeason={(season) => {
                 handleSelectSeason(season);
-                setActiveTab('queue');
+                openTrades('done', selectedTeamFilter);
               }}
               onOpenGameDay={() => setActiveTab('gameDay')}
+              onOpenAdvisor={() => openTrades('advisor')}
               onMovePlayer={handleBringToRealTeam}
             />
           )}
@@ -869,9 +874,10 @@ export default function App({
                 onOpenItem={handleOpenAgendaItem}
                 onOpenSeason={(season) => {
                   handleSelectSeason(season);
-                  setActiveTab('queue');
+                  openTrades('done', selectedTeamFilter);
                 }}
                 onOpenGameDay={() => setActiveTab('gameDay')}
+                onOpenAdvisor={() => openTrades('advisor')}
                 onMovePlayer={handleBringToRealTeam}
               />
             </div>
