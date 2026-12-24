@@ -183,9 +183,11 @@ export function SimResultsPanel({
         back={home && day !== home ? { label: t('Back to your day'), go: () => setDay(home) } : undefined}
       />
       <div className="rounded-xl border border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 px-3 py-2 text-[13.5px]">
-        {side(away, false)}
-        {side(homeTeam, true)}
-        <div className="mt-1.5 pt-1.5 border-t border-amber-200 dark:border-amber-500/30 flex items-center justify-between gap-2">
+        <div className="space-y-1.5">
+          {side(away, false)}
+          {side(homeTeam, true)}
+        </div>
+        <div className="mt-2 pt-2 border-t border-amber-200 dark:border-amber-500/30 flex items-center justify-between gap-2">
           <span className="text-[12px] text-slate-600">
             {realWon !== null && (
               <>

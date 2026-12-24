@@ -496,10 +496,12 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
         yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10' : 'border-slate-200 bg-white'
       }`}
     >
-      {side(game.away, game.awayPts, game.awayPts > game.homePts, false)}
-      {side(game.home, game.homePts, game.homePts > game.awayPts, true)}
+      <div className="space-y-1.5">
+        {side(game.away, game.awayPts, game.awayPts > game.homePts, false)}
+        {side(game.home, game.homePts, game.homePts > game.awayPts, true)}
+      </div>
       {(game.awayBest || game.homeBest) && (
-        <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/60 space-y-0.5" aria-label={t('Best players of the night')}>
+        <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60 space-y-0.5" aria-label={t('Best players of the night')}>
           {game.awayBest && <BestLine best={game.awayBest} won={game.awayPts > game.homePts} />}
           {game.homeBest && <BestLine best={game.homeBest} won={game.homePts > game.awayPts} />}
         </div>
