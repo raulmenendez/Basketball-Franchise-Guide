@@ -36,7 +36,7 @@ import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
-import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS } from './data/era';
+import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS, TEAM_MAP } from './data/era';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { usePrefs } from './i18n/PreferencesContext';
 import {
@@ -312,7 +312,7 @@ export default function App({
   // Blank manual trade: its header button gave way to the Agenda (kept to bring it back later).
   const handleOpenBlankCustomTrade = () => {
     setCustomTradeSeed({
-      teamAId: selectedTeamFilter !== 'ALL' ? selectedTeamFilter : 'CHI',
+      teamAId: TEAM_MAP[selectedTeamFilter] ? selectedTeamFilter : 'CHI',
       season: state.activeSeason,
     });
     setCustomModalOpen(true);
@@ -790,7 +790,7 @@ export default function App({
           {activeTab === 'rosters' && (
             <LeagueRostersView
               state={state}
-              initialTeamId={selectedTeamFilter}
+              initialTeamId={TEAM_MAP[selectedTeamFilter] ? selectedTeamFilter : 'ALL'}
               onInitiateTradeForPlayer={handleInitiateTradeForPlayer}
               onJumpToTeamTrades={(teamId) => {
                 setSelectedTeamFilter(teamId);

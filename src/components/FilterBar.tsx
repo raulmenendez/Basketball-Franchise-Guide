@@ -1,22 +1,23 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, Filter, Search, Shield, X } from 'lucide-react';
 import type { MoveSort } from '../hooks/useStickyState';
-import { ReactNode, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { TEAMS } from '../data/era';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
+import { isRegionFilter, regionName, regionsIn } from '../utils/region';
 import { isTeamActiveInSeason } from '../utils/rosterEngine';
 
 interface TeamFilter {
-  value: string; // team id or 'ALL'
-  onChange: (teamId: string) => void;
+  value: string; // team id, conference or division (see utils/region) or 'ALL'
+  onChange: (value: string) => void;
   /** Only teams that exist that season; leave out to list every team of the era (whole-era scope). */
   season?: SeasonId;
 }
 
 /**
- * Franchise filter shown as a pill next to the search box. A native <select>
+ * Franchise, conference or division filter shown as a pill next to the search box. A native <select>
  * sits invisibly on top, so phones get their own picker.
  */
 export function TeamFilterChip({ value, onChange, season }: TeamFilter) {
@@ -25,6 +26,13 @@ export function TeamFilterChip({ value, onChange, season }: TeamFilter) {
   const teams = TEAMS.filter((tm) => !season || tm.id === value || isTeamActiveInSeason(tm.id, season)).sort((a, b) =>
     a.city.localeCompare(b.city)
   );
+  const regions = regionsIn(season);
+  const region = isRegionFilter(value) ? value : null;
+  // A division that did not exist that season (e.g. Midwest from 2004-05) would leave the list empty.
+  const gone = region?.startsWith('div:') && !regions.some((r) => r.divisions.some((d) => `div:${d}` === region));
+  useEffect(() => {
+    if (gone) onChange('ALL');
+  }, [gone, onChange]);
   const active = value !== 'ALL';
   return (
     <div
@@ -37,7 +45,11 @@ export function TeamFilterChip({ value, onChange, season }: TeamFilter) {
       <Shield className="w-4 h-4 shrink-0" />
       <span className="whitespace-nowrap">
         {active ? (
-          <span className="font-mono font-semibold">{value}</span>
+          region ? (
+            <span className="font-semibold">{t(regionName(region))}</span>
+          ) : (
+            <span className="font-mono font-semibold">{value}</span>
+          )
         ) : (
           <>
             <span className="hidden sm:inline">{t('Team')}: </span>
@@ -49,27 +61,52 @@ export function TeamFilterChip({ value, onChange, season }: TeamFilter) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-label={t('Filter Franchise')}
+        aria-label={t('Filter by team, conference or division')}
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
       >
         <option value="ALL">{t('All Franchises ({n})', { n: teams.length })}</option>
-        {teams.map((team) => (
-          <option key={team.id} value={team.id}>
-            {team.id} — {fullName(team.id)}
-          </option>
-        ))}
+        <RegionOptions season={season} />
+        <optgroup label={t('Teams')}>
+          {teams.map((team) => (
+            <option key={team.id} value={team.id}>
+              {team.id} — {fullName(team.id)}
+            </option>
+          ))}
+        </optgroup>
       </select>
       {active && (
         <button
           type="button"
           onClick={() => onChange('ALL')}
-          aria-label={t('Clear Team ({team})', { team: value })}
+          aria-label={region ? t('Clear filter ({name})', { name: t(regionName(region)) }) : t('Clear Team ({team})', { team: value })}
           className="relative z-10 -mr-1 ml-0.5 inline-flex items-center justify-center w-6 h-6 rounded hover:bg-red-100 cursor-pointer"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       )}
     </div>
+  );
+}
+
+/** The conferences and their divisions that season, as options of a <select>. */
+export function RegionOptions({ season }: { season?: SeasonId }) {
+  const { t } = usePrefs();
+  return (
+    <>
+      {regionsIn(season).map(({ conference, divisions }) => {
+        const name = t(conference === 'East' ? 'Eastern Conference' : 'Western Conference');
+        return (
+          <optgroup key={conference} label={name}>
+            <option value={`conf:${conference}`}>{name}</option>
+            {divisions.map((d) => (
+              <option key={d} value={`div:${d}`}>
+                {t('{name} Division', { name: t(d) })}
+              </option>
+            ))}
+          </optgroup>
+        );
+      })}
+    </>
   );
 }
 

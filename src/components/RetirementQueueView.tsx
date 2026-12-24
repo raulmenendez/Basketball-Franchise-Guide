@@ -17,6 +17,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { SeasonInPreparation } from './SeasonInPreparation';
 import { KeyMovesToggle } from './KeyMovesToggle';
 import { isMoveShown } from '../data/keyMoves';
+import { matchesTeamFilter } from '../utils/region';
 import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
 
 const TIERS = ['all', 'Legend', 'All-Star', 'Veteran'] as const;
@@ -67,11 +68,7 @@ export function RetirementQueueView({
       }
 
       const liveTeamId = playerLiveTeamMap[ret.playerId];
-      if (
-        selectedTeamFilter !== 'ALL' &&
-        ret.teamId !== selectedTeamFilter &&
-        liveTeamId !== selectedTeamFilter
-      ) {
+      if (!matchesTeamFilter(selectedTeamFilter, [ret.teamId, liveTeamId], ret.season)) {
         return false;
       }
 

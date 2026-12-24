@@ -22,6 +22,7 @@ import { RumorsView } from './RumorsView';
 import { AdvisorView } from './AdvisorView';
 import type { CustomTradeSeed } from './CustomTradeModal';
 import { hasLiveRumors, readRumors, refreshRumors } from '../data/modern/rumors';
+import { matchesTeamFilter } from '../utils/region';
 import { sortByDate, useMoveFilters, useStickyState } from '../hooks/useStickyState';
 
 const TIERS = ['all', 'Blockbuster', 'Major', 'Notable'] as const;
@@ -90,10 +91,7 @@ export function TradeQueueView({
         return false;
       }
 
-      if (
-        selectedTeamFilter !== 'ALL' &&
-        !trade.teamsInvolved.includes(selectedTeamFilter)
-      ) {
+      if (!matchesTeamFilter(selectedTeamFilter, trade.teamsInvolved, trade.season)) {
         return false;
       }
 
