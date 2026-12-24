@@ -129,19 +129,17 @@ export function RealNewsStrip({ moves, season, myTeam }: { moves: Record<string,
 
 /**
  * Moves between days with games: five days around the one shown and an arrow at each side. Days
- * still to play are lighter; a dot marks your team's games. Shared by your save and the real NBA.
+ * still to play are lighter. Shared by your save and the real NBA.
  */
 export function DayStrip({
   days,
   day,
   onPick,
-  isMine,
   isPlayed,
 }: {
   days: string[];
   day: string;
   onPick: (day: string) => void;
-  isMine: (day: string) => boolean;
   isPlayed: (day: string) => boolean;
 }) {
   const { t, lang } = usePrefs();
@@ -170,15 +168,14 @@ export function DayStrip({
       <div className="flex-1 min-w-0 grid grid-cols-5 gap-1 sm:gap-1.5">
         {days.slice(start, start + 5).map((d) => {
           const on = d === day;
-          const mine = isMine(d);
           return (
             <button
               key={d}
               type="button"
               aria-pressed={on}
-              aria-label={`${label(d, true)}${mine ? ` · ${t('Your team')}` : ''}`}
+              aria-label={label(d, true)}
               onClick={() => onPick(d)}
-              className={`relative min-w-0 h-[52px] rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer ${
+              className={`min-w-0 h-[52px] rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer ${
                 on
                   ? 'bg-slate-900 text-white font-bold'
                   : isPlayed(d)
@@ -189,7 +186,6 @@ export function DayStrip({
               <span className="text-[10px] uppercase">{part(d, { weekday: 'short' })}</span>
               <span className="text-[15px] font-bold tabular-nums">{part(d, { day: 'numeric' })}</span>
               <span className="text-[10px]">{part(d, { month: 'short' })}</span>
-              {mine && <span aria-hidden className="absolute -top-0.5 -right-0.5 sm:top-1 sm:right-1 w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full bg-brand-orange" />}
             </button>
           );
         })}
@@ -418,7 +414,6 @@ export function RealResultsPanel({
   const { t } = usePrefs();
   const label = useDayLabel();
   const days = useMemo(() => gameDays(schedule), [schedule]);
-  const mineDays = useMemo(() => new Set((myTeam ? schedule[myTeam] ?? [] : []).map((g) => g[0])), [schedule, myTeam]);
   const playedDays = useMemo(() => new Set(Object.values(schedule).flatMap((l) => l.filter((g) => g[3] !== undefined).map((g) => g[0]))), [schedule]);
   const [picked, setDay] = useState<string | null>(initialDay);
   useEffect(() => setDay(initialDay), [initialDay]);
@@ -429,7 +424,7 @@ export function RealResultsPanel({
   const fixtures = mineFirst(fixturesOn(schedule, day));
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isMine={(d) => mineDays.has(d)} isPlayed={(d) => playedDays.has(d)} />
+      <DayStrip days={days} day={day} onPick={setDay} isPlayed={(d) => playedDays.has(d)} />
       <DayHeading
         title={label(day, true)}
         note={`${t(results.length + fixtures.length === 1 ? '1 game' : '{n} games', { n: results.length + fixtures.length })}${results.length ? '' : ` · ${t('to be played')}`}`}

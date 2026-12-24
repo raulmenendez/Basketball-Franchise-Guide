@@ -176,7 +176,7 @@ export function SimResultsPanel({
   const realWon = real && real[3] !== undefined && real[4] !== undefined ? real[3] > real[4] : null;
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isMine={() => false} isPlayed={(d) => Boolean(allGames[d]?.result)} />
+      <DayStrip days={days} day={day} onPick={setDay} isPlayed={(d) => Boolean(allGames[d]?.result)} />
       <DayHeading
         title={label(day, true)}
         note={t(game.result ? 'Your game' : 'Your game · to be played')}
