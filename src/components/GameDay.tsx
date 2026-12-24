@@ -6,7 +6,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
-import { openStandings, TeamStanding, useTeamStandings } from '../utils/standings';
+import { openStandings, useTeamStandings } from '../utils/standings';
 import { postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
@@ -20,6 +20,7 @@ import {
   gameKeys,
   parseSchedule,
   starDuel,
+  starOf,
   pairDuel,
   StarDuel,
   DANGER_TIP,
@@ -42,6 +43,7 @@ import {
   useGameDayData,
   useGameDaySaved,
 } from '../utils/gameDay';
+import { gameHeadline } from '../utils/gameHeadline';
 import { computeLeagueRosters } from '../utils/rosterEngine';
 import { LineupNote, LineupPhotoButton, MovePlayer } from './LineupPhoto';
 import { SeasonCalendarSheet } from './SeasonCalendar';
@@ -250,40 +252,46 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-/** "39-21 · 4th West": W-L and conference rank from your saved standings. */
-function StandingLine({ s, align }: { s?: TeamStanding; align?: 'right' }) {
+/**
+ * W-L (tap it for the standings) and whether the team plays at home or away: in one line, or in
+ * two on narrow phones and, on any phone, when the score takes the middle (`narrow`).
+ */
+function RecordLine({ wl, away, linked, narrow }: { wl?: { w: number; l: number }; away: boolean; linked: boolean; narrow: boolean }) {
   const { t } = usePrefs();
-  if (!s) return null;
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={(e) => {
-        e.stopPropagation();
-        openStandings();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') openStandings();
-      }}
-      className={`text-[11.5px] text-[#cbd5e1] tabular-nums whitespace-nowrap truncate cursor-pointer hover:underline ${align === 'right' ? 'text-right' : ''}`}
-      title={t('#{rank} {conf}', { rank: s.rank, conf: t(s.conference) })}
-    >
-      <b className="text-[#fff]">
-        {s.wl.w}-{s.wl.l}
-      </b>{' '}
-      · {t('#{rank}', { rank: s.rank })}
-      <span className="hidden sm:inline"> {t(s.conference)}</span>
+    <div className="text-[12px] text-[#cbd5e1] tabular-nums whitespace-nowrap truncate">
+      {wl && (
+        <>
+          {linked ? (
+            <button type="button" onClick={openStandings} className="font-bold text-[#fff] cursor-pointer hover:underline" title={t('Standings')}>
+              {wl.w}-{wl.l}
+            </button>
+          ) : (
+            <b className="text-[#fff]">
+              {wl.w}-{wl.l}
+            </b>
+          )}
+          <span className={narrow ? 'hidden sm:inline' : 'max-[359px]:hidden'}> · </span>
+        </>
+      )}
+      <span className={narrow ? 'block sm:inline' : 'max-[359px]:block'}>{away ? t('Away') : t('Home')}</span>
     </div>
   );
 }
 
-function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, game, onScore }: {
+/** Teams of a conference with a W-L before its places mean something. */
+const MIN_RANKED = 8;
+
+function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, day, game, games, onScore }: {
   season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
   onScore?: () => void;
   myRecord?: { w: number; l: number };
   /** The game shown: once played, its result takes the place of "VS". */
-  game?: Game;
+  game: Game;
+  day: string;
+  /** Your games of the season, by day: the headline looks at the ones before this. */
+  games: [string, Game][];
   h2h?: HeadToHead;
   myTeam: string;
   rival: string;
@@ -297,27 +305,40 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   const me = getLook(myTeam);
   const them = getLook(rival);
   const standings = useTeamStandings(ERA.id, season);
+  const ranked = (id: string) => {
+    const s = standings[id];
+    return s && Object.values(standings).filter((x) => x.conference === s.conference).length >= MIN_RANKED ? s : undefined;
+  };
+  const postseason = day >= postseasonStart(season);
+  const headline = gameHeadline({
+    me: me?.name ?? myTeam,
+    them: them?.name ?? rival,
+    game,
+    before: games.filter(([d]) => d < day && d >= postseasonStart(season) === postseason).map(([, g]) => g),
+    myStar: starOf(mine),
+    theirStar: starOf(theirs),
+    mine: ranked(myTeam),
+    theirs: ranked(rival),
+    postseason,
+  });
+  const headlineVars = 'conf' in headline.vars ? { ...headline.vars, conf: t(String(headline.vars.conf)) } : headline.vars;
+  const myWl = standings[myTeam]?.wl ?? (myRecord && myRecord.w + myRecord.l > 0 ? myRecord : undefined);
   return (
     <div className="bg-brand-navy text-[#fff]">
       <div className="flex items-center gap-2 px-3.5 pt-2.5">
         <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-brand-orange truncate">🏀 {label}</span>
         {action && <span className="ml-auto shrink-0">{action}</span>}
       </div>
-      <div className="flex items-center gap-2.5 px-3.5 py-3">
-        <TeamCrest teamId={myTeam} size="lg" />
+      <h3 className="px-3.5 pt-2 pb-3 font-condensed text-[23px] sm:text-[28px] font-bold leading-[1.12] text-balance text-[#fff]">
+        {t(headline.text, headlineVars)}
+      </h3>
+      <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-t border-[#ffffff1f]">
+        <TeamCrest teamId={myTeam} />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="font-bold text-[15px] truncate">{me?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap truncate">
-            {t('Average')} <b className="text-[#fff]">{teamOvr(mine)}</b>
-          </div>
-          {standings[myTeam] ? (
-            <StandingLine s={standings[myTeam]} />
-          ) : (
-            myRecord &&
-            myRecord.w + myRecord.l > 0 && <div className="text-[11.5px] text-[#cbd5e1] tabular-nums">{myRecord.w}-{myRecord.l}</div>
-          )}
+          <RecordLine wl={myWl} away={Boolean(game.away)} linked={Boolean(standings[myTeam])} narrow={Boolean(game.result)} />
         </div>
-        {game?.result ? (
+        {game.result ? (
           <button
             type="button"
             disabled={!onScore}
@@ -339,12 +360,11 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
         )}
         <div className="min-w-0 flex-1 leading-tight text-right">
           <div className="font-bold text-[15px] truncate">{them?.name}</div>
-          <div className="text-[11.5px] text-[#cbd5e1] whitespace-nowrap truncate">{t('Average')} <b className="text-[#fff]">{teamOvr(theirs)}</b></div>
-          <StandingLine s={standings[rival]} align="right" />
+          <RecordLine wl={standings[rival]?.wl} away={!game.away} linked narrow={Boolean(game.result)} />
         </div>
-        <TeamCrest teamId={rival} size="lg" />
+        <TeamCrest teamId={rival} />
       </div>
-      {(onScore || (h2h && (h2h.real || h2h.series || h2h.mine.w + h2h.mine.l > 0))) && (
+      {(onScore || mine.length > 0 || h2h?.real || h2h?.series) && (
         <div className="flex items-end gap-2 px-3.5 py-2 border-t border-[#ffffff1f] text-[11.5px] text-[#cbd5e1] leading-snug">
           <div className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-0.5">
           {h2h?.real && (
@@ -366,12 +386,17 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
               {t('Your series')}: <b className="text-[#fff] tabular-nums">{h2h.mine.w}-{h2h.mine.l}</b>
             </span>
           )}
+          {mine.length > 0 && theirs.length > 0 && (
+            <span title={t('Average OVR of the starting five')}>
+              {t('Averages')}: <b className="text-[#fff] tabular-nums">{teamOvr(mine)}-{teamOvr(theirs)}</b>
+            </span>
+          )}
           </div>
           {onScore && (
             <button
               type="button"
               onClick={onScore}
-              aria-label={game?.result ? t('Change result') : t('Note result')}
+              aria-label={game.result ? t('Change result') : t('Note result')}
               className="shrink-0 -my-1.5 inline-flex items-center gap-1 min-h-8 text-[12.5px] font-semibold text-brand-orange underline underline-offset-2 cursor-pointer whitespace-nowrap"
             >
               <Pencil className="w-3.5 h-3.5" />
@@ -1253,7 +1278,9 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
         myRecord={m.record}
         h2h={m.h2h}
         label={`Game Day · ${gameLabel(m.focus, m.game, m.day, false, true)}`}
+        day={m.focus}
         game={m.game}
+        games={m.games}
         onScore={() => setScoring(m.focus)}
         action={
           <button type="button" onClick={openCalendar} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
@@ -1713,7 +1740,9 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           myRecord={m.record}
           h2h={m.h2h}
           label={gameLabel(focus, m.game, m.day, false, true)}
+          day={focus}
           game={m.game}
+          games={m.games}
           onScore={() => setScoreDay(focus)}
           action={
             <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
