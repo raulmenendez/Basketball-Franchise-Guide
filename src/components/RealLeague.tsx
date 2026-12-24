@@ -6,6 +6,7 @@ import { SeasonId } from '../types/nba';
 import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
 import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, resultsOn } from '../utils/realLeague';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
+import { PowerFoldButton, usePowerFold } from './PowerFold';
 import { TeamCrest } from './TeamCrest';
 
 /**
@@ -319,6 +320,7 @@ export function RealPowerPanel({
   const { t } = usePrefs();
   const ranked = useMemo(() => realPower(table), [table]);
   const showMine = Object.keys(places).length > 0;
+  const fold = usePowerFold(ranked.map((r) => r.id), myTeam);
   return (
     <>
       <table className="w-full text-[13px] sm:text-sm tabular-nums">
@@ -341,6 +343,7 @@ export function RealPowerPanel({
         </thead>
         <tbody>
           {ranked.map((r, i) => {
+            if (!fold.shows(r.id, i)) return null;
             const mine = r.id === myTeam;
             const my = places[r.id];
             const d = my ? i + 1 - my : 0;
@@ -376,6 +379,7 @@ export function RealPowerPanel({
           })}
         </tbody>
       </table>
+      <PowerFoldButton {...fold} />
       <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
         {t('The app’s own ranking: points of difference per game plus the form of the last 10 games.')}{' '}
         {showMine

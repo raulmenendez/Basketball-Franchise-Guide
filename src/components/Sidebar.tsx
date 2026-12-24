@@ -61,7 +61,7 @@ export function Sidebar({
         </div>
         <nav className="px-3 pb-3" aria-label={t('Menu')}>
           {[
-            { label: t('Standings'), icon: Trophy, onClick: onOpenStandings },
+            { label: t('League'), icon: Trophy, onClick: onOpenStandings },
             { label: t('Transaction Log'), icon: ClipboardList, onClick: onOpenLog },
             { label: t('Era Setup'), icon: Compass, onClick: onOpenEraSetup },
           ].map(({ label, icon: Icon, onClick }) => (

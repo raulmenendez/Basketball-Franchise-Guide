@@ -7,6 +7,7 @@ import type { Game, RealGame } from '../utils/gameDay';
 import { fixturesOn, SimPowerLine } from '../utils/realLeague';
 import { WL } from '../utils/standings';
 import { GameEditor, ScoreSheet } from './GameDay';
+import { PowerFoldButton, usePowerFold } from './PowerFold';
 import { DayHeading, DayStrip, FixtureCard, useDayLabel } from './RealLeague';
 import { TeamCrest } from './TeamCrest';
 
@@ -31,6 +32,7 @@ export function SimPowerPanel({
   const hasOvr = ranked.some((r) => r.ovr);
   const hasWl = ranked.some((r) => r.wl);
   const showReal = Object.keys(realPlaces).length > 0;
+  const fold = usePowerFold(ranked.map((r) => r.id), myTeam);
   // On the narrowest phones the W-L gives way (the Table tab has it).
   const wlClass = hasOvr && showReal ? 'max-[359px]:hidden' : '';
   if (!ranked.length)
@@ -58,6 +60,7 @@ export function SimPowerPanel({
         </thead>
         <tbody>
           {ranked.map((r, i) => {
+            if (!fold.shows(r.id, i)) return null;
             const mine = r.id === myTeam;
             const look = getLook(r.id, season);
             const real = realPlaces[r.id];
@@ -97,6 +100,7 @@ export function SimPowerPanel({
           })}
         </tbody>
       </table>
+      <PowerFoldButton {...fold} />
       <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
         {t(
           hasOvr && hasWl

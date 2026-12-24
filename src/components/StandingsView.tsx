@@ -38,9 +38,9 @@ const MODES: Mode[] = ['East', 'West', 'Division'];
 const MODE_KEY = 'ui-standings-mode';
 /** Your save or the real NBA: both have the same tabs, and switching keeps the one you are on. */
 type World = 'mine' | 'real';
-type Tab = 'table' | 'playoffs' | 'power' | 'results';
-const TABS: Tab[] = ['table', 'playoffs', 'power', 'results'];
-const TAB_LABEL: Record<Tab, string> = { table: 'Table', playoffs: 'Playoffs', power: 'Power', results: 'Results' };
+type Tab = 'table' | 'results' | 'power' | 'playoffs';
+const TABS: Tab[] = ['table', 'results', 'power', 'playoffs'];
+const TAB_LABEL: Record<Tab, string> = { table: 'Standings', results: 'Results', power: 'Power', playoffs: 'Playoffs' };
 const stored = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -474,7 +474,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             {t(ERA.name)}
             {ERA.id !== 'modern' && ` · ${season}`}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Standings')}</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('League')}</h1>
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
         {/* Both change your save only. */}

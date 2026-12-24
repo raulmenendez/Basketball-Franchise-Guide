@@ -31,7 +31,7 @@ export const NAV_ITEMS: { id: ActiveTab; label: string; short: string; shortEs: 
   { id: 'rosters', label: 'Rosters', short: 'Rosters', shortEs: 'Plantillas' },
   { id: 'freeAgents', label: 'Free Agents', short: 'Free Agents', shortEs: 'Libres' },
   { id: 'draft', label: 'Draft', short: 'Draft', shortEs: 'Draft' },
-  { id: 'standings', label: 'Standings', short: 'Standings', shortEs: 'Clasif.' },
+  { id: 'standings', label: 'League', short: 'League', shortEs: 'Liga' },
 ];
 // Era Setup ('timeline') and the Transaction Log ('log') have no tab: on tablet and PC they live in
 // the settings menu (⚙), on phones in the menu drawer.
@@ -346,8 +346,8 @@ export function TopBar({
             type="button"
             onClick={() => onSelectTab('standings')}
             aria-pressed={activeTab === 'standings'}
-            aria-label={badges.standings ? `${t('Standings')}, ${badgeLabel(badges.standings, t)}` : t('Standings')}
-            title={badges.standings ? `${t('Standings')} · ${badgeLabel(badges.standings, t)}` : t('Standings')}
+            aria-label={badges.standings ? `${t('League')}, ${badgeLabel(badges.standings, t)}` : t('League')}
+            title={badges.standings ? `${t('League')} · ${badgeLabel(badges.standings, t)}` : t('League')}
             className={`relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
               activeTab === 'standings'
                 ? 'bg-brand-orange text-brand-navy border-brand-orange'
