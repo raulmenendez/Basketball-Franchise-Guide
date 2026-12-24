@@ -181,7 +181,7 @@ function StandingsTable({
               <SpotPlace place={i + 1} spot={spots[r.id]} />
               <td className="py-1.5 pl-1">
                 <span className="flex items-center gap-2 min-w-0">
-                  <TeamCrest teamId={r.id} size="md" season={season} />
+                  <TeamCrest teamId={r.id} size="sm" season={season} />
                   <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
                     <TeamName id={r.id} season={season} />
                   </span>
@@ -365,18 +365,11 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             type="button"
             aria-pressed={active}
             onClick={() => pickWorld(isReal ? 'real' : 'mine')}
-            className={`min-w-0 flex items-center gap-2.5 h-14 px-2.5 min-[360px]:px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
+            className={`min-w-0 flex items-center gap-2.5 h-14 px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
               active ? on : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
             }`}
           >
-            {/* Your save wears your team's badge (or logo). */}
-            {!isReal && myTeam ? (
-              <span aria-hidden className="inline-flex shrink-0 rounded ring-2 ring-white/70">
-                <TeamCrest teamId={myTeam} size="sm" season={season} />
-              </span>
-            ) : (
-              <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
-            )}
+            <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
             <span className="min-w-0 flex-1 leading-tight">
               <span className="flex items-center gap-1.5 text-[14.5px] font-bold">
                 <span className="truncate">{label}</span>
