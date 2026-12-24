@@ -3,7 +3,7 @@ import type { EraId } from '../data/eras';
 import { Conference, SeasonId } from '../types/nba';
 import { addDays, playoffsStart, postseasonEnd } from './agenda';
 import type { Game } from './gameDay';
-import { sortStandings, winPct, WL } from './standings';
+import { conferenceCuts, sortStandings, winPct, WL } from './standings';
 
 /**
  * Playoff bracket (Standings → Playoffs): your save's, worked out from its standings and the
@@ -61,6 +61,46 @@ export function seedOrder(rows: SeedRow[], season: SeasonId): string[] {
   if (y <= 2005) return [...winners, ...rest].map((r) => r.id);
   const top = sortStandings([...winners, ...rest.slice(0, 4 - winners.length)]);
   return [...top, ...rest.filter((r) => !top.includes(r))].map((r) => r.id);
+}
+
+/** Where a team would be if the regular season ended now. */
+export interface Spot {
+  /** Straight into the playoffs, or in the play-in; missing when out. */
+  spot?: 'in' | 'playIn';
+  /** Leads its division, in the seasons when that improved the seed (until 2014–15). */
+  leader?: boolean;
+}
+
+/** Until 2014–15 the division winners had a top seed guaranteed: the last place it could be. */
+export const divisionSeed = (season: SeasonId): number | null => {
+  const y = startYear(season);
+  return y >= 2015 ? null : y >= 2006 ? 4 : y >= 2004 ? 3 : 2;
+};
+
+/** The playoff spot of every team, by conference. */
+export function spotsOf(
+  teams: { id: string; conference: Conference; division: string }[],
+  rows: Record<string, WL> | undefined,
+  season: SeasonId,
+): Record<string, Spot> {
+  const out: Record<string, Spot> = {};
+  const { direct, playIn } = conferenceCuts(season);
+  for (const conf of ['East', 'West'] as const) {
+    const list = teams
+      .filter((x) => x.conference === conf && rows?.[x.id] && rows[x.id].w + rows[x.id].l > 0)
+      .map((x) => ({ id: x.id, division: x.division, wl: rows![x.id] }));
+    seedOrder(list, season).forEach((id, i) => {
+      out[id] = i < direct ? { spot: 'in' } : playIn && i < playIn ? { spot: 'playIn' } : {};
+    });
+    if (divisionSeed(season) === null) continue;
+    const seen = new Set<string>();
+    for (const x of sortStandings(list))
+      if (!seen.has(x.division)) {
+        seen.add(x.division);
+        out[x.id].leader = true;
+      }
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ */

@@ -5,8 +5,10 @@ import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
 import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
 import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, resultsOn } from '../utils/realLeague';
+import type { Spot } from '../utils/playoffs';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
 import { PowerFoldButton, usePowerFold } from './PowerFold';
+import { DivisionTag, SpotPlace } from './SpotMark';
 import { TeamCrest } from './TeamCrest';
 
 /**
@@ -46,7 +48,7 @@ function Place({ place }: { place: number }) {
   return <td className="py-1.5 text-center text-slate-500 font-medium">{place}</td>;
 }
 
-function TeamCell({ id, season, mine, full, move }: { id: string; season: SeasonId; mine: boolean; full?: boolean; move?: number }) {
+function TeamCell({ id, season, mine, full, move, spot }: { id: string; season: SeasonId; mine: boolean; full?: boolean; move?: number; spot?: Spot }) {
   return (
     <td className="py-1.5 pl-1">
       <span className="flex items-center gap-2 min-w-0">
@@ -54,6 +56,7 @@ function TeamCell({ id, season, mine, full, move }: { id: string; season: Season
         <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
           <TeamName id={id} season={season} full={full} />
         </span>
+        <DivisionTag spot={spot} />
         {move ? <MoveTag move={move} /> : null}
       </span>
     </td>
@@ -281,6 +284,7 @@ export function RealStandingsTable({
   mineRows,
   cuts,
   moves,
+  spots,
 }: {
   lines: RealTeamLine[];
   season: SeasonId;
@@ -289,13 +293,15 @@ export function RealStandingsTable({
   cuts?: { direct: number; playIn?: number };
   /** Places up (+) or down (−) since your last look, by team. */
   moves?: Record<string, number>;
+  /** Playoff spot of each team if the season ended now. */
+  spots: Record<string, Spot>;
 }) {
   const { t } = usePrefs();
   const rows = sortStandings(lines);
   const leader = rows[0]?.wl;
   const showMine = Boolean(mineRows && Object.keys(mineRows).length);
   return (
-    <table className="w-full text-[13px] sm:text-sm tabular-nums">
+    <table className="w-full text-[12px] min-[360px]:text-[13px] sm:text-sm tabular-nums">
       <thead>
         <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
           <th className="w-6 py-1.5 text-center font-semibold">#</th>
@@ -322,8 +328,8 @@ export function RealStandingsTable({
           const my = mineRows?.[r.id];
           return (
             <tr key={r.id} className={rowClass(mine, line)}>
-              <Place place={i + 1} />
-              <TeamCell id={r.id} season={season} mine={mine} move={moves?.[r.id]} />
+              <SpotPlace place={i + 1} spot={spots[r.id]} />
+              <TeamCell id={r.id} season={season} mine={mine} move={moves?.[r.id]} spot={spots[r.id]} />
               <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
                 {r.wl.w}-{r.wl.l}
               </td>
