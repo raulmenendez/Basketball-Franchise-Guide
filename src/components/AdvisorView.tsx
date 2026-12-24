@@ -1,15 +1,12 @@
 import { ArrowLeftRight, ChevronDown, FileSignature, Pencil, PenLine, Target, TrendingDown, Users, X } from 'lucide-react';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
-import { ERA } from '../data/era';
-import { useStickyState } from '../hooks/useStickyState';
+import { ReactNode, useEffect, useState } from 'react';
+import { useAdvice } from '../hooks/useAdvice';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import type { LeagueLedgerState } from '../types/nba';
-import { advise, endYear, Need, Note, Option, Rated, STRATEGIES, Strategy, useAdvisorData } from '../utils/advisor';
-import { Contract, usePlayerNotes } from '../utils/gameDay';
-import { computeFreeAgentPool, computeLeagueRosters } from '../utils/rosterEngine';
-import { useStandings } from '../utils/standings';
+import { endYear, Need, Note, Option, Rated, STRATEGIES, Strategy } from '../utils/advisor';
+import type { Contract } from '../utils/gameDay';
 import type { CustomTradeSeed } from './CustomTradeModal';
 import { HonorBadge } from './HonorBadge';
 import { TeamCrest } from './TeamCrest';
@@ -43,21 +40,8 @@ export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorV
   const money = useMoney();
   const note = useNote();
   const season = state.activeSeason;
-  const { data, failed } = useAdvisorData(ERA.id);
-  const { ovr, contracts, savePlayer } = usePlayerNotes(ERA.id);
-  const standings = useStandings(ERA.id, season);
-  const [strategy, setStrategy] = useStickyState<Strategy>(`ui-advisor-${ERA.id}-strategy`, 'balanced', STRATEGIES);
+  const { advice, failed, strategy, setStrategy, contracts, savePlayer } = useAdvice(state);
   const [editing, setEditing] = useState<Rated | null>(null);
-
-  const rosters = useMemo(() => computeLeagueRosters(state, 'live'), [state]);
-  const freeAgents = useMemo(() => computeFreeAgentPool(state), [state]);
-  const advice = useMemo(
-    () =>
-      data && teamId && rosters[teamId]
-        ? advise({ data, season, ovr, contracts, state, teamId, rosters, freeAgents, standings: standings?.rows ?? {}, strategy })
-        : null,
-    [data, season, ovr, contracts, state, teamId, rosters, freeAgents, standings, strategy]
-  );
 
   if (!teamId) {
     return (

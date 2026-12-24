@@ -1175,6 +1175,7 @@ export const ES: Record<string, string> = {
   "No real games in the next 7 days.": "No hay partidos reales en los próximos 7 días.",
   "See": "Ver",
   "Advisor": "Asesor",
+  "Open the signings advisor": "Abrir el asesor de fichajes",
   "Win now": "Ganar ya",
   "Balanced": "Equilibrado",
   "Rebuild": "Reconstruir",

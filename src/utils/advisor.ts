@@ -196,7 +196,8 @@ const PICK: Record<Direction, number> = { contending: 7, middle: 10, rebuilding:
 const EMPTY_SPOT = 60;
 const idx = (p: Pos) => POSITIONS.indexOf(p);
 /** OVR lost away from his position: the next one costs little, two away a lot. */
-export const offPosition = (own: Pos, slot: Pos) => [0, 2, 8, 16, 24][Math.abs(idx(own) - idx(slot))];
+const OFF = [0, 2, 8, 16, 24];
+export const offPosition = (own: Pos, slot: Pos) => OFF[Math.abs(idx(own) - idx(slot))];
 
 export interface Five {
   slots: (Rated | undefined)[];
@@ -208,32 +209,46 @@ export interface Five {
 /** The five that adds up the most, each one at a position he can play. */
 export function bestFive(players: Rated[]): Five {
   const top = [...players].sort((a, b) => b.ovr - a.ovr).slice(0, 11);
-  // best[mask] = [total, who fills each slot], adding one player at a time.
-  let best: ([number, (Rated | undefined)[]] | undefined)[] = Array(32).fill(undefined);
-  best[0] = [0, Array(5).fill(undefined)];
-  for (const r of top) {
-    const next = [...best];
-    for (let mask = 0; mask < 32; mask++) {
-      const b = best[mask];
-      if (!b) continue;
-      for (let s = 0; s < 5; s++) {
-        if (mask & (1 << s)) continue;
-        const v = b[0] + r.ovr - offPosition(r.player.pos, POSITIONS[s]);
-        const m = mask | (1 << s);
-        if (!next[m] || v > next[m]![0]) next[m] = [v, b[1].map((x, i) => (i === s ? r : x))];
+  // best[mask] = most OVR filling those slots, adding one player at a time; took[i][mask] = the slot
+  // player i fills in it (-1: he is left out). Called thousands of times, so no objects inside.
+  const best = new Float64Array(32).fill(-1);
+  best[0] = 0;
+  const took = new Int8Array(top.length * 32).fill(-1);
+  top.forEach((r, i) => {
+    const own = idx(r.player.pos);
+    for (let mask = 31; mask > 0; mask--) {
+      for (let s = 4; s >= 0; s--) {
+        if (!(mask & (1 << s))) continue;
+        const before = best[mask ^ (1 << s)];
+        if (before < 0) continue;
+        const v = before + r.ovr - OFF[Math.abs(own - s)];
+        if (v > best[mask]) {
+          best[mask] = v;
+          took[i * 32 + mask] = s;
+        }
       }
     }
-    best = next;
-  }
-  let pick: { total: number; slots: (Rated | undefined)[] } = { total: -1, slots: [] };
+  });
+  let total = -1;
+  let full = 0;
   for (let mask = 0; mask < 32; mask++) {
-    const b = best[mask];
-    if (!b) continue;
-    const holes = 5 - b[1].filter(Boolean).length;
-    if (b[0] + holes * EMPTY_SPOT > pick.total) pick = { total: b[0] + holes * EMPTY_SPOT, slots: b[1] };
+    if (best[mask] < 0) continue;
+    let holes = 5;
+    for (let s = 0; s < 5; s++) if (mask & (1 << s)) holes--;
+    if (best[mask] + holes * EMPTY_SPOT > total) {
+      total = best[mask] + holes * EMPTY_SPOT;
+      full = mask;
+    }
   }
-  const level = pick.slots.map((r, i) => (r ? r.ovr - offPosition(r.player.pos, POSITIONS[i]) : EMPTY_SPOT));
-  return { slots: pick.slots, level, total: pick.total };
+  const slots: (Rated | undefined)[] = Array(5).fill(undefined);
+  for (let i = top.length - 1, mask = full; i >= 0; i--) {
+    const s = took[i * 32 + mask];
+    if (s < 0) continue;
+    slots[s] = top[i];
+    mask ^= 1 << s;
+  }
+  const level = slots.map((r, i) => (r ? r.ovr - offPosition(r.player.pos, POSITIONS[i]) : EMPTY_SPOT));
+  return { slots, level, total };
 }
 
 /** Five plus a bit of bench: what a team loses or wins in a trade. */
