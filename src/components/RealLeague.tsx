@@ -52,7 +52,7 @@ function TeamCell({ id, season, mine, full, move, spot }: { id: string; season: 
   return (
     <td className="py-1.5 pl-1">
       <span className="flex items-center gap-2 min-w-0">
-        <TeamCrest teamId={id} size="md" season={season} />
+        <TeamCrest teamId={id} size="sm" season={season} />
         <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
           <TeamName id={id} season={season} full={full} />
         </span>
@@ -129,26 +129,22 @@ export function RealNewsStrip({ moves, season, myTeam }: { moves: Record<string,
 
 /**
  * Moves between days with games: five days around the one shown and an arrow at each side. Days
- * still to play are lighter; your team's games show the rival's badge. Shared by your save and the real NBA.
+ * still to play are lighter; a dot marks your team's games. Shared by your save and the real NBA.
  */
 export function DayStrip({
   days,
   day,
   onPick,
-  rivalOn,
-  season,
+  isMine,
   isPlayed,
 }: {
   days: string[];
   day: string;
   onPick: (day: string) => void;
-  /** Your team's rival that day. */
-  rivalOn: (day: string) => string | undefined;
-  season: SeasonId;
+  isMine: (day: string) => boolean;
   isPlayed: (day: string) => boolean;
 }) {
   const { t, lang } = usePrefs();
-  const { getLook } = useTeamLook();
   const label = useDayLabel();
   const at = days.indexOf(day);
   const start = Math.max(0, Math.min(at - 2, days.length - 5));
@@ -174,15 +170,15 @@ export function DayStrip({
       <div className="flex-1 min-w-0 grid grid-cols-5 gap-1 sm:gap-1.5">
         {days.slice(start, start + 5).map((d) => {
           const on = d === day;
-          const rival = rivalOn(d);
+          const mine = isMine(d);
           return (
             <button
               key={d}
               type="button"
               aria-pressed={on}
-              aria-label={`${label(d, true)}${rival ? ` · ${t('Your team')} – ${getLook(rival, season)?.name ?? rival}` : ''}`}
+              aria-label={`${label(d, true)}${mine ? ` · ${t('Your team')}` : ''}`}
               onClick={() => onPick(d)}
-              className={`min-w-0 h-[60px] rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer ${
+              className={`relative min-w-0 h-[52px] rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer ${
                 on
                   ? 'bg-slate-900 text-white font-bold'
                   : isPlayed(d)
@@ -192,13 +188,8 @@ export function DayStrip({
             >
               <span className="text-[10px] uppercase">{part(d, { weekday: 'short' })}</span>
               <span className="text-[15px] font-bold tabular-nums">{part(d, { day: 'numeric' })}</span>
-              {rival ? (
-                <span aria-hidden className="mt-0.5 inline-flex">
-                  <TeamCrest teamId={rival} size="xs" season={season} />
-                </span>
-              ) : (
-                <span className="mt-0.5 h-5 text-[10px] leading-5">{part(d, { month: 'short' })}</span>
-              )}
+              <span className="text-[10px]">{part(d, { month: 'short' })}</span>
+              {mine && <span aria-hidden className="absolute -top-0.5 -right-0.5 sm:top-1 sm:right-1 w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full bg-brand-orange" />}
             </button>
           );
         })}
@@ -208,50 +199,12 @@ export function DayStrip({
   );
 }
 
-/** Both teams with a big badge and the score (or what goes in its place) between them; «@» marks the home team. */
-export function Scoreboard({ away, home, score, season, notes }: {
-  away: string;
-  home: string;
-  /** Points of each team, visitor first. */
-  score?: [number, number];
-  season: SeasonId;
-  /** Without a score: a line under each name (its W-L), or the result alone. */
-  notes?: [string, string];
-}) {
-  const side = (id: string, i: 0 | 1) => (
-    <span className="min-w-0 flex flex-col items-center gap-1 text-center">
-      <TeamCrest teamId={id} size="xl" season={season} />
-      <span className={`max-w-full truncate text-[13px] leading-tight ${!score || score[i] > score[1 - i] ? 'font-bold text-slate-900' : 'text-slate-600'}`}>
-        {i === 1 && <span className="text-slate-400 font-normal mr-0.5">@</span>}
-        <TeamName id={id} season={season} full={false} />
-      </span>
-      {notes?.[i] && <span className="text-[11.5px] leading-none text-slate-500 tabular-nums">{notes[i]}</span>}
-    </span>
-  );
-  const pts = (i: 0 | 1) => <span className={score![i] > score![1 - i] ? 'text-slate-900' : 'text-slate-400'}>{score![i]}</span>;
-  return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1 min-[360px]:gap-2">
-      {side(away, 0)}
-      {score ? (
-        <span className="font-display text-[18px] min-[360px]:text-[24px] font-extrabold tabular-nums whitespace-nowrap">
-          {pts(0)}
-          <span className="mx-0.5 min-[360px]:mx-1 text-slate-300 font-normal">–</span>
-          {pts(1)}
-        </span>
-      ) : (
-        <span className="px-3 text-[13px] text-slate-400">vs</span>
-      )}
-      {side(home, 1)}
-    </div>
-  );
-}
-
 /** A game with no result: both teams with their W-L. */
 export function FixtureCard({ game, season, myTeam, records }: { game: Fixture; season: SeasonId; myTeam: string | null; records?: Record<string, WL> }) {
   const yours = game.away === myTeam || game.home === myTeam;
   const side = (id: string, right: boolean) => (
     <span className={`flex items-center gap-1.5 min-w-0 ${right ? 'flex-row-reverse text-right' : ''}`}>
-      <TeamCrest teamId={id} size="lg" season={season} />
+      <TeamCrest teamId={id} size="sm" season={season} />
       <span className="min-w-0 leading-tight">
         <span className="block truncate">
           <TeamName id={id} season={season} full={false} />
@@ -465,7 +418,7 @@ export function RealResultsPanel({
   const { t } = usePrefs();
   const label = useDayLabel();
   const days = useMemo(() => gameDays(schedule), [schedule]);
-  const rivals = useMemo(() => new Map((myTeam ? schedule[myTeam] ?? [] : []).map((g) => [g[0], g[1]] as const)), [schedule, myTeam]);
+  const mineDays = useMemo(() => new Set((myTeam ? schedule[myTeam] ?? [] : []).map((g) => g[0])), [schedule, myTeam]);
   const playedDays = useMemo(() => new Set(Object.values(schedule).flatMap((l) => l.filter((g) => g[3] !== undefined).map((g) => g[0]))), [schedule]);
   const [picked, setDay] = useState<string | null>(initialDay);
   useEffect(() => setDay(initialDay), [initialDay]);
@@ -476,7 +429,7 @@ export function RealResultsPanel({
   const fixtures = mineFirst(fixturesOn(schedule, day));
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} rivalOn={(d) => rivals.get(d)} season={season} isPlayed={(d) => playedDays.has(d)} />
+      <DayStrip days={days} day={day} onPick={setDay} isMine={(d) => mineDays.has(d)} isPlayed={(d) => playedDays.has(d)} />
       <DayHeading
         title={label(day, true)}
         note={`${t(results.length + fixtures.length === 1 ? '1 game' : '{n} games', { n: results.length + fixtures.length })}${results.length ? '' : ` · ${t('to be played')}`}`}
@@ -528,6 +481,16 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
   const { getLook } = useTeamLook();
   const teamName = (id: string) => getLook(id, season)?.name ?? id;
   const yours = isMine(game, myTeam);
+  const side = (id: string, pts: number, won: boolean, home: boolean) => (
+    <div className={`flex items-center gap-2 ${won ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
+      <TeamCrest teamId={id} size="sm" season={season} />
+      <span className="truncate">
+        {home && <span className="text-slate-400 font-normal mr-0.5">@</span>}
+        <TeamName id={id} season={season} full={false} />
+      </span>
+      <span className="ml-auto tabular-nums">{pts}</span>
+    </div>
+  );
   // Your result of this same game, when you noted it for that day.
   const rival = yours ? (game.away === myTeam ? game.home : game.away) : null;
   const noted = yours && mine && mine.rival === rival && mine.result ? mine : null;
@@ -538,7 +501,8 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
         yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10' : 'border-slate-200 bg-white'
       }`}
     >
-      <Scoreboard away={game.away} home={game.home} score={[game.awayPts, game.homePts]} season={season} />
+      {side(game.away, game.awayPts, game.awayPts > game.homePts, false)}
+      {side(game.home, game.homePts, game.homePts > game.awayPts, true)}
       {(game.awayBest || game.homeBest) && (
         <div className="mt-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700/60 space-y-0.5" aria-label={t('Best players of the night')}>
           {game.awayBest && <BestLine best={game.awayBest} won={game.awayPts > game.homePts} />}

@@ -3,7 +3,7 @@ import { SeasonId } from '../types/nba';
 
 interface TeamCrestProps {
   teamId: string;
-  size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg';
   /** Show the team as it looked in this season (defaults to the simulated season). */
   season?: SeasonId;
   /** As the real NBA knew the team that season (e.g. OKC from 2008-09). */
@@ -16,13 +16,11 @@ export function TeamCrest({ teamId, size = 'md', season, real }: TeamCrestProps)
   if (!look) return null;
 
   const dimensions =
-    {
-      xs: 'w-5 h-5 text-[7.5px]',
-      sm: 'w-7 h-7 text-[10px]',
-      md: 'w-7 h-7 min-[360px]:w-8 min-[360px]:h-8 text-[11px]',
-      lg: 'w-10 h-10 text-xs',
-      xl: 'w-12 h-12 text-sm',
-    }[size];
+    size === 'sm'
+      ? 'w-7 h-7 text-[10px]'
+      : size === 'lg'
+        ? 'w-10 h-10 text-xs'
+        : 'w-8 h-8 text-[11px]';
   const label = `${look.city} ${look.name}`;
 
   if (look.logo) {
