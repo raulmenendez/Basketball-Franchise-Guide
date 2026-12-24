@@ -38,9 +38,9 @@ const MODES: Mode[] = ['East', 'West', 'Division'];
 const MODE_KEY = 'ui-standings-mode';
 /** Your save or the real NBA: both have the same tabs, and switching keeps the one you are on. */
 type World = 'mine' | 'real';
-type Tab = 'table' | 'playoffs' | 'power' | 'results';
-const TABS: Tab[] = ['table', 'playoffs', 'power', 'results'];
-const TAB_LABEL: Record<Tab, string> = { table: 'Table', playoffs: 'Playoffs', power: 'Power', results: 'Results' };
+type Tab = 'table' | 'results' | 'power' | 'playoffs';
+const TABS: Tab[] = ['table', 'results', 'power', 'playoffs'];
+const TAB_LABEL: Record<Tab, string> = { table: 'Standings', results: 'Results', power: 'Power', playoffs: 'Playoffs' };
 const stored = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -176,7 +176,7 @@ function StandingsTable({
               <td className="py-1.5 text-center text-slate-500 font-medium">{i + 1}</td>
               <td className="py-1.5 pl-1">
                 <span className="flex items-center gap-2 min-w-0">
-                  <TeamCrest teamId={r.id} size="sm" season={season} />
+                  <TeamCrest teamId={r.id} size="md" season={season} />
                   <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
                     <TeamName id={r.id} season={season} />
                   </span>
@@ -359,11 +359,18 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             type="button"
             aria-pressed={active}
             onClick={() => pickWorld(isReal ? 'real' : 'mine')}
-            className={`relative min-w-0 flex items-center gap-2.5 h-14 px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
+            className={`relative min-w-0 flex items-center gap-2.5 h-14 px-2.5 min-[360px]:px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
               active ? on : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
             }`}
           >
-            <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
+            {/* Your save wears your team's badge (or logo). */}
+            {!isReal && myTeam ? (
+              <span aria-hidden className="inline-flex shrink-0 rounded ring-2 ring-white/70">
+                <TeamCrest teamId={myTeam} size="sm" season={season} />
+              </span>
+            ) : (
+              <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
+            )}
             <span className="min-w-0 flex-1 leading-tight">
               <span className="block truncate text-[14.5px] font-bold">{label}</span>
               <span className={`block truncate text-[11.5px] ${active ? '' : 'text-slate-500'}`}>{note}</span>
@@ -474,7 +481,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             {t(ERA.name)}
             {ERA.id !== 'modern' && ` · ${season}`}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Standings')}</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('League')}</h1>
         </div>
         <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
         {/* Both change your save only. */}
