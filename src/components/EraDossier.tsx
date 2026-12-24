@@ -166,7 +166,7 @@ export function DossierDocument() {
         </li>
         <li>
           <strong>{t('Retire or Restore Any Player')}.</strong>{' '}
-          <Rich text={t('In **League Rosters > Live Simulated > Team Detail**, click **Retire** next to any player (including custom additions) to retire them immediately. Click **Restore** in the team’s **Retired From** list—or **Undo** in the Log—for comebacks.')} />
+          <Rich text={t('In **Rosters > Live Simulated > Team Detail**, click **Retire** next to any player (including custom additions) to retire them immediately. Click **Restore** in the team’s **Retired From** list—or **Undo** in the Log—for comebacks.')} />
         </li>
       </ol>
       <ul className="mt-2 space-y-1 text-xs">

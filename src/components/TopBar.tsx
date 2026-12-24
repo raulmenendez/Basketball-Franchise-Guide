@@ -28,7 +28,7 @@ export const NAV_ITEMS: { id: ActiveTab; label: string; short: string; shortEs: 
   { id: 'queue', label: 'Trades', short: 'Trades', shortEs: 'Traspasos' },
   { id: 'signings', label: 'Signings', short: 'Signings', shortEs: 'Fichajes' },
   { id: 'retirements', label: 'Retirements', short: 'Retire', shortEs: 'Retiradas' },
-  { id: 'rosters', label: 'League Rosters', short: 'Rosters', shortEs: 'Plantillas' },
+  { id: 'rosters', label: 'Rosters', short: 'Rosters', shortEs: 'Plantillas' },
   { id: 'freeAgents', label: 'Free Agents', short: 'Free Agents', shortEs: 'Libres' },
   { id: 'draft', label: 'Draft', short: 'Draft', shortEs: 'Draft' },
   { id: 'standings', label: 'Standings', short: 'Standings', shortEs: 'Clasif.' },
