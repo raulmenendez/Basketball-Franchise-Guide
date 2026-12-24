@@ -1178,7 +1178,6 @@ export const ES: Record<string, string> = {
   "Back to your day": "Volver a tu día",
   "Your game": "Tu partido",
   "Your game · to be played": "Tu partido · por jugar",
-  "Other games that day": "Otros partidos ese día",
   "Of the other teams your save only gives the W-L, so their games have no score.": "De los demás equipos solo se guarda el balance, así que sus partidos no llevan marcador.",
   "No games yet: add them in the Agenda’s calendar, by photo or by hand.": "Aún no hay partidos: añádelos en el calendario de la Agenda, con foto o a mano.",
   "Choose your team to see its games here.": "Elige tu equipo para ver aquí sus partidos.",

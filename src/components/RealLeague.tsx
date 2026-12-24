@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, PlayCircle, Star } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
@@ -195,29 +195,59 @@ export function DayStrip({
   );
 }
 
-/** A game with no result: both teams with their W-L. */
-export function FixtureCard({ game, season, myTeam, records }: { game: Fixture; season: SeasonId; myTeam: string | null; records?: Record<string, WL> }) {
+/**
+ * A game with both teams side by side and their W-L. Your save's own game adds the score around the
+ * «@» (away and home) and a line below.
+ */
+export function FixtureCard({
+  game,
+  season,
+  myTeam,
+  records,
+  score,
+  winner,
+  children,
+}: {
+  game: Fixture;
+  season: SeasonId;
+  myTeam: string | null;
+  records?: Record<string, WL>;
+  score?: [away: string | number, home: string | number];
+  winner?: string;
+  children?: ReactNode;
+}) {
   const yours = game.away === myTeam || game.home === myTeam;
+  const weight = (id: string) => (!winner ? '' : winner === id ? 'text-slate-900 font-bold' : 'text-slate-500 font-normal');
+  // Phones under 360 px have no room for the score in the middle: it takes the place of the W-L.
   const side = (id: string, right: boolean) => (
     <span className={`flex items-center gap-1.5 min-w-0 ${right ? 'flex-row-reverse text-right' : ''}`}>
       <TeamCrest teamId={id} size="sm" season={season} />
       <span className="min-w-0 leading-tight">
-        <span className="block truncate">
+        <span className={`block truncate ${weight(id)}`}>
           <TeamName id={id} season={season} full={false} />
         </span>
-        <span className="block text-[11px] font-normal text-slate-500 tabular-nums">{records?.[id] ? `${records[id].w}-${records[id].l}` : ''}</span>
+        {score && <span className={`block min-[360px]:hidden text-[15px] tabular-nums ${weight(id)}`}>{score[right ? 1 : 0]}</span>}
+        <span className={`${score ? 'hidden min-[360px]:block' : 'block'} text-[11px] font-normal text-slate-500 tabular-nums`}>{records?.[id] ? `${records[id].w}-${records[id].l}` : ''}</span>
       </span>
     </span>
   );
+  const points = (id: string, pts: string | number) => <span className={`hidden min-[360px]:inline text-[15px] tabular-nums ${weight(id)}`}>{pts}</span>;
   return (
     <div
-      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-[13px] ${
+      className={`rounded-xl border px-2 py-1.5 text-[13px] ${
         yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 font-semibold' : 'border-slate-200 bg-white text-slate-800'
       }`}
     >
-      {side(game.away, false)}
-      <span className="text-[12px] font-normal text-slate-400">@</span>
-      {side(game.home, true)}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5">
+        {side(game.away, false)}
+        <span className="flex items-center gap-1">
+          {score && points(game.away, score[0])}
+          <span className="text-[12px] font-normal text-slate-400">@</span>
+          {score && points(game.home, score[1])}
+        </span>
+        {side(game.home, true)}
+      </div>
+      {children}
     </div>
   );
 }

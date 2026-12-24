@@ -138,7 +138,6 @@ export function SimResultsPanel({
 }) {
   const { t } = usePrefs();
   const label = useDayLabel();
-  const { getLook } = useTeamLook();
   const days = useMemo(() => games.map(([d]) => d), [games]);
   // Where your save is: the last game up to your Agenda day, else the last one with a result.
   const home = useMemo(() => {
@@ -159,67 +158,55 @@ export function SimResultsPanel({
   const others = real && schedule ? fixturesOn(schedule, day, true).filter((g) => g.away !== myTeam && g.home !== myTeam) : [];
   const away = game.away ? myTeam : game.rival;
   const homeTeam = game.away ? game.rival : myTeam;
-  const side = (id: string, atHome: boolean) => {
-    const pts = game.score?.[id === myTeam ? 0 : 1];
-    const won = game.result ? (game.result === 'W') === (id === myTeam) : false;
-    return (
-      <div className={`flex items-center gap-2 ${won || !game.result ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
-        <TeamCrest teamId={id} size="sm" season={season} />
-        <span className="truncate">
-          {atHome && <span className="text-slate-400 font-normal mr-0.5">@</span>}
-          {getLook(id, season)?.name ?? id}
-        </span>
-        <span className="ml-auto tabular-nums">{pts ?? (won ? t('Win') : game.result ? '' : records?.[id] ? `${records[id].w}-${records[id].l}` : '')}</span>
-      </div>
-    );
-  };
+  const winner = game.result ? (game.result === 'W' ? myTeam : game.rival) : undefined;
+  const points = (id: string) => game.score?.[id === myTeam ? 0 : 1] ?? (id === winner ? t('Win') : '');
   const realWon = real && real[3] !== undefined && real[4] !== undefined ? real[3] > real[4] : null;
   return (
     <>
       <DayStrip days={days} day={day} onPick={setDay} isPlayed={(d) => Boolean(allGames[d]?.result)} />
       <DayHeading
         title={label(day, true)}
-        note={t(game.result ? 'Your game' : 'Your game · to be played')}
+        note={others.length > 0 ? t('{n} games', { n: others.length + 1 }) : t(game.result ? 'Your game' : 'Your game · to be played')}
         back={home && day !== home ? { label: t('Back to your day'), go: () => setDay(home) } : undefined}
       />
-      <div className="rounded-xl border border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 px-3 py-2 text-[13.5px]">
-        <div className="space-y-1.5">
-          {side(away, false)}
-          {side(homeTeam, true)}
-        </div>
-        <div className="mt-2 pt-2 border-t border-amber-200 dark:border-amber-500/30 flex items-center justify-between gap-2">
-          <span className="text-[12px] text-slate-600">
-            {realWon !== null && (
-              <>
-                {t('In real life')}:{' '}
-                <span className="whitespace-nowrap">
-                  {t(realWon ? 'Won' : 'Lost')} {real![3]}-{real![4]}
-                </span>
-              </>
-            )}
-          </span>
-          <button
-            type="button"
-            onClick={() => setScoreDay(day)}
-            className="shrink-0 inline-flex items-center gap-1 h-9 px-2.5 rounded-lg border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-900 cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            {t(game.result ? 'Edit' : 'Note result')}
-          </button>
-        </div>
+      <div className="grid gap-1.5 sm:grid-cols-2 items-start">
+        <FixtureCard
+          game={{ away, home: homeTeam }}
+          season={season}
+          myTeam={myTeam}
+          records={records}
+          score={winner ? [points(away), points(homeTeam)] : undefined}
+          winner={winner}
+        >
+          <div className="mt-1.5 pt-1 border-t border-amber-200 dark:border-amber-500/30 flex items-center justify-between gap-2 font-normal">
+            <span className="text-[12px] text-slate-600">
+              {realWon !== null && (
+                <>
+                  {t('In real life')}:{' '}
+                  <span className="whitespace-nowrap">
+                    {t(realWon ? 'Won' : 'Lost')} {real![3]}-{real![4]}
+                  </span>
+                </>
+              )}
+            </span>
+            <button
+              type="button"
+              onClick={() => setScoreDay(day)}
+              className="shrink-0 inline-flex items-center gap-1 h-9 px-1.5 -mb-1 rounded-lg text-[12.5px] font-semibold text-slate-900 hover:underline cursor-pointer"
+            >
+              <Pencil className="w-3.5 h-3.5" />
+              {t(game.result ? 'Edit' : 'Note result')}
+            </button>
+          </div>
+        </FixtureCard>
+        {others.map((g) => (
+          <FixtureCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} records={records} />
+        ))}
       </div>
       {others.length > 0 && (
-        <>
-          <h3 className="mt-3 mb-1.5 px-0.5 text-[12px] font-semibold uppercase tracking-wider text-slate-500">{t('Other games that day')}</h3>
-          <div className="grid gap-1.5 sm:grid-cols-2">
-            {others.map((g) => (
-              <FixtureCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} records={records} />
-            ))}
-          </div>
-          <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
-            {t('Of the other teams your save only gives the W-L, so their games have no score.')}
-          </p>
-        </>
+        <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
+          {t('Of the other teams your save only gives the W-L, so their games have no score.')}
+        </p>
       )}
       {scoreDay && (
         <ScoreSheet
