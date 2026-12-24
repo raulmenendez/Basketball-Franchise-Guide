@@ -13,6 +13,7 @@ import { useMatchup } from './GameDay';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
 import { conferencePlaces, hasRealNews, markRealSeen, newGamesSince, placeChanges, readRealSeen, snapshotOf } from '../utils/realNews';
+import { Spot, spotsOf } from '../utils/playoffs';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import {
   clearSeasonStandings,
@@ -31,6 +32,7 @@ import {
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { SimPowerPanel, SimResultsPanel } from './SimulatedLeague';
+import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
 import { TeamCrest } from './TeamCrest';
 
 type Mode = 'East' | 'West' | 'Division';
@@ -127,6 +129,7 @@ function StandingsTable({
   myTeam,
   cuts,
   hasReal,
+  spots,
   onEdit,
 }: {
   rows: Row[];
@@ -134,13 +137,15 @@ function StandingsTable({
   myTeam: string | null;
   cuts?: { direct: number; playIn?: number };
   hasReal: boolean;
+  /** Playoff spot of each team if the season ended now. */
+  spots: Record<string, Spot>;
   /** Tapping a team opens its W-L to correct it. */
   onEdit: (teamId: string) => void;
 }) {
   const { t } = usePrefs();
   const leader = rows[0]?.wl;
   return (
-    <table className="w-full text-[13px] sm:text-sm tabular-nums">
+    <table className="w-full text-[12px] min-[360px]:text-[13px] sm:text-sm tabular-nums">
       <thead>
         <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
           <th className="w-6 py-1.5 text-center font-semibold">#</th>
@@ -173,13 +178,14 @@ function StandingsTable({
               title={t('Tap to correct')}
               className={`${line} cursor-pointer hover:bg-slate-50 ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}
             >
-              <td className="py-1.5 text-center text-slate-500 font-medium">{i + 1}</td>
+              <SpotPlace place={i + 1} spot={spots[r.id]} />
               <td className="py-1.5 pl-1">
                 <span className="flex items-center gap-2 min-w-0">
                   <TeamCrest teamId={r.id} size="md" season={season} />
                   <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
                     <TeamName id={r.id} season={season} />
                   </span>
+                  <DivisionTag spot={spots[r.id]} />
                 </span>
               </td>
               <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
@@ -359,7 +365,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             type="button"
             aria-pressed={active}
             onClick={() => pickWorld(isReal ? 'real' : 'mine')}
-            className={`relative min-w-0 flex items-center gap-2.5 h-14 px-2.5 min-[360px]:px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
+            className={`min-w-0 flex items-center gap-2.5 h-14 px-2.5 min-[360px]:px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
               active ? on : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
             }`}
           >
@@ -372,10 +378,12 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
               <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
             )}
             <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[14.5px] font-bold">{label}</span>
+              <span className="flex items-center gap-1.5 text-[14.5px] font-bold">
+                <span className="truncate">{label}</span>
+                {isReal && !inReal && newBadge}
+              </span>
               <span className={`block truncate text-[11.5px] ${active ? '' : 'text-slate-500'}`}>{note}</span>
             </span>
-            {isReal && !inReal && newBadge && <span className="absolute -top-2 right-2">{newBadge}</span>}
           </button>
         );
       })}
@@ -384,7 +392,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
 
   const tabBar = (
     // Fits all the tabs on a 320px phone without scrolling: on phones each tab takes its label's
-    // width plus a share of what is left, and the results counter floats over the tab's corner.
+    // width plus a share of what is left, and on the narrowest the results counter floats over the tab's corner.
     <div role="tablist" className={`flex sm:gap-1 mb-3 border-b ${inReal ? 'border-sky-200 dark:border-sky-500/30' : 'border-slate-200'}`}>
       {tabs.map((v) => (
         <button
@@ -403,7 +411,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
         >
           {t(TAB_LABEL[v])}
           {inReal && v === 'results' && shownTab !== 'results' && newBadge && (
-            <span className="absolute -top-0.5 right-0 sm:static sm:ml-1.5">{newBadge}</span>
+            <span className="max-[374px]:absolute max-[374px]:-top-0.5 max-[374px]:right-0 min-[375px]:ml-1">{newBadge}</span>
           )}
         </button>
       ))}
@@ -429,6 +437,8 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
     realRows: news && latestLines ? Object.fromEntries(latestLines.map((l) => [l.id, l.wl])) : undefined,
     agendaDay,
   };
+  const realSpots = spotsOf(teams, realLines ? Object.fromEntries(realLines.map((l) => [l.id, l.wl])) : undefined, season);
+  const mySpots = spotsOf(teams, saved?.rows, season);
   const realStandings = realLines && (
     <>
       <RealNewsStrip moves={moves} season={season} myTeam={myTeam} />
@@ -442,6 +452,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             mineRows={saved?.rows}
             cuts={conferenceCuts(season)}
             moves={moves}
+            spots={realSpots}
           />
         </section>
       ) : (
@@ -454,11 +465,13 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
                 season={season}
                 myTeam={myTeam}
                 mineRows={saved?.rows}
+                spots={realSpots}
               />
             </section>
           ))}
         </div>
       )}
+      <SpotLegend season={season} />
     </>
   );
   const inBracket = shownTab === 'playoffs';
@@ -580,6 +593,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
                         myTeam={myTeam}
                         cuts={conferenceCuts(season)}
                         hasReal={hasReal}
+                        spots={mySpots}
                         onEdit={edit}
                       />
                     )}
@@ -605,7 +619,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
                       <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">
                         {t(division)}
                       </h2>
-                      {rows.length > 0 && <StandingsTable rows={rows} season={season} myTeam={myTeam} hasReal={hasReal} onEdit={edit} />}
+                      {rows.length > 0 && <StandingsTable rows={rows} season={season} myTeam={myTeam} hasReal={hasReal} spots={mySpots} onEdit={edit} />}
                       <MissingLine ids={missing(list)} season={season} total={list.length} />
                     </section>
                   );
@@ -613,8 +627,8 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
             </div>
           )}
 
+          <SpotLegend season={season} />
           <p className="mt-2 px-1 text-[12px] leading-snug text-slate-500">
-            {mode !== 'Division' && t(conferenceCuts(season).playIn ? 'Dashed line: play-in (7th to 10th).' : 'Line: last playoff spot.')}{' '}
             {hasReal &&
               (partial
                 ? t('«Real»: the real team after the same games; real life has played fewer, so ± is scaled to your games.')

@@ -19,7 +19,7 @@ export function TeamCrest({ teamId, size = 'md', season, real }: TeamCrestProps)
     {
       xs: 'w-5 h-5 text-[7.5px]',
       sm: 'w-7 h-7 text-[10px]',
-      md: 'w-8 h-8 text-[11px]',
+      md: 'w-7 h-7 min-[360px]:w-8 min-[360px]:h-8 text-[11px]',
       lg: 'w-10 h-10 text-xs',
       xl: 'w-12 h-12 text-sm',
     }[size];
