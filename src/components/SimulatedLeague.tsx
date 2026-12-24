@@ -8,7 +8,7 @@ import { fixturesOn, SimPowerLine } from '../utils/realLeague';
 import { WL } from '../utils/standings';
 import { GameEditor, ScoreSheet } from './GameDay';
 import { PowerFoldButton, usePowerFold } from './PowerFold';
-import { DayHeading, DayStrip, FixtureCard, useDayLabel } from './RealLeague';
+import { DayHeading, DayStrip, FixtureCard, Scoreboard, useDayLabel } from './RealLeague';
 import { TeamCrest } from './TeamCrest';
 
 /** Clasificación → Tu partida: the power ranking and the games of your save, like their real NBA twins. */
@@ -73,7 +73,7 @@ export function SimPowerPanel({
                 <td className="py-1.5 text-center text-slate-500 font-medium">{i + 1}</td>
                 <td className="py-1.5 pl-1">
                   <span className="flex items-center gap-2 min-w-0">
-                    <TeamCrest teamId={r.id} size="sm" season={season} />
+                    <TeamCrest teamId={r.id} size="md" season={season} />
                     <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
                       <span className="hidden sm:inline">{look?.city} </span>
                       {look?.name ?? r.id}
@@ -138,7 +138,6 @@ export function SimResultsPanel({
 }) {
   const { t } = usePrefs();
   const label = useDayLabel();
-  const { getLook } = useTeamLook();
   const days = useMemo(() => games.map(([d]) => d), [games]);
   // Where your save is: the last game up to your Agenda day, else the last one with a result.
   const home = useMemo(() => {
@@ -159,32 +158,25 @@ export function SimResultsPanel({
   const others = real && schedule ? fixturesOn(schedule, day, true).filter((g) => g.away !== myTeam && g.home !== myTeam) : [];
   const away = game.away ? myTeam : game.rival;
   const homeTeam = game.away ? game.rival : myTeam;
-  const side = (id: string, atHome: boolean) => {
-    const pts = game.score?.[id === myTeam ? 0 : 1];
-    const won = game.result ? (game.result === 'W') === (id === myTeam) : false;
-    return (
-      <div className={`flex items-center gap-2 ${won || !game.result ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
-        <TeamCrest teamId={id} size="sm" season={season} />
-        <span className="truncate">
-          {atHome && <span className="text-slate-400 font-normal mr-0.5">@</span>}
-          {getLook(id, season)?.name ?? id}
-        </span>
-        <span className="ml-auto tabular-nums">{pts ?? (won ? t('Win') : game.result ? '' : records?.[id] ? `${records[id].w}-${records[id].l}` : '')}</span>
-      </div>
-    );
-  };
+  const wl = (id: string) => (records?.[id] ? `${records[id].w}-${records[id].l}` : '');
+  const outcome = (id: string) => (game.result ? t((game.result === 'W') === (id === myTeam) ? 'Win' : 'Loss') : wl(id));
   const realWon = real && real[3] !== undefined && real[4] !== undefined ? real[3] > real[4] : null;
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isMine={() => false} isPlayed={(d) => Boolean(allGames[d]?.result)} />
+      <DayStrip days={days} day={day} onPick={setDay} rivalOn={(d) => allGames[d]?.rival} season={season} isPlayed={(d) => Boolean(allGames[d]?.result)} />
       <DayHeading
         title={label(day, true)}
         note={t(game.result ? 'Your game' : 'Your game · to be played')}
         back={home && day !== home ? { label: t('Back to your day'), go: () => setDay(home) } : undefined}
       />
       <div className="rounded-xl border border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 px-3 py-2 text-[13.5px]">
-        {side(away, false)}
-        {side(homeTeam, true)}
+        <Scoreboard
+          away={away}
+          home={homeTeam}
+          score={game.score && (game.away ? game.score : [game.score[1], game.score[0]])}
+          season={season}
+          notes={game.score ? undefined : [outcome(away), outcome(homeTeam)]}
+        />
         <div className="mt-1.5 pt-1.5 border-t border-amber-200 dark:border-amber-500/30 flex items-center justify-between gap-2">
           <span className="text-[12px] text-slate-600">
             {realWon !== null && (
