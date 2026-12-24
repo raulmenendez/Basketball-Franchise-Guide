@@ -33,6 +33,10 @@ export type NotedResults = Record<string, [string, 'W' | 'L']>;
 
 type Stored = Record<string, SeasonStandings>;
 
+/** What Clasificación shows: your save or the real NBA ('mine' | 'real'), and the tab. */
+export const STANDINGS_WORLD_KEY = 'ui-standings-world';
+export const STANDINGS_TAB_KEY = 'ui-standings-tab';
+
 const storeKey = (era: EraId) => `ui-standings-${era}`;
 const listeners = new Set<() => void>();
 const snapshots: Partial<Record<EraId, Stored>> = {};
