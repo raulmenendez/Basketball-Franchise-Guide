@@ -4,9 +4,8 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
 import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
-import { myLeaguePlaces, RealResult, RealTeamLine, realPower, resultDays, resultsOn } from '../utils/realLeague';
+import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, resultsOn } from '../utils/realLeague';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
-import { addDays, upcomingWeek } from '../utils/realNews';
 import { TeamCrest } from './TeamCrest';
 
 /**
@@ -124,27 +123,81 @@ export function RealNewsStrip({ moves, season, myTeam }: { moves: Record<string,
   );
 }
 
-/** Real games of the next 7 days, by day, your team's first; each team with its real W-L. */
-export function RealWeekPanel({
-  schedule,
-  season,
-  myTeam,
-  from,
-  table,
+/**
+ * Moves between days with games: five days around the one shown and an arrow at each side. Days
+ * still to play are lighter; a dot marks your team's games. Shared by your save and the real NBA.
+ */
+export function DayStrip({
+  days,
+  day,
+  onPick,
+  isMine,
+  isPlayed,
 }: {
-  schedule: Record<string, RealGame[]>;
-  season: SeasonId;
-  myTeam: string | null;
-  from: string;
-  table: RealTeamLine[] | null;
+  days: string[];
+  day: string;
+  onPick: (day: string) => void;
+  isMine: (day: string) => boolean;
+  isPlayed: (day: string) => boolean;
 }) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const label = useDayLabel();
-  const games = useMemo(() => upcomingWeek(schedule, from), [schedule, from]);
-  const wl = useMemo(() => Object.fromEntries((table ?? []).map((l) => [l.id, l.wl])), [table]);
-  const days = [...new Set(games.map((g) => g.day))];
-  const mine = myTeam ? games.filter((g) => g.away === myTeam || g.home === myTeam) : [];
-  const record = (id: string) => (wl[id] ? `${wl[id].w}-${wl[id].l}` : '');
+  const at = days.indexOf(day);
+  const start = Math.max(0, Math.min(at - 2, days.length - 5));
+  const locale = lang === 'es' ? 'es-ES' : 'en-US';
+  const part = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, opts).replace('.', '');
+  const arrow = (step: 1 | -1) => {
+    const Icon = step < 0 ? ChevronLeft : ChevronRight;
+    return (
+      <button
+        type="button"
+        disabled={!days[at + step]}
+        onClick={() => onPick(days[at + step])}
+        aria-label={t(step < 0 ? 'Previous day' : 'Next day')}
+        className="shrink-0 w-8 sm:w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+      >
+        <Icon className="w-4 h-4" />
+      </button>
+    );
+  };
+  return (
+    <div className="flex items-stretch gap-1 sm:gap-1.5 mb-3">
+      {arrow(-1)}
+      <div className="flex-1 min-w-0 grid grid-cols-5 gap-1 sm:gap-1.5">
+        {days.slice(start, start + 5).map((d) => {
+          const on = d === day;
+          const mine = isMine(d);
+          return (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={on}
+              aria-label={`${label(d, true)}${mine ? ` · ${t('Your team')}` : ''}`}
+              onClick={() => onPick(d)}
+              className={`relative min-w-0 h-[52px] rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer ${
+                on
+                  ? 'bg-slate-900 text-white font-bold'
+                  : isPlayed(d)
+                    ? 'bg-slate-100 text-slate-800 hover:bg-slate-200'
+                    : 'border border-dashed border-slate-300 text-slate-500 hover:border-slate-500'
+              }`}
+            >
+              <span className="text-[10px] uppercase">{part(d, { weekday: 'short' })}</span>
+              <span className="text-[15px] font-bold tabular-nums">{part(d, { day: 'numeric' })}</span>
+              <span className="text-[10px]">{part(d, { month: 'short' })}</span>
+              {mine && <span aria-hidden className="absolute -top-0.5 -right-0.5 sm:top-1 sm:right-1 w-2 h-2 sm:w-1.5 sm:h-1.5 rounded-full bg-brand-orange" />}
+            </button>
+          );
+        })}
+      </div>
+      {arrow(1)}
+    </div>
+  );
+}
+
+/** A game with no result: both teams with their W-L. */
+export function FixtureCard({ game, season, myTeam, records }: { game: Fixture; season: SeasonId; myTeam: string | null; records?: Record<string, WL> }) {
+  const yours = game.away === myTeam || game.home === myTeam;
   const side = (id: string, right: boolean) => (
     <span className={`flex items-center gap-1.5 min-w-0 ${right ? 'flex-row-reverse text-right' : ''}`}>
       <TeamCrest teamId={id} size="sm" season={season} />
@@ -152,54 +205,20 @@ export function RealWeekPanel({
         <span className="block truncate">
           <TeamName id={id} season={season} full={false} />
         </span>
-        <span className="block text-[11px] font-normal text-slate-400 tabular-nums">{record(id)}</span>
+        <span className="block text-[11px] font-normal text-slate-500 tabular-nums">{records?.[id] ? `${records[id].w}-${records[id].l}` : ''}</span>
       </span>
     </span>
   );
   return (
-    <>
-      <div className="mb-2 px-0.5">
-        <div className="text-[14px] font-semibold text-slate-900">
-          {t('Next 7 days')} · <span className="first-letter:uppercase">{label(from)}</span> – {label(addDays(from, 6))}
-        </div>
-        <div className="text-[11.5px] text-slate-500">
-          {t('{n} games', { n: games.length })}
-          {myTeam && ` · ${mine.length === 1 ? t('1 of your team') : t('{n} of your team', { n: mine.length })}`}
-        </div>
-      </div>
-      {!games.length && <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games in the next 7 days.')}</p>}
-      <div className="space-y-3">
-        {days.map((day) => {
-          const list = games
-            .filter((g) => g.day === day)
-            .sort((a, b) => Number(b.away === myTeam || b.home === myTeam) - Number(a.away === myTeam || a.home === myTeam));
-          return (
-            <div key={day}>
-              <h3 className="mb-1 px-0.5 text-[12px] font-semibold uppercase tracking-wider text-slate-500 first-letter:uppercase">
-                {label(day, true)} · {t('{n} games', { n: list.length })}
-              </h3>
-              <div className="grid gap-1.5 sm:grid-cols-2">
-                {list.map((g) => {
-                  const yours = g.away === myTeam || g.home === myTeam;
-                  return (
-                    <div
-                      key={g.away + g.home}
-                      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-[13px] ${
-                        yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 font-semibold' : 'border-slate-200 bg-white text-slate-800'
-                      }`}
-                    >
-                      {side(g.away, false)}
-                      <span className="text-[12px] font-normal text-slate-400">@</span>
-                      {side(g.home, true)}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </>
+    <div
+      className={`grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 rounded-xl border px-2 py-1.5 text-[13px] ${
+        yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10 font-semibold' : 'border-slate-200 bg-white text-slate-800'
+      }`}
+    >
+      {side(game.away, false)}
+      <span className="text-[12px] font-normal text-slate-400">@</span>
+      {side(game.home, true)}
+    </div>
   );
 }
 
@@ -289,16 +308,16 @@ export function RealPowerPanel({
   table,
   season,
   myTeam,
-  mineRows,
+  places,
 }: {
   table: RealTeamLine[];
   season: SeasonId;
   myTeam: string | null;
-  mineRows?: Record<string, WL>;
+  /** Each team's place in your save's power ranking. */
+  places: Record<string, number>;
 }) {
   const { t } = usePrefs();
   const ranked = useMemo(() => realPower(table), [table]);
-  const places = useMemo(() => (mineRows ? myLeaguePlaces(mineRows) : {}), [mineRows]);
   const showMine = Object.keys(places).length > 0;
   return (
     <>
@@ -307,7 +326,7 @@ export function RealPowerPanel({
           <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
             <th className="w-6 py-1.5 text-center font-semibold">#</th>
             <th className="py-1.5 pl-1 text-left font-semibold">{t('Real')}</th>
-            <th className={th}>{t('W-L')}</th>
+            <th className={`${th} ${showMine ? 'max-[359px]:hidden' : ''}`}>{t('W-L')}</th>
             <th className={th} title={t('Points of difference per game')}>
               {t('Pt. diff.')}
             </th>
@@ -329,7 +348,7 @@ export function RealPowerPanel({
               <tr key={r.id} className={rowClass(mine)}>
                 <Place place={i + 1} />
                 <TeamCell id={r.id} season={season} mine={mine} />
-                <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
+                <td className={`py-1.5 px-1 text-right text-slate-600 whitespace-nowrap ${showMine ? 'max-[359px]:hidden' : ''}`}>
                   {r.wl.w}-{r.wl.l}
                 </td>
                 <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
@@ -360,76 +379,82 @@ export function RealPowerPanel({
       <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
         {t('The app’s own ranking: points of difference per game plus the form of the last 10 games.')}{' '}
         {showMine
-          ? t('«Your league»: place by win percentage in your standings (the photo has no points).')
+          ? t('«Your league»: place in the power ranking of your save.')
           : t('Read a photo of your standings to see your league’s place next to each team.')}
       </p>
     </>
   );
 }
 
-/** Real games of a day, with arrows to move between days with games. */
+/** Real games of a day: the results, or the games still to play further on. */
 export function RealResultsPanel({
   schedule,
   season,
   myTeam,
   initialDay,
   myGames,
+  records,
 }: {
   schedule: Record<string, RealGame[]>;
   season: SeasonId;
   myTeam: string | null;
-  /** Day shown first: the last one with games on or before your Agenda day. */
+  /** Day shown first: the last one with results on or before your Agenda day. */
   initialDay: string | null;
   /** Your noted games (Game Day), to show your result of the same game. */
   myGames?: Record<string, Game>;
+  /** Real W-L of each team, for the games still to play. */
+  records?: Record<string, WL>;
 }) {
   const { t } = usePrefs();
   const label = useDayLabel();
-  const days = useMemo(() => resultDays(schedule), [schedule]);
-  const [day, setDay] = useState<string | null>(initialDay);
+  const days = useMemo(() => gameDays(schedule), [schedule]);
+  const mineDays = useMemo(() => new Set((myTeam ? schedule[myTeam] ?? [] : []).map((g) => g[0])), [schedule, myTeam]);
+  const playedDays = useMemo(() => new Set(Object.values(schedule).flatMap((l) => l.filter((g) => g[3] !== undefined).map((g) => g[0]))), [schedule]);
+  const [picked, setDay] = useState<string | null>(initialDay);
   useEffect(() => setDay(initialDay), [initialDay]);
-  const shown = day ?? days[days.length - 1] ?? null;
-  const at = shown ? days.indexOf(shown) : -1;
-  const games = shown ? resultsOn(schedule, shown) : [];
-  // Your team's game first.
-  const ordered = [...games].sort((a, b) => Number(isMine(b, myTeam)) - Number(isMine(a, myTeam)));
-  if (!shown) return <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games played yet.')}</p>;
+  const day = picked ?? days[0];
+  if (!day) return <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games played yet.')}</p>;
+  const mineFirst = <T extends Fixture>(list: T[]) => [...list].sort((a, b) => Number(isMine(b, myTeam)) - Number(isMine(a, myTeam)));
+  const results = mineFirst(resultsOn(schedule, day));
+  const fixtures = mineFirst(fixturesOn(schedule, day));
   return (
     <>
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <button
-          type="button"
-          disabled={at <= 0}
-          onClick={() => setDay(days[at - 1])}
-          aria-label={t('Previous day')}
-          className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer disabled:opacity-30 disabled:cursor-default"
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <div className="text-center">
-          <div className="text-[14px] font-semibold text-slate-900 first-letter:uppercase">{label(shown, true)}</div>
-          <div className="text-[11.5px] text-slate-500">{t('{n} games', { n: games.length })}</div>
-        </div>
-        <button
-          type="button"
-          disabled={at < 0 || at >= days.length - 1}
-          onClick={() => setDay(days[at + 1])}
-          aria-label={t('Next day')}
-          className="w-9 h-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer disabled:opacity-30 disabled:cursor-default"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
+      <DayStrip days={days} day={day} onPick={setDay} isMine={(d) => mineDays.has(d)} isPlayed={(d) => playedDays.has(d)} />
+      <DayHeading
+        title={label(day, true)}
+        note={`${t(results.length + fixtures.length === 1 ? '1 game' : '{n} games', { n: results.length + fixtures.length })}${results.length ? '' : ` · ${t('to be played')}`}`}
+        back={initialDay && day !== initialDay ? { label: t('Latest results'), go: () => setDay(initialDay) } : undefined}
+      />
       <div className="grid gap-2 sm:grid-cols-2">
-        {ordered.map((g) => (
+        {results.map((g) => (
           <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} mine={myGames?.[g.day]} />
+        ))}
+        {fixtures.map((g) => (
+          <FixtureCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} records={records} />
         ))}
       </div>
     </>
   );
 }
 
-const isMine = (g: RealResult, team: string | null) => Boolean(team && (g.away === team || g.home === team));
+/** The day shown, how many games it has and the way back to where you came in. */
+export function DayHeading({ title, note, back }: { title: string; note: string; back?: { label: string; go: () => void } }) {
+  return (
+    <div className="flex items-end justify-between gap-2 mb-2 px-0.5">
+      <div className="min-w-0">
+        <div className="text-[14px] font-semibold text-slate-900 first-letter:uppercase">{title}</div>
+        <div className="text-[12px] text-slate-500">{note}</div>
+      </div>
+      {back && (
+        <button type="button" onClick={back.go} className="shrink-0 min-h-8 text-[12.5px] font-semibold text-slate-700 underline cursor-pointer">
+          {back.label}
+        </button>
+      )}
+    </div>
+  );
+}
+
+const isMine = (g: Fixture, team: string | null) => Boolean(team && (g.away === team || g.home === team));
 
 /**
  * A YouTube search for the game's highlights, worded like the league channel's titles

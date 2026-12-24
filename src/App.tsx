@@ -32,7 +32,7 @@ import { ActiveTab, TopBar } from './components/TopBar';
 import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
 import { StandingsView } from './components/StandingsView';
-import { OPEN_STANDINGS_EVENT } from './utils/standings';
+import { OPEN_STANDINGS_EVENT, STANDINGS_TAB_KEY, STANDINGS_WORLD_KEY } from './utils/standings';
 import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
@@ -750,7 +750,8 @@ export default function App({
               onOpenRumors={() => openTrades('rumors')}
               onOpenResults={() => {
                 try {
-                  localStorage.setItem('ui-standings-view', 'results');
+                  localStorage.setItem(STANDINGS_WORLD_KEY, 'real');
+                  localStorage.setItem(STANDINGS_TAB_KEY, 'results');
                 } catch {
                   /* ignore */
                 }
@@ -820,7 +821,7 @@ export default function App({
           )}
 
           {activeTab === 'draft' && <DraftStars state={state} />}
-          {activeTab === 'standings' && <StandingsView state={state} />}
+          {activeTab === 'standings' && <StandingsView state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
             <TransactionLogView

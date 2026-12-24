@@ -143,6 +143,8 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
     hasRealSchedule: realScheduleAvailable(ERA.id, season),
     loadReal,
     setOvr,
+    /** OVRs you typed, by player id. */
+    ovr: saved.ovr,
     /** Your W-L: typed by hand plus the results noted since, else from the results you noted. */
     record: totalRecord(saved.records[season], noted),
     notedRecord: noted,

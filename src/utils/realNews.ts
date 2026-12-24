@@ -113,30 +113,3 @@ export function useNewRealResults(season: SeasonId): number {
   }, [enabled]);
   return useMemo(() => (enabled && schedule ? newGamesSince(schedule, seen) : 0), [enabled, schedule, seen]);
 }
-
-export interface UpcomingGame {
-  day: string;
-  away: string;
-  home: string;
-}
-
-/** Real games not played yet in the 7 days from `from` (each once, from the visiting team's log). */
-export function upcomingWeek(schedule: Record<string, RealGame[]>, from: string): UpcomingGame[] {
-  const end = addDays(from, 6);
-  const out: UpcomingGame[] = [];
-  for (const [id, list] of Object.entries(schedule))
-    for (const g of list) if (g[2] === 1 && g[0] >= from && g[0] <= end && g[3] === undefined) out.push({ day: g[0], away: id, home: g[1] });
-  return out.sort((a, b) => a.day.localeCompare(b.day) || a.home.localeCompare(b.home));
-}
-
-export function addDays(day: string, n: number): string {
-  const d = new Date(`${day}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Today on this device, as YYYY-MM-DD. */
-export function todayIso(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
