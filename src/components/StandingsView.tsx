@@ -179,7 +179,7 @@ function StandingsTable({
               className={`${line} cursor-pointer hover:bg-slate-50 ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}
             >
               <SpotPlace place={i + 1} spot={spots[r.id]} />
-              <td className="py-1.5 pl-1">
+              <td className="py-1.5 pl-2">
                 <span className="flex items-center gap-2 min-w-0">
                   <TeamCrest teamId={r.id} size="sm" season={season} />
                   <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>

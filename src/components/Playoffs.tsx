@@ -1,10 +1,11 @@
 import { ChevronRight, ListOrdered, Minus, Plus, X } from 'lucide-react';
-import { ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
+import '../teamCrest.css';
 import { SeasonId } from '../types/nba';
 import { playoffsStart, postseasonEnd } from '../utils/agenda';
 import { useGameDaySaved } from '../utils/gameDay';
@@ -66,20 +67,26 @@ function Crest({ id, season, size, real, dim, mine }: CrestProps) {
         ?
       </span>
     );
+  const dimmed = dim ? 'opacity-45 grayscale-[.6]' : '';
+  // Without a frame there is nothing to outline: in light your team is told by its coloured line.
+  if (look.logo)
+    return (
+      <span className={`crest-logo crest-fit ${mine ? 'crest-mine' : ''} ${dimmed}`} style={{ '--crest': `${size}px`, '--crest-line': look.secondary } as CSSProperties}>
+        <img src={look.logo} alt="" draggable={false} />
+      </span>
+    );
   return (
     <span
       style={{
         ...box,
         fontSize: Math.round(size * 0.35),
-        ...(look.logo ? {} : { backgroundColor: look.primary }),
+        backgroundColor: look.primary,
         boxShadow: `inset 0 -2px 0 ${look.secondary}`,
         ...(mine ? { outline: `2.5px solid ${ACCENT}`, outlineOffset: 1.5 } : {}),
       }}
-      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[5px] font-mono font-semibold leading-none tracking-tight text-[#fff] select-none ${
-        look.logo ? 'bg-brand-cream border border-slate-200' : ''
-      } ${dim ? 'opacity-45 grayscale-[.6]' : ''}`}
+      className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[5px] font-mono font-semibold leading-none tracking-tight text-[#fff] select-none ${dimmed}`}
     >
-      {look.logo ? <img src={look.logo} alt="" className="h-full w-full object-contain p-0.5" draggable={false} /> : look.abbr}
+      {look.abbr}
     </span>
   );
 }

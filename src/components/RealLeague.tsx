@@ -50,7 +50,7 @@ function Place({ place }: { place: number }) {
 
 function TeamCell({ id, season, mine, full, move, spot }: { id: string; season: SeasonId; mine: boolean; full?: boolean; move?: number; spot?: Spot }) {
   return (
-    <td className="py-1.5 pl-1">
+    <td className="py-1.5 pl-2">
       <span className="flex items-center gap-2 min-w-0">
         <TeamCrest teamId={id} size="sm" season={season} />
         <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
@@ -106,7 +106,7 @@ export function RealNewsStrip({ moves, season, myTeam }: { moves: Record<string,
             {shown.map(([id, move]) => (
               <li
                 key={id}
-                className={`inline-flex items-center gap-1 h-7 pl-1 pr-2 rounded-full border text-[12px] ${
+                className={`crest-fit inline-flex items-center gap-1 h-7 pl-1 pr-2 rounded-full border text-[12px] ${
                   id === myTeam ? 'border-amber-300 bg-amber-50 dark:bg-amber-500/10 font-bold' : 'border-slate-200 bg-white'
                 }`}
               >

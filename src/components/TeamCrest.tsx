@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import '../teamCrest.css';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
 
@@ -26,12 +28,12 @@ export function TeamCrest({ teamId, size = 'md', season, real }: TeamCrestProps)
   if (look.logo) {
     return (
       <span
-        className={`inline-flex items-center justify-center rounded shrink-0 select-none bg-brand-cream border border-slate-200 overflow-hidden ${dimensions}`}
-        style={{ boxShadow: `inset 0 -2px 0 ${look.secondary}` }}
+        className="crest-logo"
+        style={{ '--crest': size === 'sm' ? '1.75rem' : size === 'lg' ? '2.5rem' : '2rem', '--crest-line': look.secondary } as CSSProperties}
         title={label}
         aria-label={label}
       >
-        <img src={look.logo} alt="" className="w-full h-full object-contain p-0.5" draggable={false} />
+        <img src={look.logo} alt="" draggable={false} />
       </span>
     );
   }

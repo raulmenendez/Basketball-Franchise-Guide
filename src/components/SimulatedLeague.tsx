@@ -71,7 +71,7 @@ export function SimPowerPanel({
                 className={`border-t border-slate-100 dark:border-slate-200 ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}
               >
                 <td className="py-1.5 text-center text-slate-500 font-medium">{i + 1}</td>
-                <td className="py-1.5 pl-1">
+                <td className="py-1.5 pl-2">
                   <span className="flex items-center gap-2 min-w-0">
                     <TeamCrest teamId={r.id} size="sm" season={season} />
                     <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>

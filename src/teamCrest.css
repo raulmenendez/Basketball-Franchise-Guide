@@ -1,0 +1,17 @@
+/*
+ * Team logos the player imported (TeamCrest.tsx, Playoffs.tsx). The box keeps the size of the
+ * colour badge, so rows and columns never move: only the drawing inside changes.
+ * Light: no frame, and the logo fills its box and spills 7% over each side, into the gap around it
+ * (28 px box: 32 px logo). `crest-fit` keeps it inside the box where there is no gap (bracket, pills).
+ */
+.crest-logo { position: relative; display: inline-flex; flex: none; width: var(--crest); height: var(--crest); user-select: none; }
+.crest-logo img { position: absolute; top: -7%; left: -7%; width: 114%; height: 114%; max-width: none; object-fit: contain; }
+.crest-logo.crest-fit img,
+.crest-fit .crest-logo img { inset: 0; width: 100%; height: 100%; }
+
+/* Dark, or a dark row in light: a cream plate keeps dark logos legible. */
+.dark .crest-logo,
+.crest-on-dark .crest-logo { box-sizing: border-box; overflow: hidden; border: 1px solid var(--color-slate-200); border-radius: 4px; background: var(--color-brand-cream); box-shadow: inset 0 -2px 0 var(--crest-line, transparent); }
+.dark .crest-logo.crest-mine { outline: 2.5px solid var(--color-brand-orange); outline-offset: 1.5px; }
+.dark .crest-logo img,
+.crest-on-dark .crest-logo img { inset: 0; width: 100%; height: 100%; padding: 2px; }
