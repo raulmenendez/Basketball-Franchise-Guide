@@ -5,6 +5,7 @@ import { jerseyFor } from '../data/jerseys';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
+import NextGame from './NextGame';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openStandings, useTeamStandings } from '../utils/standings';
 import { postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
@@ -187,6 +188,14 @@ export function MiniCrest({ teamId, away, faded, small }: { teamId: string; away
       {look.abbr}
     </span>
   );
+}
+
+/** A next game with the rival's logo, for the lists where some rival has one. */
+function NextRival({ teamId, away, date }: { teamId: string; away?: boolean; date: string }) {
+  const { getLook } = useTeamLook();
+  const look = getLook(teamId);
+  if (!look) return null;
+  return <NextGame abbr={look.abbr} name={`${look.city} ${look.name}`} color={look.primary} color2={look.secondary} logo={look.logo} away={away} date={date} />;
 }
 
 const lastName = (p: PlayerProfile) => p.player.name.split(' ').slice(1).join(' ') || p.player.name;
@@ -914,6 +923,8 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
   const { t } = usePrefs();
   const fmt = useDateFmt();
   const ahead = m.games.filter(([d]) => d >= m.day).slice(0, 12);
+  const { getLook } = useTeamLook();
+  const withLogos = ahead.some(([, g]) => getLook(g.rival)?.logo);
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-2 pb-2 mb-3" aria-label={t('Your schedule')}>
       <div className="flex items-center gap-2 min-h-8">
@@ -940,8 +951,12 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
                 aria-pressed={d === selected}
                 className={`flex flex-col items-center gap-0.5 rounded-lg px-1.5 py-1 cursor-pointer ${d === selected ? 'bg-brand-navy text-[#fff]' : 'hover:bg-slate-100 text-slate-500'}`}
               >
-                <MiniCrest teamId={g.rival} away={g.away} />
-                <span className="text-[10px] tabular-nums whitespace-nowrap">{fmt(d, { day: 'numeric', month: 'short' })}</span>
+                {withLogos
+                  ? <NextRival teamId={g.rival} away={g.away} date={fmt(d, { day: 'numeric', month: 'short' })} />
+                  : <>
+                    <MiniCrest teamId={g.rival} away={g.away} />
+                    <span className="text-[10px] tabular-nums whitespace-nowrap">{fmt(d, { day: 'numeric', month: 'short' })}</span>
+                  </>}
               </button>
             </li>
           ))}
@@ -974,15 +989,21 @@ const KeyLine = ({ k }: { k: GameKey }) => {
 function Upcoming({ list }: { list: [string, Game][] }) {
   const { t } = usePrefs();
   const fmt = useDateFmt();
+  const { getLook } = useTeamLook();
   if (!list.length) return null;
+  const withLogos = list.some(([, g]) => getLook(g.rival)?.logo);
   return (
     <div className="px-3 py-2 border-t border-slate-100">
       <div className="text-[11px] font-semibold text-slate-500 mb-1">{t('Next rivals')}</div>
-      <ul className="flex gap-2.5 overflow-x-auto">
+      <ul className={withLogos ? 'nx-list' : 'flex gap-2.5 overflow-x-auto'}>
         {list.map(([d, g]) => (
-          <li key={d} className="flex flex-col items-center gap-0.5 shrink-0">
-            <MiniCrest teamId={g.rival} away={g.away} />
-            <span className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap">{fmt(d, { day: 'numeric', month: 'short' })}</span>
+          <li key={d} className={withLogos ? undefined : 'flex flex-col items-center gap-0.5 shrink-0'}>
+            {withLogos
+              ? <NextRival teamId={g.rival} away={g.away} date={fmt(d, { day: 'numeric', month: 'short' })} />
+              : <>
+                <MiniCrest teamId={g.rival} away={g.away} />
+                <span className="text-[10px] text-slate-500 tabular-nums whitespace-nowrap">{fmt(d, { day: 'numeric', month: 'short' })}</span>
+              </>}
           </li>
         ))}
       </ul>
