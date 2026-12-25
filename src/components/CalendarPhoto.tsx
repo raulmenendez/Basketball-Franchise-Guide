@@ -3,8 +3,11 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { Game } from '../utils/gameDay';
-import { readCalendarPhoto, ReadGame } from '../utils/photoOcr';
+import { CalendarReading, readCalendarPhoto } from '../utils/photoOcr';
+import { postseasonStart } from '../utils/agenda';
+import { WL } from '../utils/standings';
 import { MiniCrest, useDateFmt, useMatchup } from './GameDay';
+import { namesFor, seasonTeams } from './StandingsView';
 
 type Matchup = ReturnType<typeof useMatchup>;
 
@@ -42,22 +45,43 @@ interface Row {
   /** Already noted with this same score. */
   same: boolean;
   include: boolean;
+  /** Your game of that day was played, but its result could not be read: to type by hand. */
+  missing?: boolean;
 }
 
 /** Results read from calendar photos, matched with your games by day, to check before saving. */
 export function useCalendarReview(m: Matchup) {
   const [rows, setRows] = useState<Row[]>([]);
-  const merge = (read: ReadGame[]) =>
+  const [recordRead, setRecordRead] = useState<WL | null>(null);
+  /** What the reader needs to know to notice what it could not read. */
+  const context = {
+    seasonStartYear: Number(m.season.slice(0, 4)),
+    myNames: m.myTeam ? (namesFor(seasonTeams(m.season).filter((x) => x.id === m.myTeam), m.season)[0]?.names ?? []) : [],
+    gameDays: m.games.map(([d]) => d),
+  };
+  const merge = ({ games, missing, record }: CalendarReading) => {
     setRows((prev) => {
       const next = [...prev];
-      for (const r of read) {
-        if (next.some((x) => x.day === r.day)) continue;
+      for (const r of games) {
+        const at = next.findIndex((x) => x.day === r.day);
+        // A result read in another photo fills the one that was missing (unless you typed it).
+        if (at >= 0 && !(next[at].missing && !validRow(next[at]))) continue;
         const game = m.allGames[r.day];
         const same = Boolean(game?.score && game.score[0] === r.score[0] && game.score[1] === r.score[1]);
-        next.push({ day: r.day, a: String(r.score[0]), b: String(r.score[1]), game, same, include: Boolean(game) && !same });
+        const row = { day: r.day, a: String(r.score[0]), b: String(r.score[1]), game, same, include: Boolean(game) && !same };
+        if (at >= 0) next[at] = row;
+        else next.push(row);
+      }
+      for (const day of missing) {
+        const game = m.allGames[day];
+        if (!game || game.result || next.some((x) => x.day === day)) continue;
+        next.push({ day, a: '', b: '', game, same: false, include: true, missing: true });
       }
       return next.sort((p, q) => p.day.localeCompare(q.day));
     });
+    // Of several photos, the most recent record.
+    if (record) setRecordRead((prev) => (prev && prev.w + prev.l >= record.w + record.l ? prev : record));
+  };
   const set = (day: string, p: Partial<Row>) => setRows((prev) => prev.map((r) => (r.day === day ? { ...r, ...p } : r)));
   const toSave = rows.filter((r) => r.game && r.include && validRow(r));
   const save = () =>
@@ -67,7 +91,20 @@ export function useCalendarReview(m: Matchup) {
         return [r.day, { ...r.game!, score, result: score[0] > score[1] ? 'W' : 'L' }];
       }),
     );
-  return { rows, merge, set, toSave, save };
+  const unreadDays = rows.filter((r) => r.missing && !validRow(r)).map((r) => r.day);
+  const unread = unreadDays.length;
+
+  // The W-L the photo shows, against the results you will have once these are saved.
+  const results = new Map(
+    m.games.filter(([d, g]) => g.result && d < postseasonStart(m.season)).map(([d, g]) => [d, g.result === 'W'] as const),
+  );
+  for (const r of toSave) if (r.day < postseasonStart(m.season)) results.set(r.day, Number(r.a) > Number(r.b));
+  const wins = [...results.values()].filter(Boolean).length;
+  const noted: WL = { w: wins, l: results.size - wins };
+  const pending = recordRead ? recordRead.w + recordRead.l - results.size : 0;
+  const mismatch = recordRead && pending === 0 && recordRead.w !== wins;
+  const recordCheck = recordRead && (pending > 0 || mismatch) ? { photo: recordRead, noted, pending } : null;
+  return { rows, context, merge, set, toSave, save, unread, unreadDays, recordCheck };
 }
 
 export type CalendarReview = ReturnType<typeof useCalendarReview>;
@@ -86,7 +123,6 @@ interface Photo {
  */
 function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; onClose: () => void }) {
   const { t } = usePrefs();
-  const startYear = Number(m.season.slice(0, 4));
   const review = useCalendarReview(m);
   const { rows, merge, toSave } = review;
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -114,9 +150,9 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
       const { file, index } = queue.current.shift()!;
       patch(index, { status: 'reading' });
       try {
-        const read = await readCalendarPhoto(file, startYear, (p) => alive.current && patch(index, { progress: p }));
+        const read = await readCalendarPhoto(file, review.context, (p) => alive.current && patch(index, { progress: p }));
         if (!alive.current) break;
-        patch(index, { status: 'done', progress: 1, found: read.length });
+        patch(index, { status: 'done', progress: 1, found: read.games.length });
         merge(read);
       } catch {
         if (alive.current) patch(index, { status: 'error' });
@@ -264,12 +300,50 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
 export function CalendarRows({ review }: { review: CalendarReview }) {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  const { rows, set } = review;
+  const { rows, set, unread, unreadDays, recordCheck } = review;
   const valid = validRow;
   const input =
     'w-12 h-9 rounded-lg border border-slate-200 bg-white text-center text-[15px] font-semibold tabular-nums text-slate-900 focus:border-brand-orange focus:outline-none';
+  const unreadLabel = unreadDays.map((d) => fmt(d, { day: 'numeric', month: 'short' })).join(', ');
+  const wl = (r: WL) => `${r.w}-${r.l}`;
   return (
     <>
+          {(unread > 0 || recordCheck) && (
+            <div
+              role="status"
+              className="mt-1 mb-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-2 text-[12.5px] leading-snug text-amber-900 dark:text-amber-200 flex gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 mt-px shrink-0" aria-hidden="true" />
+              <div className="min-w-0 space-y-1">
+                {unread > 0 && (
+                  <p>
+                    {unread === 1
+                      ? t('1 result could not be read ({days}). Type it in its row, or leave it blank.', { days: unreadLabel })
+                      : t('{n} results could not be read ({days}). Type them in their rows, or leave them blank.', { n: unread, days: unreadLabel })}
+                  </p>
+                )}
+                {recordCheck && (
+                  <p>
+                    {recordCheck.pending > 0
+                      ? recordCheck.pending === 1
+                        ? t('Your photo says {photo} and with these you have {noted}: 1 game is missing.', {
+                            photo: wl(recordCheck.photo),
+                            noted: wl(recordCheck.noted),
+                          })
+                        : t('Your photo says {photo} and with these you have {noted}: {n} games are missing.', {
+                            photo: wl(recordCheck.photo),
+                            noted: wl(recordCheck.noted),
+                            n: recordCheck.pending,
+                          })
+                      : t('Your photo says {photo} and with these you have {noted}: check the scores.', {
+                          photo: wl(recordCheck.photo),
+                          noted: wl(recordCheck.noted),
+                        })}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
           {rows.length > 0 && (
             <ul className="mt-1">
               {rows.map((r) => {
@@ -302,6 +376,9 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
                         </span>
                       ) : (
                         <span className="text-slate-500">{t('No game that day in your calendar')}</span>
+                      )}
+                      {r.missing && !valid(r) && (
+                        <div className="font-semibold text-amber-800 dark:text-amber-300">{t('Not read')}</div>
                       )}
                       {r.same && <div className="text-slate-500">{t('Already noted')}</div>}
                       {changed && r.game?.score && (
