@@ -28,6 +28,9 @@ import {
   playInGames,
   playoffGames,
   seedOrder,
+  seedsBehind,
+  standingsSeeds,
+  strayScores,
   Series,
   seriesOfTeam,
   usePlayoffs,
@@ -422,7 +425,7 @@ const SeriesTitle = ({ s, season, real }: { s: Series; season: SeasonId; real?: 
 
 /** Your save's bracket: seeds from its standings, your series from Game Day, the others by score. */
 export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const { teamId: myTeam } = useMyTeam();
   const { saved, save, clear } = usePlayoffs(ERA.id, season);
   const { games } = useGameDaySaved(ERA.id, myTeam ?? '').saved;
@@ -439,6 +442,16 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
   const incomplete = CONFS.some((c) => Array.from({ length: count }, (_, i) => seeds[c][i]).some((id) => !id));
   const shown = open ? allSeries(bracket).find((s) => s.key === open && s.a && s.b) : undefined;
   const started = Boolean(saved.series || saved.playIn);
+  // Noting a result keeps the seeds, but the bracket goes on following the standings unless you corrected them.
+  const noted = { seeds, auto: saved.seeds ? saved.auto : true };
+  const now = useMemo(() => standingsSeeds({ season, teams, rows, saved }), [season, teams, rows, saved]);
+  const correct = (s: Record<Conf, string[]>) => save({ seeds: s, auto: false, seen: now });
+  // The standings changed after the seeds were set.
+  const behind = seedsBehind({ season, teams, rows, saved });
+  const following = { ...saved, seeds: now, auto: true, seen: undefined };
+  const wouldStray = behind.length ? strayScores(myBracket({ season, teams, rows, saved: following, games, myTeam }), saved).length : 0;
+  const stray = strayScores(bracket, saved);
+  const moved = behind.flatMap((c) => now[c].flatMap((id, i) => (id && seeds[c][i] !== id ? [`${text.name(id)} ${i + 1}.${lang === 'es' ? 'º' : ''}`] : [])));
 
   // Series won by the same team, in the same round, as in real life.
   const done = allSeries(bracket).filter((s) => s.winner);
@@ -459,12 +472,33 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
             {t('Type the seeds')}
           </button>
         </div>
-        {editing && <SeedsSheet season={season} teams={teams} seeds={seeds} count={count} onSave={(s) => save({ seeds: s })} onClose={() => setEditing(false)} />}
+        {editing && <SeedsSheet season={season} teams={teams} seeds={seeds} count={count} onSave={correct} onClose={() => setEditing(false)} />}
       </>
     );
 
   return (
     <>
+      {behind.length > 0 && (
+        <div role="status" className="mb-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-3.5 py-3 text-[13px] leading-snug text-slate-800 dark:bg-amber-500/10">
+          <p className="font-bold text-slate-900">{t('Your standings have changed and the bracket has not')}</p>
+          <p className="mt-0.5">{t('In your standings now: {teams}.', { teams: moved.join(', ') })}</p>
+          {wouldStray > stray.length && (
+            <p className="mt-0.5">
+              {wouldStray - stray.length === 1
+                ? t('1 score you typed is of a pairing that changes and will stop counting.')
+                : t('{n} scores you typed are of pairings that change and will stop counting.', { n: wouldStray - stray.length })}
+            </p>
+          )}
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => save({ seeds: now, auto: true, seen: undefined })} className="h-10 flex-1 cursor-pointer rounded-[10px] bg-brand-orange px-3 text-[13px] font-bold text-[#fff]">
+              {t('Update the bracket')}
+            </button>
+            <button type="button" onClick={() => save({ seen: now })} className="h-10 cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-800">
+              {t('Leave it')}
+            </button>
+          </div>
+        </div>
+      )}
       <BracketPanel bracket={bracket} season={season} myTeam={myTeam} onOpen={(s) => setOpen(s.key)} />
 
       {mine && (
@@ -492,10 +526,12 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
         </div>
       )}
 
-      {hasPlayIn(season) && <PlayInCard season={season} seeds={seeds} playIn={saved.playIn} myTeam={myTeam} onPick={(p) => save({ seeds, playIn: p })} />}
+      {hasPlayIn(season) && <PlayInCard season={season} seeds={seeds} playIn={saved.playIn} myTeam={myTeam} onPick={(p) => save({ ...noted, playIn: p })} />}
 
       <p className="mt-2.5 px-1 text-[12.5px] leading-snug text-slate-500">
-        {!saved.seeds && `${t('Following your standings; the seeds are fixed when you note the first result.')} `}
+        {(!saved.seeds || saved.auto) && `${t('The bracket follows your standings, also if you correct them later.')} `}
+        {stray.length > 0 &&
+          `${t('Not counted, because those teams no longer meet: {list}.', { list: stray.map((v) => `${text.name(v.a)} ${v.x}-${v.y} ${text.name(v.b)}`).join(', ') })} `}
         {incomplete && `${t('Some teams are missing: complete your standings or correct the seeds.')} `}
         <FormatText season={season} /> {t('Tap a series to note it.')}
       </p>
@@ -524,7 +560,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
             const series = { ...saved.series };
             if (x + y === 0) delete series[shown.key];
             else series[shown.key] = { a: shown.a!, b: shown.b!, x, y };
-            save({ seeds, series });
+            save({ ...noted, series });
           }}
           onClose={() => setOpen(null)}
         />
@@ -535,7 +571,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
           teams={teams}
           seeds={seeds}
           count={count}
-          onSave={(s) => save({ seeds: s })}
+          onSave={correct}
           onReset={saved.seeds || started ? clear : undefined}
           onClose={() => setEditing(false)}
         />
@@ -817,7 +853,7 @@ function GameList({
   rival: string;
   rows?: Record<string, WL>;
   agendaDay: string | null;
-  /** A game was noted: the seeds are fixed from now on. */
+  /** A game was noted: the seeds are noted with it. */
   onNoted: () => void;
 }) {
   const { t, lang } = usePrefs();

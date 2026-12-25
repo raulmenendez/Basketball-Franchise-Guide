@@ -124,9 +124,16 @@ export interface SeriesScore {
 export interface SeasonPlayoffs {
   /**
    * Teams by seed (10 with play-in, else 8; '' = unknown). Until there is one, the bracket follows
-   * the standings; it is fixed when the first result is noted or the seeds are corrected.
+   * the standings; they are noted with the first result or when the seeds are corrected.
    */
   seeds?: Partial<Record<Conf, string[]>>;
+  /**
+   * The seeds were noted along with a result, not corrected by hand: the bracket still follows the
+   * standings, and these are only used when the standings no longer have all those teams.
+   */
+  auto?: boolean;
+  /** Seeds the standings gave when you corrected yours (or chose to keep them), not to ask again. */
+  seen?: Partial<Record<Conf, string[]>>;
   playIn?: Partial<Record<Conf, PlayIn>>;
   /** By series key. A score only counts while the same two teams meet in that series. */
   series?: Record<string, SeriesScore>;
@@ -151,6 +158,8 @@ function clean(input: unknown): Stored {
     for (const c of CONFS) {
       const seeds = isObj(raw.seeds) ? raw.seeds[c] : undefined;
       if (Array.isArray(seeds)) (s.seeds ??= {})[c] = seeds.slice(0, 10).map(str);
+      const seen = isObj(raw.seen) ? raw.seen[c] : undefined;
+      if (Array.isArray(seen)) (s.seen ??= {})[c] = seen.slice(0, 10).map(str);
       const pi = isObj(raw.playIn) ? raw.playIn[c] : undefined;
       if (isObj(pi)) {
         const p: PlayIn = {};
@@ -163,6 +172,7 @@ function clean(input: unknown): Stored {
       const wins = (n: unknown) => Math.max(0, Math.min(4, Math.round(Number(n)) || 0));
       (s.series ??= {})[key] = { a: str(v.a), b: str(v.b), x: wins(v.x), y: wins(v.y) };
     }
+    if (s.seeds && raw.auto === true) s.auto = true;
     if (Object.keys(s).length) out[season] = s;
   }
   return out;
@@ -331,11 +341,40 @@ interface MyBracketInput {
 export const conferenceRows = (teams: MyBracketInput['teams'], rows: Record<string, WL> | undefined, c: Conf): SeedRow[] =>
   teams.filter((x) => x.conference === conferenceOf(c) && rows?.[x.id]).map((x) => ({ id: x.id, division: x.division, wl: rows![x.id] }));
 
-/** Your save's seeds: the ones you fixed, or else the standings. */
-export function mySeeds({ season, teams, rows, saved }: Pick<MyBracketInput, 'season' | 'teams' | 'rows' | 'saved'>): Record<Conf, string[]> {
-  const of = (c: Conf) => saved.seeds?.[c] ?? seedOrder(conferenceRows(teams, rows, c), season).slice(0, hasPlayIn(season) ? 10 : 8);
+type SeedsInput = Pick<MyBracketInput, 'season' | 'teams' | 'rows' | 'saved'>;
+
+/** The seeds the standings give now; the noted ones where the standings have fewer teams than those. */
+export function standingsSeeds({ season, teams, rows, saved }: SeedsInput): Record<Conf, string[]> {
+  const of = (c: Conf) => {
+    const now = seedOrder(conferenceRows(teams, rows, c), season).slice(0, hasPlayIn(season) ? 10 : 8);
+    const noted = saved.seeds?.[c];
+    return noted && now.length < noted.filter(Boolean).length ? noted : now;
+  };
   return { W: of('W'), E: of('E') };
 }
+
+/** Your save's seeds: the ones you corrected by hand, or else the standings. */
+export function mySeeds(input: SeedsInput): Record<Conf, string[]> {
+  const now = standingsSeeds(input);
+  const { seeds, auto } = input.saved;
+  return auto || !seeds ? now : { W: seeds.W ?? now.W, E: seeds.E ?? now.E };
+}
+
+const sameSeeds = (a: string[], b: string[]) => Array.from({ length: 10 }, (_, i) => (a[i] ?? '') === (b[i] ?? '')).every(Boolean);
+
+/** Conferences where the seeds you have are not the ones of the standings, and you have not said to keep them. */
+export function seedsBehind(input: SeedsInput): Conf[] {
+  const [mine, now] = [mySeeds(input), standingsSeeds(input)];
+  return CONFS.filter((c) => !sameSeeds(mine[c], now[c]) && !(input.saved.seen?.[c] && sameSeeds(input.saved.seen[c], now[c])));
+}
+
+/** Scores you typed for two teams that do not meet in this bracket: they are kept, but do not count. */
+export const strayScores = (b: Bracket, saved: SeasonPlayoffs): SeriesScore[] => {
+  const list = allSeries(b);
+  return Object.entries(saved.series ?? {})
+    .filter(([key, v]) => !list.some((s) => s.key === key && ((s.a === v.a && s.b === v.b) || (s.a === v.b && s.b === v.a))))
+    .map(([, v]) => v);
+};
 
 /** Your save's bracket: the scores you typed and, in your series, the games of Game Day. */
 export function myBracket(input: MyBracketInput): Bracket {

@@ -256,11 +256,11 @@ export function myOutcome(season: SeasonId, team: string): SeasonOutcome {
   // The place only means something with the whole conference in the table (or in the seeds you fixed).
   const list = conferenceRows(teams, rows, c);
   const whole = list.length > 0 && list.length === teams.filter((t) => t.conference === conf).length;
-  const fixed = saved.seeds?.[c]?.indexOf(team) ?? -1;
+  const seeds = mySeeds({ season, teams, rows, saved });
+  const fixed = saved.seeds?.[c] ? seeds[c].indexOf(team) : -1;
   const place = fixed >= 0 ? fixed + 1 : whole ? seedOrder(list, season).indexOf(team) + 1 : 0;
 
   // Not in the bracket: out of it, or lost in the play-in. Only once the playoffs have results.
-  const seeds = mySeeds({ season, teams, rows, saved });
   const seeded = Boolean(saved.series) && (fixed >= 0 || whole) && finalSeeds(seeds[c], saved.playIn?.[c], season).every(Boolean);
   const path = pathOf(bracket, team, seeded);
   if (path.result === 'out' && seeds[c].indexOf(team) >= 6) path.result = 'playin';
