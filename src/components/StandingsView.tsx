@@ -726,6 +726,23 @@ export function mergeReadRows(prev: EditRow[], read: ReadRow[], manual = false):
   return next;
 }
 
+/** Teams of the conferences in the photos that no photo has given yet, so none is lost unnoticed. */
+export function MissingTeams({ rows, teams, season }: { rows: EditRow[]; teams: SeasonTeam[]; season: SeasonId }) {
+  const { t } = usePrefs();
+  const read = new Set(rows.map((r) => r.id));
+  const conferences = new Set(teams.filter((x) => read.has(x.id)).map((x) => x.conference));
+  const missing = teams.filter((x) => conferences.has(x.conference) && !read.has(x.id));
+  if (!missing.length) return null;
+  const names = missing.map((x) => resolveIdentity(x.id, season, false)?.name ?? x.id).join(', ');
+  return (
+    <p className="mt-2 rounded-lg bg-slate-100 px-2.5 py-2 text-[12.5px] leading-snug text-slate-700">
+      {missing.length === 1
+        ? t('1 team is missing: {names}. If it was in the photo, it could not be read.', { names })
+        : t('{n} teams are missing: {names}. If one was in the photo, it could not be read.', { n: missing.length, names })}
+    </p>
+  );
+}
+
 /** After an edit the row counts as checked. */
 export const editRow = (r: EditRow, patch: Partial<EditRow>): EditRow => ({
   ...r,
@@ -936,6 +953,7 @@ function ReviewSheet({
               ))}
             </ul>
           )}
+          {!manual && !reading && rows.length > 0 && <MissingTeams rows={rows} teams={teams} season={season} />}
           {!manual && !reading && photos.length > 0 && rows.length === 0 && (
             <p className="mt-2 text-[13px] text-slate-600">
               {t('No team found in the photo. Try a straighter photo, closer to the TV, of the Team Standings table.')}

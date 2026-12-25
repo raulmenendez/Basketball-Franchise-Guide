@@ -6,12 +6,12 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState } from '../types/nba';
 import { useTouch } from '../hooks/useTouch';
 import { readLineupsPhoto } from '../utils/lineupOcr';
-import { guessKind, photoClues, PhotoKind, readPhoto } from '../utils/photoOcr';
+import { guessKind, photoClues, PhotoKind, readCalendarPhoto, readPhoto, readStandingsPhoto } from '../utils/photoOcr';
 import { saveStandings, useStandings } from '../utils/standings';
 import { CalendarRows, useCalendarReview } from './CalendarPhoto';
 import { useMatchup } from './GameDay';
 import { LineupSides, MovePlayer, useLineupReview } from './LineupPhoto';
-import { editRow, EditRow, mergeReadRows, namesFor, ReviewRow, seasonTeams, validWL } from './StandingsView';
+import { editRow, EditRow, mergeReadRows, MissingTeams, namesFor, ReviewRow, seasonTeams, validWL } from './StandingsView';
 
 /**
  * «Sync with photos»: one button in the Agenda for every screen of your save. You pick several
@@ -137,18 +137,22 @@ function SyncSheet({
   const readOne = async (file: File, index: number) => {
     const progress = (p: number) => alive.current && patch(index, { progress: p });
     const { names: n, startYear: year } = latest.current;
-    const { text, words } = await readPhoto(file, (p) => progress(p * 0.4));
-    const clues = photoClues(text, words, n, year);
+    const first = await readPhoto(file, (p) => progress(p * 0.4));
+    const clues = photoClues(first.text, first.words, n, year);
+    // Doubtful photos are read again by each reader, starting from this first reading.
+    const rest = (p: number) => progress(0.4 + p * 0.6);
     const kind = guessKind(clues);
     if (kind === 'standings') {
-      setStandings((prev) => mergeReadRows(prev, clues.standings));
-      return { kind, found: clues.standings.length };
+      const read = await readStandingsPhoto(file, n, rest, first);
+      setStandings((prev) => mergeReadRows(prev, read));
+      return { kind, found: read.length };
     }
     if (kind === 'calendar') {
-      latest.current.calendar.merge(clues.results);
-      return { kind, found: clues.results.length };
+      const read = await readCalendarPhoto(file, latest.current.calendar.context, rest, first);
+      latest.current.calendar.merge(read);
+      return { kind, found: read.games.length };
     }
-    const read = await readLineupsPhoto(file, latest.current.lineups.league, (p) => progress(0.4 + p * 0.6));
+    const read = await readLineupsPhoto(file, latest.current.lineups.league, rest);
     const players = read.reduce((s, side) => s + side.starters.length, 0);
     if (players >= 4) {
       latest.current.lineups.addRead(read);
@@ -348,6 +352,7 @@ function SyncSheet({
                   />
                 ))}
               </ul>
+              {!reading && <MissingTeams rows={standings} teams={teams} season={season} />}
               {standings.length > standingsShown.length || open.standings ? (
                 <MoreButton open={open.standings} onClick={() => setOpen((o) => ({ ...o, standings: !o.standings }))}>
                   {open.standings ? t('Show fewer') : t('See the {n} teams', { n: standings.length })}
@@ -360,7 +365,11 @@ function SyncSheet({
             <Section
               icon={<CalendarDays className="w-4 h-4" />}
               title={t('Results')}
-              badge={{ text: calendar.toSave.length === 1 ? t('1 new') : t('{n} new', { n: calendar.toSave.length }), tone: 'ok' }}
+              badge={
+                calendar.unread
+                  ? { text: calendar.unread === 1 ? t('1 not read') : t('{n} not read', { n: calendar.unread }), tone: 'warn' }
+                  : { text: calendar.toSave.length === 1 ? t('1 new') : t('{n} new', { n: calendar.toSave.length }), tone: 'ok' }
+              }
               summary={!m.myTeam ? t('Pick your team to note your results.') : undefined}
               on={use.calendar}
               onToggle={(v) => setUse((u) => ({ ...u, calendar: v }))}
