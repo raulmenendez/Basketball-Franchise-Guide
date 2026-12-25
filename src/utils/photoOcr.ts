@@ -397,7 +397,7 @@ export async function readPhoto(file: Blob, onProgress?: (p: number) => void, op
   try {
     const [worker, { image, ...photo }] = await Promise.all([getWorker(), prepare(file, opts)]);
     // Tesseract's own default is one block of text ('6').
-    await worker.setParameters({ tessedit_pageseg_mode: opts.sparse ? '11' : '6' });
+    await worker.setParameters({ tessedit_pageseg_mode: opts.sparse ? '11' : '6', tessedit_char_whitelist: '' });
     const { data } = await worker.recognize(image, {}, { text: true, blocks: true });
     onProgress?.(1);
     const lines: OcrLine[] = [];
@@ -411,6 +411,14 @@ export async function readPhoto(file: Blob, onProgress?: (p: number) => void, op
   } finally {
     progressListener = null;
   }
+}
+
+/** Reads an image already prepared (dark text on white), only with these characters. */
+export async function readPrepared(image: Blob, characters: string): Promise<OcrWord[]> {
+  const worker = await getWorker();
+  await worker.setParameters({ tessedit_pageseg_mode: '6', tessedit_char_whitelist: characters });
+  const { data } = await worker.recognize(image, {}, { blocks: true });
+  return (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines.flatMap((l) => l.words.map((w) => ({ text: w.text, ...w.bbox })))));
 }
 
 /**
@@ -872,7 +880,7 @@ export async function readCalendarPhoto(
 /* Which screen of the game a photo shows                               */
 /* ------------------------------------------------------------------ */
 
-export type PhotoKind = 'standings' | 'calendar' | 'lineups';
+export type PhotoKind = 'standings' | 'calendar' | 'playoffs' | 'lineups';
 
 /** Clues of each screen in a first reading of the photo (the usual one: readPhoto without options). */
 export interface PhotoClues {
@@ -898,7 +906,7 @@ export function photoClues(text: string, words: OcrWord[], teams: TeamNames[], s
 /**
  * The screen a photo shows, from its clues: a calendar has day labels in a grid, the standings
  * several teams with a W-L, the lineups the positions of the starters. Null when it is not clear
- * (then the app asks).
+ * (then the other readers try: the bracket, utils/bracketOcr.ts, and the lineups).
  */
 export function guessKind(c: PhotoClues): PhotoKind | null {
   if (c.dayLabels >= 5) return 'calendar';

@@ -10,6 +10,7 @@ import { lineupFor, startingFive, useInjuries, useLineups, useRealSchedule } fro
 import { postseasonStart } from '../utils/agenda';
 import { lastPlayedDay, placesOf, realPower, realTable, simPower } from '../utils/realLeague';
 import { useMatchup } from './GameDay';
+import { BracketPhotoSheet } from './BracketPhoto';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
 import { conferencePlaces, hasRealNews, markRealSeen, newGamesSince, placeChanges, readRealSeen, snapshotOf } from '../utils/realNews';
@@ -282,6 +283,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
   const realPlaces = useMemo(() => (realLines ? placesOf(realPower(realLines)) : {}), [realLines]);
   const dayLabel = useDayLabel();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
+  const [bracketFiles, setBracketFiles] = useState<File[] | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -305,7 +307,9 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
   const onFiles = (e: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
     e.target.value = '';
-    if (files.length) setSheet({ files });
+    if (!files.length) return;
+    if (shownTab === 'playoffs') setBracketFiles(files);
+    else setSheet({ files });
   };
 
   const divisions: { conference: Conference; division: Division }[] = useMemo(() => {
@@ -671,6 +675,20 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
       </div>
 
 
+      {bracketFiles && (
+        <BracketPhotoSheet
+          season={season}
+          teams={teams}
+          rows={saved?.rows}
+          files={bracketFiles}
+          // Not the bracket: it may well be the standings.
+          onOther={(files) => {
+            setBracketFiles(null);
+            setSheet({ files });
+          }}
+          onClose={() => setBracketFiles(null)}
+        />
+      )}
       {sheet && (
         <ReviewSheet
           season={season}

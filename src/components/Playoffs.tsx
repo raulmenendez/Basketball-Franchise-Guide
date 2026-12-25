@@ -471,7 +471,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
       <>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
           <p className="mb-1.5 font-semibold text-slate-900">{t('The bracket comes from your standings')}</p>
-          <p>{t('Read a photo of your standings, or type each conference by seed yourself.')}</p>
+          <p>{t('Read a photo of the bracket or of your standings, or type each conference by seed yourself.')}</p>
           <button
             type="button"
             onClick={() => setEditing(true)}
@@ -542,7 +542,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
         {stray.length > 0 &&
           `${t('Not counted, because those teams no longer meet: {list}.', { list: stray.map((v) => `${text.name(v.a)} ${v.x}-${v.y} ${text.name(v.b)}`).join(', ') })} `}
         {incomplete && `${t('Some teams are missing: complete your standings or correct the seeds.')} `}
-        <FormatText season={season} /> {t('Tap a series to note it.')}
+        <FormatText season={season} /> {t('Tap a series to note it, or read a photo of the whole bracket.')}
       </p>
       {real && done.length > 0 && (
         <p className="mt-1.5 px-1 text-[12.5px] leading-snug text-slate-700">
