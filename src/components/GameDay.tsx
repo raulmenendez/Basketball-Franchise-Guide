@@ -84,8 +84,12 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const nextDay = games.find(([d]) => d >= day)?.[0] ?? null;
   // In the playoffs the next game comes from your series, noted in the calendar or not.
   const playoffs = usePlayoffRun(season, state.agendaDates?.[season] ?? null);
-  const planned = playoffs.run?.next;
-  const focus = focusDay && saved.games[focusDay] ? focusDay : (planned?.day ?? nextDay);
+  const { run } = playoffs;
+  const planned = run?.next;
+  // With no game of yours to preview (waiting for a rival, out…) the regular season does not come back:
+  // only a playoff game you put in the calendar before the bracket is known.
+  const playoffDay = run?.stage === 'unknown' ? games.find(([d, g]) => d >= day && d >= postseasonStart(season) && !g.result)?.[0] : undefined;
+  const focus = focusDay && saved.games[focusDay] ? focusDay : (planned?.day ?? (run ? (playoffDay ?? null) : nextDay));
   const game = focus ? (saved.games[focus] ?? (planned?.day === focus ? planned.game : undefined)) : undefined;
   const rival = game && game.rival !== myTeam ? game.rival : null;
 
@@ -146,7 +150,7 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
     rival,
     /** Your playoffs, once the regular season is over. */
     playoffs,
-    upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
+    upcoming: games.filter(([d, g]) => d >= day && d !== focus && !g.result).slice(0, 6),
     setGame: (d: string, g: Game | null) => {
       setGame(d, g);
       if (g?.result && d > day) onSetDay?.(d);
@@ -891,7 +895,12 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
 }) {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  const ahead = m.games.filter(([d]) => d >= m.day).slice(0, 12);
+  const { run } = m.playoffs;
+  // Still to be played; in the playoffs, only those of your series, also when the next one is not in the calendar.
+  const ahead = (run?.next
+    ? [[run.next.day, run.next.game] as [string, Game], ...m.games.filter(([d, g]) => d > run.next!.day && !g.result)]
+    : m.games.filter(([d, g]) => d >= m.day && !g.result && (!run || d >= postseasonStart(m.season)))
+  ).slice(0, 12);
   const { getLook } = useTeamLook();
   const withLogos = ahead.some(([, g]) => getLook(g.rival)?.logo);
   return (
@@ -931,7 +940,7 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
           ))}
         </ul>
       ) : (
-        <p className="text-[12px] text-slate-500 pt-1 pb-0.5">{t('Note your games in the calendar to see the next ones here.')}</p>
+        <p className="text-[12px] text-slate-500 pt-1 pb-0.5">{t(run ? 'No game to play for now.' : 'Note your games in the calendar to see the next ones here.')}</p>
       )}
     </section>
   );
@@ -1800,9 +1809,13 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
         {back}
         {title}
         {calendar}
+        {m.playoffs.run ? (
+          <PlayoffCard m={m} onOpen={onBack} onSetDay={onSetDay} />
+        ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[14px] text-slate-700 mb-6">
           {t('Open the calendar to note your games. The preview of your next game shows up here.')}
         </div>
+        )}
         {editor}
       </div>
     );

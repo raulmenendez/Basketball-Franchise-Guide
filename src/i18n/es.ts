@@ -1506,4 +1506,5 @@ export const ES: Record<string, string> = {
   "Note game {n}": "Apuntar el partido {n}",
   "Rival according to your standings.": "Rival según tu clasificación.",
   "Not this one? Correct the seeds": "¿No es este? Corrige los puestos",
+  "No game to play for now.": "Ningún partido por jugar de momento.",
 };
