@@ -8,7 +8,7 @@ import { ERA_DATASETS } from '../eras';
  * source's site. The last list read is kept on this device so it also shows offline.
  */
 export const RUMORS_URL =
-  'https://raw.githubusercontent.com/raulmenendez/NBA-2K-Eras-Franchise-Guide/data-rumors/rumors.json';
+  'https://raw.githubusercontent.com/raulmenendez/Basketball-Franchise-Guide/data-rumors/rumors.json';
 const STORAGE_KEY = 'hoops-era-modern-rumors-v1';
 /** Do not ask again within this time (the list is rebuilt once an hour). */
 const MIN_INTERVAL_MS = 10 * 60 * 1000;

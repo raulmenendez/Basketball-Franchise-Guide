@@ -6,7 +6,7 @@
  */
 export const LIVE_RESULTS_KEY = 'modern:2026-27';
 export const LIVE_RESULTS_URL =
-  'https://raw.githubusercontent.com/raulmenendez/NBA-2K-Eras-Franchise-Guide/data-results/schedule-modern-2026-27.json';
+  'https://raw.githubusercontent.com/raulmenendez/Basketball-Franchise-Guide/data-results/schedule-modern-2026-27.json';
 const STORAGE_KEY = 'hoops-era-modern-results-v1';
 /** Do not ask again within this time (the file is rebuilt every 3 hours). */
 const MIN_INTERVAL_MS = 30 * 60 * 1000;
