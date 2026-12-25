@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, Camera, ChevronDown, Images, Loader2, Trophy, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Camera, ChevronDown, Images, Loader2, Network, Trophy, Users, X } from 'lucide-react';
 import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
@@ -6,8 +6,10 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState } from '../types/nba';
 import { useTouch } from '../hooks/useTouch';
 import { readLineupsPhoto } from '../utils/lineupOcr';
+import { bracketClues } from '../utils/bracketOcr';
 import { guessKind, photoClues, PhotoKind, readCalendarPhoto, readPhoto, readStandingsPhoto } from '../utils/photoOcr';
 import { saveStandings, useStandings } from '../utils/standings';
+import { BracketRows, useBracketReview } from './BracketPhoto';
 import { CalendarRows, useCalendarReview } from './CalendarPhoto';
 import { useMatchup } from './GameDay';
 import { photoLists } from './StandingsView';
@@ -16,7 +18,7 @@ import { editRow, EditRow, mergeReadRows, MissingTeams, namesFor, ReviewRow, sea
 
 /**
  * «Sync with photos»: one button in the Agenda for every screen of your save. You pick several
- * photos at once (Team Standings, Calendar, the lineups before a game); the app tells which
+ * photos at once (Team Standings, Calendar, Playoff Tree, the lineups before a game); the app tells which
  * screen each one is and shows a single review with everything, applied with one tap.
  */
 export function SyncPhotosButton({
@@ -55,7 +57,7 @@ export function SyncPhotosButton({
           <span className="flex-1 min-w-0">
             <span className="block text-[14px] font-bold text-slate-900">{t('Sync with photos')}</span>
             <span className="block text-[12px] text-slate-500 leading-snug">
-              {touch ? t('Take a photo of the TV: standings, calendar or lineups') : t('Standings, calendar and lineups of your save, all at once')}
+              {touch ? t('Take a photo of the TV: standings, calendar, lineups or playoffs') : t('Standings, calendar, lineups and playoffs of your save, all at once')}
             </span>
           </span>
         </button>
@@ -108,8 +110,15 @@ function SyncSheet({
   const [standings, setStandings] = useState<EditRow[]>([]);
   const calendar = useCalendarReview(m);
   const lineups = useLineupReview(m, onMovePlayer);
-  const [use, setUse] = useState<Record<PhotoKind, boolean>>({ standings: true, calendar: true, lineups: true });
-  const [open, setOpen] = useState<Record<PhotoKind, boolean>>({ standings: false, calendar: true, lineups: false });
+  // With the standings of these photos, when there are.
+  const rowsNow = useMemo(
+    () => ({ ...savedStandings, ...Object.fromEntries(standings.filter(validWL).map((r) => [r.id, { ...savedStandings[r.id], w: Number(r.w), l: Number(r.l) }])) }),
+    [savedStandings, standings],
+  );
+  const [use, setUse] = useState<Record<PhotoKind, boolean>>({ standings: true, calendar: true, playoffs: true, lineups: true });
+  const [open, setOpen] = useState<Record<PhotoKind, boolean>>({ standings: false, calendar: true, playoffs: false, lineups: false });
+
+  const bracket = useBracketReview(season, teams, use.standings ? rowsNow : savedStandings);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const queue = useRef<{ file: File; index: number }[]>([]);
@@ -121,8 +130,8 @@ function SyncSheet({
   const moreCamera = useRef<HTMLInputElement>(null);
   const touch = useTouch();
   // The latest values for the reading loop (it outlives renders).
-  const latest = useRef({ names, startYear, calendar, lineups });
-  latest.current = { names, startYear, calendar, lineups };
+  const latest = useRef({ names, startYear, calendar, lineups, bracket });
+  latest.current = { names, startYear, calendar, lineups, bracket };
 
   useEffect(() => {
     alive.current = true;
@@ -134,7 +143,7 @@ function SyncSheet({
 
   const patch = (i: number, p: Partial<Photo>) => setPhotos((prev) => prev.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
-  /** First the usual reading (standings and calendar); when it is neither, the lineups reader. */
+  /** First the usual reading (standings and calendar); when it is neither, the bracket and lineups readers. */
   const readOne = async (file: File, index: number) => {
     const progress = (p: number) => alive.current && patch(index, { progress: p });
     const { names: n, startYear: year } = latest.current;
@@ -153,13 +162,21 @@ function SyncSheet({
       latest.current.calendar.merge(read);
       return { kind, found: read.games.length };
     }
+    const asBracket = async (onProgress: (p: number) => void) => {
+      const read = await latest.current.bracket.readPhoto(file, onProgress);
+      if (read) latest.current.bracket.add(read);
+      return read && { kind: 'playoffs' as const, found: read.found };
+    };
+    const looksLikeIt = bracketClues(first);
+    const playoffs = looksLikeIt ? await asBracket(rest) : null;
+    if (playoffs) return playoffs;
     const read = await readLineupsPhoto(file, latest.current.lineups.league, rest);
     const players = read.reduce((s, side) => s + side.starters.length, 0);
     if (players >= 4) {
       latest.current.lineups.addRead(read);
       return { kind: 'lineups' as const, found: players };
     }
-    return { kind: null, found: 0 };
+    return (!looksLikeIt && (await asBracket(rest))) || { kind: null, found: 0 };
   };
 
   const run = async () => {
@@ -215,15 +232,19 @@ function SyncSheet({
   const has: Record<PhotoKind, boolean> = {
     standings: standings.length > 0,
     calendar: calendar.rows.length > 0,
+    playoffs: bracket.has,
     lineups: lineups.sides.length > 0,
   };
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
+  const bracketOk = !(use.playoffs && bracket.has) || bracket.valid;
   const willApply =
+    (use.playoffs && bracket.has) ||
     (use.standings && standingsToSave.length > 0) || (use.calendar && calendar.toSave.length > 0) || (use.lineups && lineups.sides.length > 0);
 
   const apply = () => {
     if (use.standings && standingsToSave.length)
       saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])), photoLists(standingsToSave));
+    if (use.playoffs && bracket.has) bracket.apply();
     if (use.calendar && calendar.toSave.length) calendar.save();
     if (use.lineups && lineups.sides.length) lineups.apply();
     onClose();
@@ -232,6 +253,7 @@ function SyncSheet({
   const KIND_LABEL: Record<PhotoKind, string> = {
     standings: t('Standings'),
     calendar: t('Calendar'),
+    playoffs: t('Playoffs'),
     lineups: t('Lineups'),
   };
   const foundLabel = (p: Photo) =>
@@ -239,9 +261,11 @@ function SyncSheet({
       ? t('{n} teams read', { n: p.found })
       : p.kind === 'calendar'
         ? t('{n} results read', { n: p.found })
-        : p.kind === 'lineups'
-          ? t('{n} players read', { n: p.found })
-          : t('Not recognised');
+        : p.kind === 'playoffs'
+          ? t('{n} teams read', { n: p.found })
+          : p.kind === 'lineups'
+            ? t('{n} players read', { n: p.found })
+            : t('Not recognised');
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-label={t('Check the sync')}>
@@ -286,7 +310,7 @@ function SyncSheet({
                   ) : (
                     <span
                       className={`absolute left-1 bottom-1 px-1.5 py-px rounded text-[10.5px] font-bold ${
-                        p.kind ? 'bg-[#fff]/90 text-slate-900' : 'bg-amber-100 text-amber-900'
+                        p.kind ? 'bg-[#fff]/90 text-[#0f172a]' : 'bg-amber-100 text-amber-900'
                       }`}
                     >
                       {p.kind ? KIND_LABEL[p.kind] : '?'}
@@ -322,7 +346,7 @@ function SyncSheet({
 
           {photos.some((p) => p.status === 'done' && !p.kind) && (
             <p className="text-[12px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-2.5 py-1.5 mb-1">
-              {t('A photo was not recognised. Take it straighter and closer to the TV: Standings › Team Standings, the Calendar, or the lineups before a game.')}
+              {t('A photo was not recognised. Take it straighter and closer to the TV: Standings › Team Standings, the Calendar, the Playoff Tree, or the lineups before a game.')}
             </p>
           )}
 
@@ -379,6 +403,25 @@ function SyncSheet({
             </Section>
           )}
 
+          {has.playoffs && (
+            <Section
+              icon={<Network className="w-4 h-4 -rotate-90" />}
+              title={t('Playoffs')}
+              badge={
+                bracket.doubtful.length
+                  ? { text: t('{n} to check', { n: bracket.doubtful.length }), tone: 'warn' }
+                  : { text: t('{n} teams', { n: bracket.found }), tone: 'ok' }
+              }
+              on={use.playoffs}
+              onToggle={(v) => setUse((u) => ({ ...u, playoffs: v }))}
+            >
+              <BracketRows review={bracket} all={open.playoffs} />
+              <MoreButton open={open.playoffs} onClick={() => setOpen((o) => ({ ...o, playoffs: !o.playoffs }))}>
+                {open.playoffs ? t('Show fewer') : t('See the {n} series', { n: bracket.list.length })}
+              </MoreButton>
+            </Section>
+          )}
+
           {has.lineups && (
             <Section
               icon={<Users className="w-4 h-4" />}
@@ -418,7 +461,7 @@ function SyncSheet({
             </Section>
           )}
 
-          {!reading && photos.length > 0 && !has.standings && !has.calendar && !has.lineups && (
+          {!reading && photos.length > 0 && !has.standings && !has.calendar && !has.playoffs && !has.lineups && (
             <p className="mt-2 text-[13px] text-slate-600">{t('Nothing read yet. Try straighter photos, closer to the TV.')}</p>
           )}
           <p className="mt-3 text-[11.5px] text-slate-500">
@@ -433,7 +476,7 @@ function SyncSheet({
           <button
             type="button"
             onClick={apply}
-            disabled={reading || !willApply}
+            disabled={reading || !willApply || !bracketOk}
             className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
           >
             {reading ? t('Reading…') : t('Apply all')}

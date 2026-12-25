@@ -296,7 +296,10 @@ export function playInGames(seeds: string[], p: PlayIn = {}): [PlayInGame, PlayI
   const high = game('high', seeds[6], seeds[7]);
   const low = game('low', seeds[8], seeds[9]);
   const loser = high.winner && (high.winner === high.a ? high.b : high.a);
-  return [high, low, game('last', loser, low.winner)];
+  const last = game('last', loser, low.winner);
+  // From a photo of the bracket: the loser of the first game got the 8th seed, whoever won the second.
+  if (loser && p.last === loser) last.winner = loser;
+  return [high, low, last];
 }
 
 /** Puts the bracket together round by round from the seeds and the score of each series. */
@@ -574,6 +577,63 @@ export function withSeriesScore(saved: SeasonPlayoffs, seeds: Record<Conf, strin
   if (x + y === 0) delete series[s.key];
   else series[s.key] = { a: s.a!, b: s.b!, x, y };
   return { seeds, auto: saved.seeds ? saved.auto : true, series };
+}
+
+/**
+ * What to save when the whole bracket is read from a photo: the seeds 1 to 8 of each conference and
+ * the score of each series. Seeds that are already the ones of your bracket go on following the
+ * standings; the others are kept as corrected by hand. The play-in is worked out from the 7th and 8th.
+ */
+export function withPhoto(
+  input: SeedsInput & { games: Record<string, Game>; myTeam: string | null },
+  read: Record<Conf, string[]>,
+  scores: Record<string, SeriesScore>,
+): Partial<SeasonPlayoffs> {
+  const { season, saved, games, myTeam } = input;
+  const mine = mySeeds(input);
+  const seeds = { ...mine };
+  const playIn = { ...saved.playIn };
+  let corrected = false;
+  for (const c of CONFS) {
+    const now = finalSeeds(mine[c], saved.playIn?.[c], season);
+    const next = now.map((id, i) => read[c][i] || id);
+    if (next.every((id, i) => id === now[i])) continue;
+    if (!hasPlayIn(season)) {
+      seeds[c] = next;
+      corrected = true;
+      continue;
+    }
+    const [high, last] = [next[6], next[7]];
+    const others = mine[c].filter((id) => id && !next.includes(id));
+    const fits =
+      next.slice(0, 6).every((id, i) => id === mine[c][i]) && mine[c].slice(6, 8).includes(high) && mine[c].slice(6, 10).includes(last);
+    if (!fits) {
+      seeds[c] = [...next, others[0] ?? '', others[1] ?? ''];
+      corrected = true;
+    }
+    const low = seeds[c].slice(8, 10).includes(last) ? last : undefined;
+    playIn[c] = { ...(high ? { high } : {}), ...(low ? { low } : {}), ...(last ? { last } : {}) };
+  }
+  const series = { ...saved.series };
+  for (const [key, v] of Object.entries(scores)) {
+    const old = series[key];
+    // Another pairing now: that score was of a series that is not played.
+    if (old && !((old.a === v.a && old.b === v.b) || (old.a === v.b && old.b === v.a))) delete series[key];
+    if (v.x + v.y === 0) continue;
+    if (myTeam === v.a || myTeam === v.b) {
+      // Your games of Game Day say it already.
+      const round = key === 'F' ? 4 : Number(key[1]);
+      const [w, l] = playedScore(playoffGames(games, myTeam === v.a ? v.b : v.a, season), winsNeeded(season, round));
+      if (w + l >= v.x + v.y) continue;
+    }
+    series[key] = v;
+  }
+  return {
+    seeds,
+    ...(corrected ? { auto: false, seen: standingsSeeds(input) } : { auto: saved.seeds ? saved.auto : true }),
+    ...(Object.keys(playIn).length ? { playIn } : {}),
+    series,
+  };
 }
 
 /* ------------------------------------------------------------------ */
