@@ -10,6 +10,7 @@ import { guessKind, photoClues, PhotoKind, readCalendarPhoto, readPhoto, readSta
 import { saveStandings, useStandings } from '../utils/standings';
 import { CalendarRows, useCalendarReview } from './CalendarPhoto';
 import { useMatchup } from './GameDay';
+import { photoLists } from './StandingsView';
 import { LineupSides, MovePlayer, useLineupReview } from './LineupPhoto';
 import { editRow, EditRow, mergeReadRows, MissingTeams, namesFor, ReviewRow, seasonTeams, validWL } from './StandingsView';
 
@@ -222,7 +223,7 @@ function SyncSheet({
 
   const apply = () => {
     if (use.standings && standingsToSave.length)
-      saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])));
+      saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])), photoLists(standingsToSave));
     if (use.calendar && calendar.toSave.length) calendar.save();
     if (use.lineups && lineups.sides.length) lineups.apply();
     onClose();

@@ -1,4 +1,4 @@
-import { AlertTriangle, Camera, Check, Gamepad2, Globe, Loader2, PenLine, Trophy, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Gamepad2, Globe, Loader2, PenLine, Trophy, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
@@ -26,6 +26,7 @@ import {
   sortStandings,
   STANDINGS_TAB_KEY,
   STANDINGS_WORLD_KEY,
+  tiedWith,
   useStandings,
   winPct,
   WL,
@@ -627,7 +628,7 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
                 ? t('«Real»: the real team after the same games; real life has played fewer, so ± is scaled to your games.')
                 : t('«Real»: the real team after the same number of games. ±: wins above or below it.'))}
             {!hasReal && t('No real results loaded for this season, so there is no comparison.')}{' '}
-            {t('Wrong number? Tap the team to correct it.')}
+            {t('Wrong number, or level teams in the wrong order? Tap the team to correct it.')}
           </p>
 
           {compared.length > 0 && (
@@ -706,12 +707,22 @@ export interface EditRow {
   w: string;
   l: string;
   read?: ReadRow;
+  /** Where each photo shows it: number of the photo and place from the top. */
+  seen?: { photo: number; at: number }[];
+}
+
+/** The teams of each photo from top to bottom: level teams are saved in that order. */
+export function photoLists(rows: EditRow[]): string[][] {
+  const lists: { id: string; at: number }[][] = [];
+  for (const r of rows) for (const { photo, at } of r.seen ?? []) (lists[photo] ??= []).push({ id: r.id, at });
+  return lists.filter(Boolean).map((l) => l.sort((a, b) => a.at - b.at).map((x) => x.id));
 }
 
 /** Adds the teams a photo read to the rows to check. */
 export function mergeReadRows(prev: EditRow[], read: ReadRow[], manual = false): EditRow[] {
   const next = [...prev];
-  for (const r of read) {
+  const photo = Math.max(-1, ...prev.flatMap((r) => (r.seen ?? []).map((s) => s.photo))) + 1;
+  for (const [place, r] of read.entries()) {
     const row: EditRow = {
       id: r.teamId,
       w: String(r.wl.w),
@@ -722,6 +733,8 @@ export function mergeReadRows(prev: EditRow[], read: ReadRow[], manual = false):
     // A later photo that agrees with its PCT wins over an earlier doubtful reading.
     if (at < 0) next.push(row);
     else if (manual || next[at].read?.status !== 'ok' || r.status === 'ok') next[at] = row;
+    const i = at < 0 ? next.length - 1 : at;
+    next[i] = { ...next[i], seen: [...(at < 0 ? [] : (prev[at]?.seen ?? [])), { photo, at: place }] };
   }
   return next;
 }
@@ -856,8 +869,24 @@ function ReviewSheet({
   const doubtful = rows.filter((r) => r.read?.status === 'check').length;
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
 
+  // Correcting one team: the ones level with it (with the W-L typed here), to put them in the game's order.
+  const [order, setOrder] = useState<string[] | null>(null);
+  const one = only ? rows.find((r) => r.id === only) : undefined;
+  const tied = one && validWL(one) ? tiedWith({ ...saved, [one.id]: { ...saved[one.id], w: Number(one.w), l: Number(one.l) } }, season, one.id) : null;
+  const level = tied && order && order.length === tied.ids.length && order.every((id) => tied.ids.includes(id)) ? order : (tied?.ids ?? []);
+  const move = (at: number, by: number) => {
+    const next = [...level];
+    [next[at], next[at + by]] = [next[at + by], next[at]];
+    setOrder(next);
+  };
+
   const save = () => {
-    saveStandings(ERA.id, season, Object.fromEntries(toSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])));
+    saveStandings(
+      ERA.id,
+      season,
+      Object.fromEntries(toSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])),
+      only ? (order ? [level] : []) : photoLists(toSave),
+    );
     onClose();
   };
 
@@ -880,7 +909,7 @@ function ReviewSheet({
           <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
           <div className="flex items-start justify-between gap-3">
             <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">
-              {only ? t('Correct W-L') : manual ? t('Standings by hand') : t('Check what was read')}
+              {only ? t('Correct the team') : manual ? t('Standings by hand') : t('Check what was read')}
             </h2>
             <button
               type="button"
@@ -958,6 +987,39 @@ function ReviewSheet({
             <p className="mt-2 text-[13px] text-slate-600">
               {t('No team found in the photo. Try a straighter photo, closer to the TV, of the Team Standings table.')}
             </p>
+          )}
+          {tied && level.length > 1 && (
+            <div className="mt-3">
+              <h3 className="text-[13px] font-bold text-slate-900">{t('Level on wins and losses')}</h3>
+              <p className="text-[12px] leading-snug text-slate-500">{t('Put them in the order your game shows.')}</p>
+              <ol className="mt-1">
+                {level.map((id, i) => (
+                  <li key={id} className="flex items-center gap-2 py-1 border-t border-slate-100 dark:border-slate-200 first:border-t-0">
+                    <span className="w-6 text-center text-[13px] font-semibold tabular-nums text-slate-500">{tied.first + i}</span>
+                    <TeamCrest teamId={id} size="sm" season={season} />
+                    <span className={`min-w-0 flex-1 truncate text-[14px] text-slate-900 ${id === only ? 'font-bold' : 'font-medium'}`}>
+                      <TeamName id={id} season={season} />
+                    </span>
+                    {([-1, 1] as const).map((by) => {
+                      const Icon = by < 0 ? ChevronUp : ChevronDown;
+                      const name = resolveIdentity(id, season, false)?.name ?? id;
+                      return (
+                        <button
+                          key={by}
+                          type="button"
+                          onClick={() => move(i, by)}
+                          disabled={i + by < 0 || i + by >= level.length}
+                          aria-label={by < 0 ? t('Move {team} up', { team: name }) : t('Move {team} down', { team: name })}
+                          className="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer hover:border-slate-400 disabled:opacity-30 disabled:cursor-default"
+                        >
+                          <Icon className="w-5 h-5" />
+                        </button>
+                      );
+                    })}
+                  </li>
+                ))}
+              </ol>
+            </div>
           )}
           {!manual && (
             <p className="mt-2 text-[11.5px] text-slate-500">

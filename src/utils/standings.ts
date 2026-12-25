@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { EraId } from '../data/eras';
-import { TEAM_MAP } from '../data/era';
+import { TEAMS } from '../data/era';
 import { useMyTeam } from '../myTeam';
 import { Conference, SeasonId } from '../types/nba';
 import { postseasonStart, seasonMilestones } from './agenda';
@@ -14,6 +14,11 @@ import { Game, notedGamesOf, RealGame, useGameDaySaved } from './gameDay';
 export interface WL {
   w: number;
   l: number;
+  /**
+   * Place in the conference when the standings were last saved. It only breaks ties: the game's
+   * tiebreakers are not known, so level teams keep the order of the photo or the one you set.
+   */
+  tie?: number;
 }
 
 export interface SeasonStandings {
@@ -51,7 +56,8 @@ function clean(input: unknown): Stored {
     const s = raw as Partial<SeasonStandings> | null;
     if (!s || typeof s !== 'object' || !s.rows || typeof s.rows !== 'object') continue;
     const rows: Record<string, WL> = {};
-    for (const [id, wl] of Object.entries(s.rows)) if (isWL(wl)) rows[id] = { w: Math.round(wl.w), l: Math.round(wl.l) };
+    for (const [id, wl] of Object.entries(s.rows)) 
+      if (isWL(wl)) rows[id] = { w: Math.round(wl.w), l: Math.round(wl.l), ...(Number.isFinite(wl.tie) ? { tie: wl.tie } : {}) };
     if (!Object.keys(rows).length) continue;
     out[season] = {
       rows,
@@ -129,7 +135,7 @@ function withNoted(s: SeasonStandings, team: string, now: NotedResults, end: str
   const bump = (id: string, r: 'W' | 'L', by: number) => {
     const wl = rows[id];
     if (!wl) return;
-    rows[id] = r === 'W' ? { w: Math.max(0, wl.w + by), l: wl.l } : { w: wl.w, l: Math.max(0, wl.l + by) };
+    rows[id] = r === 'W' ? { ...wl, w: Math.max(0, wl.w + by) } : { ...wl, l: Math.max(0, wl.l + by) };
     changed = true;
   };
   const other = (r: 'W' | 'L') => (r === 'W' ? 'L' : 'W');
@@ -195,13 +201,104 @@ export function useStandings(era: EraId, season: SeasonId): SeasonStandings | nu
   return useMemo(() => (saved ? withNoted(saved, team, now, postseasonStart(season)) : null), [saved, team, now, season]);
 }
 
-/** Merges these W-L into the season (teams not given keep what they had, with your results so far). */
-export function saveStandings(era: EraId, season: SeasonId, rows: Record<string, WL>) {
+/* The order of level teams --------------------------------------------- */
+
+/** The teams with a W-L, by conference and in the order of the table. */
+export function conferenceOrder(rows: Record<string, WL>, season: SeasonId): Record<Conference, { id: string; wl: WL }[]> {
+  const out: Record<Conference, { id: string; wl: WL }[]> = { East: [], West: [] };
+  for (const team of TEAMS) if (rows[team.id]) out[teamAlignment(team, season).conference].push({ id: team.id, wl: rows[team.id] });
+  return { East: sortStandings(out.East), West: sortStandings(out.West) };
+}
+
+/** Teams of the same conference with the same W-L as this one, itself included, in the order of the table. */
+export function tiedWith(rows: Record<string, WL>, season: SeasonId, id: string): { ids: string[]; first: number } {
+  const wl = rows[id];
+  for (const list of Object.values(conferenceOrder(rows, season))) {
+    if (!wl || !list.some((x) => x.id === id)) continue;
+    const level = list.filter((x) => x.wl.w === wl.w && x.wl.l === wl.l);
+    return { ids: level.map((x) => x.id), first: list.indexOf(level[0]) + 1 };
+  }
+  return { ids: [], first: 0 };
+}
+
+/**
+ * Joins the lists read from several photos (each from top to bottom) into as few as possible: two
+ * photos of the same table share teams, or one starts where the other ends. A list is cut where the
+ * win % goes up, because another table starts there (a photo by divisions).
+ */
+function joinLists(lists: string[][], rows: Record<string, WL>): string[][] {
+  const pct = (id: string) => winPct(rows[id]);
+  const runs: string[][] = [];
+  for (const list of lists) {
+    let run: string[] = [];
+    for (const id of list) {
+      if (run.length && pct(id) > pct(run[run.length - 1])) {
+        runs.push(run);
+        run = [];
+      }
+      run.push(id);
+    }
+    if (run.length) runs.push(run);
+  }
+  const last = (run: string[]) => run[run.length - 1];
+  runs.sort((a, b) => pct(b[0]) - pct(a[0]) || pct(last(b)) - pct(last(a)));
+  const out: string[][] = [];
+  for (const run of runs) {
+    const into = out.find((o) => run.some((id) => o.includes(id)) || pct(last(o)) >= pct(run[0]));
+    if (!into) {
+      out.push([...run]);
+      continue;
+    }
+    // Each new team goes right after the one above it in its photo (or before the first one they share).
+    let at = into.indexOf(run.find((id) => into.includes(id)) ?? '');
+    if (at < 0) at = into.length;
+    for (const id of run) {
+      const known = into.indexOf(id);
+      if (known < 0) into.splice(at++, 0, id);
+      else at = known + 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Notes the place of every team, with the level ones in the order of these lists (each from top to
+ * bottom: a photo of the table, or the order you set). Teams in no list keep the order they had.
+ */
+function placed(rows: Record<string, WL>, season: SeasonId, lists: string[][]): Record<string, WL> {
+  const out = { ...rows };
+  for (const table of Object.values(conferenceOrder(rows, season))) {
+    const order = table.map((x) => x.id);
+    const here = new Set(order);
+    for (const list of joinLists(lists.map((l) => l.filter((id) => here.has(id))), rows)) {
+      // Within each group of level teams, those in the list take the places they had among them, in its order.
+      const groups = new Map<string, string[]>();
+      for (const id of list) {
+        const key = `${rows[id].w}-${rows[id].l}`;
+        groups.set(key, [...(groups.get(key) ?? []), id]);
+      }
+      for (const ids of groups.values()) {
+        const places = ids.map((id) => order.indexOf(id)).sort((a, b) => a - b);
+        ids.forEach((id, i) => (order[places[i]] = id));
+      }
+    }
+    order.forEach((id, i) => (out[id] = { ...rows[id], tie: i }));
+  }
+  return out;
+}
+
+/**
+ * Merges these W-L into the season (teams not given keep what they had, with your results so far).
+ * `lists` give the order of the level teams: see `placed`.
+ */
+export function saveStandings(era: EraId, season: SeasonId, rows: Record<string, WL>, lists: string[][] = []) {
   const all = read(era);
   const { rows: before, base } = current(era, season);
+  const next = { ...before };
+  for (const [id, wl] of Object.entries(rows)) next[id] = { ...before[id], ...wl };
   write(era, {
     ...all,
-    [season]: { rows: { ...before, ...rows }, updated: new Date().toISOString(), ...(base ? { base } : {}) },
+    [season]: { rows: placed(next, season, lists), updated: new Date().toISOString(), ...(base ? { base } : {}) },
   });
 }
 
@@ -277,9 +374,9 @@ export const gamesBehind = (leader: WL, team: WL) => (leader.w - team.w + (team.
 
 export const winPct = (r: WL) => (r.w + r.l ? r.w / (r.w + r.l) : 0);
 
-/** Sorted best first: win %, then wins. */
+/** Sorted best first: win %, then wins; level teams, in the order of the photo or the one you set. */
 export function sortStandings<T extends { wl: WL }>(rows: T[]): T[] {
-  return [...rows].sort((a, b) => winPct(b.wl) - winPct(a.wl) || b.wl.w - a.wl.w || a.wl.l - b.wl.l);
+  return [...rows].sort((a, b) => winPct(b.wl) - winPct(a.wl) || b.wl.w - a.wl.w || a.wl.l - b.wl.l || (a.wl.tie ?? 99) - (b.wl.tie ?? 99));
 }
 
 /**
@@ -310,16 +407,9 @@ export interface TeamStanding {
 export function useTeamStandings(era: EraId, season: SeasonId): Record<string, TeamStanding> {
   const saved = useStandings(era, season);
   if (!saved) return {};
-  const byConf: Record<string, { id: string; wl: WL }[]> = {};
-  for (const [id, wl] of Object.entries(saved.rows)) {
-    const team = TEAM_MAP[id];
-    if (!team) continue;
-    const { conference } = teamAlignment(team, season);
-    (byConf[conference] ??= []).push({ id, wl });
-  }
   const out: Record<string, TeamStanding> = {};
-  for (const [conference, list] of Object.entries(byConf)) {
-    sortStandings(list).forEach((r, i) => (out[r.id] = { wl: r.wl, rank: i + 1, conference: conference as Conference }));
+  for (const [conference, list] of Object.entries(conferenceOrder(saved.rows, season))) {
+    list.forEach((r, i) => (out[r.id] = { wl: r.wl, rank: i + 1, conference: conference as Conference }));
   }
   return out;
 }
