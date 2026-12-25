@@ -4,8 +4,8 @@ import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
-import { useTeamLook } from '../teamLook';
 import NextGame from './NextGame';
+import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openStandings, useTeamStandings } from '../utils/standings';
 import { postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
@@ -49,6 +49,7 @@ import { computeLeagueRosters } from '../utils/rosterEngine';
 import { LineupNote, LineupPhotoButton, MovePlayer } from './LineupPhoto';
 import { SeasonCalendarSheet } from './SeasonCalendar';
 import { TeamCrest } from './TeamCrest';
+import GameHeader, { type GameHeaderSide } from './GameHeader';
 
 /* ------------------------------------------------------------------ */
 /* Shared data                                                         */
@@ -261,36 +262,20 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
   );
 }
 
-/**
- * W-L (tap it for the standings) and whether the team plays at home or away: in one line, or in
- * two on narrow phones and, on any phone, when the score takes the middle (`narrow`).
- */
-function RecordLine({ wl, away, linked, narrow }: { wl?: { w: number; l: number }; away: boolean; linked: boolean; narrow: boolean }) {
-  const { t } = usePrefs();
-  return (
-    <div className="text-[12px] text-[#cbd5e1] tabular-nums whitespace-nowrap truncate">
-      {wl && (
-        <>
-          {linked ? (
-            <button type="button" onClick={openStandings} className="font-bold text-[#fff] cursor-pointer hover:underline" title={t('Standings')}>
-              {wl.w}-{wl.l}
-            </button>
-          ) : (
-            <b className="text-[#fff]">
-              {wl.w}-{wl.l}
-            </b>
-          )}
-          <span className={narrow ? 'hidden sm:inline' : 'max-[359px]:hidden'}> · </span>
-        </>
-      )}
-      <span className={narrow ? 'block sm:inline' : 'max-[359px]:block'}>{away ? t('Away') : t('Home')}</span>
-    </div>
-  );
-}
-
 /** Teams of a conference with a W-L before its places mean something. */
 const MIN_RANKED = 8;
 
+/** Basketball in the same line style as the other icons. */
+function Basketball() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="12" r="10" />
+      <path d="M2 12h20M12 2v20M5 5c4 4 4 10 0 14M19 5c-4 4-4 10 0 14" />
+    </svg>
+  );
+}
+
+/** The header of a game, shared with the other sports: here goes what basketball puts in it. */
 function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, day, game, games, onScore }: {
   season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
@@ -332,90 +317,49 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   });
   const headlineVars = 'conf' in headline.vars ? { ...headline.vars, conf: t(String(headline.vars.conf)) } : headline.vars;
   const myWl = standings[myTeam]?.wl ?? (myRecord && myRecord.w + myRecord.l > 0 ? myRecord : undefined);
+  const side = (id: string, look: TeamLook | null | undefined, home: boolean, wl: { w: number; l: number } | undefined, five: PlayerProfile[], linked: boolean): GameHeaderSide => ({
+    name: look?.name ?? id,
+    abbr: look?.abbr ?? id,
+    logo: look?.logo,
+    color: look?.primary ?? '',
+    color2: look?.secondary,
+    home,
+    record: wl && `${wl.w}-${wl.l}`,
+    onRecord: linked ? openStandings : undefined,
+    average: five.length > 0 ? teamOvr(five) : undefined,
+  });
   return (
-    <div className="bg-brand-navy text-[#fff]">
-      <div className="flex items-center gap-2 px-3.5 pt-2.5">
-        <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-brand-orange truncate">🏀 {label}</span>
-        {action && <span className="ml-auto shrink-0">{action}</span>}
-      </div>
-      <h3 className="px-3.5 pt-2 pb-3 font-condensed text-[23px] sm:text-[28px] font-bold leading-[1.12] text-balance text-[#fff]">
-        {t(headline.text, headlineVars)}
-      </h3>
-      <div className="flex items-center gap-2.5 px-3.5 py-2.5 border-t border-[#ffffff1f]">
-        <TeamCrest teamId={myTeam} />
-        <div className="min-w-0 flex-1 leading-tight">
-          <div className="font-bold text-[15px] truncate">{me?.name}</div>
-          <RecordLine wl={myWl} away={Boolean(game.away)} linked={Boolean(standings[myTeam])} narrow={Boolean(game.result)} />
-        </div>
-        {game.result ? (
-          <button
-            type="button"
-            disabled={!onScore}
-            onClick={onScore}
-            className={`mx-auto text-center leading-none shrink-0 ${onScore ? 'cursor-pointer rounded-lg px-1.5 py-1 -my-1 hover:bg-[#ffffff14]' : 'cursor-default'}`}
-            aria-label={onScore ? t('Change result') : t('Your result')}
-          >
-            {game.score && <div className="font-condensed text-[22px] font-bold tabular-nums text-[#fff] whitespace-nowrap">{game.score[0]}-{game.score[1]}</div>}
-            <span
-              className={`inline-block mt-1 rounded px-1.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${
-                game.result === 'W' ? 'bg-[#16a34a] text-[#fff]' : 'bg-[#dc2626] text-[#fff]'
-              }`}
-            >
-              {game.result === 'W' ? t('Win') : t('Loss')}
-            </span>
-          </button>
-        ) : (
-          <div className="mx-auto font-condensed text-xl font-bold text-[#cbd5e1]">VS</div>
+    <GameHeader
+      icon={<Basketball />}
+      when={label}
+      headline={t(headline.text, headlineVars)}
+      outcome={game.result ? { won: game.result === 'W', text: game.result === 'W' ? t('Win') : t('Loss') } : undefined}
+      action={action}
+      me={side(myTeam, me, !game.away, myWl, mine, standings[myTeam] !== undefined)}
+      rival={side(rival, them, Boolean(game.away), standings[rival]?.wl, theirs, true)}
+      score={game.result && game.score ? [game.score[0], game.score[1]] : undefined}
+      onScore={onScore}
+      resultIcon={<Pencil />}
+      facts={<>
+        {h2h?.real && (
+          <span>
+            {t('In real life')}: <b className={h2h.real.won ? 'w' : 'l'}>{h2h.real.won ? t('W') : t('L')} {h2h.real.pts}-{h2h.real.opp}</b>
+            {h2h.series && h2h.series.n > 1 && <> <span>({t('{i} of {n}', { i: h2h.real.game, n: h2h.series.n })})</span></>}
+          </span>
         )}
-        <div className="min-w-0 flex-1 leading-tight text-right">
-          <div className="font-bold text-[15px] truncate">{them?.name}</div>
-          <RecordLine wl={standings[rival]?.wl} away={!game.away} linked narrow={Boolean(game.result)} />
-        </div>
-        <TeamCrest teamId={rival} />
-      </div>
-      {(onScore || mine.length > 0 || h2h?.real || h2h?.series) && (
-        <div className="flex items-end gap-2 px-3.5 py-2 border-t border-[#ffffff1f] text-[11.5px] text-[#cbd5e1] leading-snug">
-          <div className="flex-1 min-w-0 flex flex-wrap gap-x-3 gap-y-0.5">
-          {h2h?.real && (
-            <span>
-              {t('In real life')}:{' '}
-              <b className={`whitespace-nowrap ${h2h.real.won ? 'text-[#86efac]' : 'text-[#fda4af]'}`}>
-                {h2h.real.won ? t('W') : t('L')} {h2h.real.pts}-{h2h.real.opp}
-              </b>
-              {h2h.series && h2h.series.n > 1 && <> ({t('game {i} of {n}', { i: h2h.real.game, n: h2h.series.n })})</>}
-            </span>
-          )}
-          {h2h?.series && (
-            <span>
-              {t('Real season series')}: <b className="text-[#fff] tabular-nums">{h2h.series.w}-{h2h.series.l}</b>
-            </span>
-          )}
-          {h2h && h2h.mine.w + h2h.mine.l > 0 && (
-            <span>
-              {t('Your series')}: <b className="text-[#fff] tabular-nums">{h2h.mine.w}-{h2h.mine.l}</b>
-            </span>
-          )}
-          {mine.length > 0 && theirs.length > 0 && (
-            <span title={t('Average OVR of the starting five')}>
-              {t('Averages')}: <b className="text-[#fff] tabular-nums">{teamOvr(mine)}-{teamOvr(theirs)}</b>
-            </span>
-          )}
-          </div>
-          {onScore && (
-            <button
-              type="button"
-              onClick={onScore}
-              aria-label={game.result ? t('Change result') : t('Note result')}
-              className="shrink-0 -my-1.5 inline-flex items-center gap-1 min-h-8 text-[12.5px] font-semibold text-brand-orange underline underline-offset-2 cursor-pointer whitespace-nowrap"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              {t('Result')}
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+        {h2h?.series && <span>{t('Real season series')}: <b>{h2h.series.w}-{h2h.series.l}</b></span>}
+        {h2h && h2h.mine.w + h2h.mine.l > 0 && <span>{t('Your series')}: <b>{h2h.mine.w}-{h2h.mine.l}</b></span>}
+      </>}
+      labels={{ home: t('Home'), away: t('Visitor'), average: t('Avg'), averageTitle: t('Average OVR of the starting five'), result: t('Result'), editResult: t('Change') }}
+    />
   );
+}
+
+/** Day of the game in the header: "Today" / "Sat 14 Dec". */
+function useDayLabel() {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  return (day: string, today: string) => (day === today ? t('Today') : fmt(day, { weekday: 'short', day: 'numeric', month: 'short' }));
 }
 
 /** Label for the game in focus: "Today · home" / "Sat 14 Dec · away". */
@@ -1212,7 +1156,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
   const openCalendar = onOpenCalendar ?? onOpen;
   const { t } = usePrefs();
   const m = useMatchup(state, null, onSetDay);
-  const gameLabel = useGameLabel();
+  const dayLabel = useDayLabel();
   const [editing, setEditing] = useState<string | true | false>(false);
   const [scoring, setScoring] = useState<string | null>(null);
   if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
@@ -1298,14 +1242,14 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state
         theirs={m.theirs}
         myRecord={m.record}
         h2h={m.h2h}
-        label={`Game Day · ${gameLabel(m.focus, m.game, m.day, false, true)}`}
+        label={dayLabel(m.focus, m.day)}
         day={m.focus}
         game={m.game}
         games={m.games}
         onScore={() => setScoring(m.focus)}
         action={
-          <button type="button" onClick={openCalendar} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] cursor-pointer">
-            <CalendarDays className="w-3.5 h-3.5" />
+          <button type="button" onClick={openCalendar}>
+            <CalendarDays />
             {t('Calendar')}
           </button>
         }
@@ -1619,7 +1563,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
     setShownDay(m.day);
     setSelected(null);
   }
-  const gameLabel = useGameLabel();
+  const dayLabel = useDayLabel();
   const [editDay, setEditDay] = useState<string | null>(null);
   const [scoreDay, setScoreDay] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -1760,13 +1704,13 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           theirs={m.theirs}
           myRecord={m.record}
           h2h={m.h2h}
-          label={gameLabel(focus, m.game, m.day, false, true)}
+          label={dayLabel(focus, m.day)}
           day={focus}
           game={m.game}
           games={m.games}
           onScore={() => setScoreDay(focus)}
           action={
-            <button type="button" onClick={() => setEditDay(focus)} className="inline-flex items-center gap-1 text-[12px] text-[#cbd5e1] hover:text-[#fff] underline underline-offset-2 cursor-pointer">
+            <button type="button" onClick={() => setEditDay(focus)}>
               {t('Edit')}
             </button>
           }
