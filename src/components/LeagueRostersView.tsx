@@ -512,7 +512,7 @@ export function LeagueRostersView({
                             onClick={() => setSelectedTeamId(team.id)}
                             className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-left text-xs transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-slate-900 text-white font-medium'
+                                ? 'crest-on-dark bg-slate-900 text-white font-medium'
                                 : 'text-slate-700 hover:bg-slate-100'
                             }`}
                           >
