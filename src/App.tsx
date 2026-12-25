@@ -212,9 +212,14 @@ export default function App({
       ? 'queue'
       : initialTab
   );
+  // A new visit starts the Standings view over, on the tab it was asked for (it may be open already).
+  const [standingsVisit, setStandingsVisit] = useState(0);
   // The Agenda's standings card and the W-L in Game Day open the Standings tab.
   useEffect(() => {
-    const open = () => setActiveTab('standings');
+    const open = () => {
+      setActiveTab('standings');
+      setStandingsVisit((n) => n + 1);
+    };
     window.addEventListener(OPEN_STANDINGS_EVENT, open);
     return () => window.removeEventListener(OPEN_STANDINGS_EVENT, open);
   }, []);
@@ -835,7 +840,7 @@ export default function App({
           )}
 
           {activeTab === 'draft' && <DraftStars state={state} />}
-          {activeTab === 'standings' && <StandingsView state={state} onSetDay={handleSetAgendaDay} />}
+          {activeTab === 'standings' && <StandingsView key={standingsVisit} state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
             <TransactionLogView

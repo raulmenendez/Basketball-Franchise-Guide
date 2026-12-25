@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore, useState } from 'react';
 import type { EraId } from '../data/eras';
 import { Conference, SeasonId } from '../types/nba';
-import { addDays, playoffsStart, postseasonEnd } from './agenda';
+import { addDays, daysBetween, playoffsStart, postseasonEnd, postseasonStart } from './agenda';
 import type { Game } from './gameDay';
 import { conferenceCuts, sortStandings, winPct, WL } from './standings';
 
@@ -452,6 +452,128 @@ export function nextGameDay(games: Record<string, Game>, season: SeasonId, agend
   if (agendaDay && agendaDay > day && agendaDay <= to) day = agendaDay;
   while (games[day] && day < to) day = addDays(day, 1);
   return day;
+}
+
+/* ------------------------------------------------------------------ */
+/* Where your team is in its playoffs (Agenda and Game Day)             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The regular season is over for your team: the save's day is in the playoffs (up to the last
+ * Finals day), or your last regular-season game, days before them, has its result.
+ */
+export function inPostseason(games: Record<string, Game>, season: SeasonId, day: string): boolean {
+  const start = postseasonStart(season);
+  if (day >= start) return day <= postseasonEnd(season);
+  if (daysBetween(day, start) > 7) return false;
+  const last = Object.keys(games)
+    .filter((d) => d < start && daysBetween(d, start) <= 7)
+    .sort()
+    .pop();
+  return Boolean(last && last <= day && games[last].result);
+}
+
+export interface PlayoffRun {
+  /**
+   * unknown: the standings do not say who plays whom yet · missed: out of the playoffs ·
+   * playIn: your play-in game · playing: a series going on · waiting: for your next rival ·
+   * out: eliminated · champion.
+   */
+  stage: 'unknown' | 'missed' | 'playIn' | 'playing' | 'waiting' | 'out' | 'champion';
+  conf: Conf;
+  /** Your series by round (index 0 = first round), up to the current one. */
+  path: (Series | undefined)[];
+  /** The current series, or the last one you played. */
+  series?: Series;
+  rival?: string;
+  /** Games won, yours first. */
+  score: [number, number];
+  /** Your games of that series with a result, in order. */
+  played: [string, Game][];
+  /** Whether you are at home in each game of the series (undefined when it is not known). */
+  home: (boolean | undefined)[];
+  /** Your next game: the one in your calendar, or else a proposed day. */
+  next?: { n: number; day: string; game: Game; noted: boolean };
+  /** Your play-in game. */
+  playIn?: PlayInGame;
+  /** Series still going on whose winner will be your next rival (or lead to it). */
+  feeders: Series[];
+  /** Play-in games still to be played that lead to your rival. */
+  playInFeeders: PlayInGame[];
+}
+
+/** Series going on that decide the teams of this one. */
+function feedersOf(s: Series, b: Bracket): Series[] {
+  if (s.round === 1) return [];
+  const from =
+    s.round === 4
+      ? [b.rounds.W[2][0], b.rounds.E[2][0]]
+      : [0, 1].map((k) => b.rounds[s.conf!][s.round - 2][Number(s.key.slice(2)) * 2 + k]);
+  return from.flatMap((f) => (f.winner ? [] : f.a && f.b ? [f] : [...feedersOf(f, b), ...(f.round === 1 ? [f] : [])]));
+}
+
+/** The series the winner of this one goes to. */
+const seriesAfter = (s: Series, b: Bracket): Series | undefined =>
+  s.round === 4 ? undefined : s.round === 3 ? b.final : b.rounds[s.conf!][s.round][Number(s.key.slice(2)) >> 1];
+
+export function playoffRun(input: MyBracketInput & { myTeam: string; day: string }): PlayoffRun | null {
+  const { season, teams, rows, saved, games, myTeam, day } = input;
+  const team = teams.find((x) => x.id === myTeam);
+  if (!team) return null;
+  const conf: Conf = team.conference === 'East' ? 'E' : 'W';
+  const seeds = mySeeds(input)[conf];
+  const count = hasPlayIn(season) ? 10 : 8;
+  const base = { conf, path: [], score: [0, 0] as [number, number], played: [], home: [], feeders: [], playInFeeders: [] };
+  if (seeds.slice(0, count).filter(Boolean).length < count) return { ...base, stage: 'unknown' };
+  if (!seeds.slice(0, count).includes(myTeam)) return { ...base, stage: 'missed' };
+
+  const b = myBracket(input);
+  const pending = hasPlayIn(season) ? playInGames(seeds, saved.playIn?.[conf]).filter((g) => !g.winner && g.a && g.b) : [];
+  const s = seriesOfTeam(b, myTeam);
+  if (!s) {
+    // Seeds 7 to 10 until they win a place: their latest play-in game.
+    const mine = playInGames(seeds, saved.playIn?.[conf]).filter((g) => g.a === myTeam || g.b === myTeam).pop();
+    if (mine?.winner) return { ...base, stage: 'out' };
+    if (mine?.a && mine.b) return { ...base, stage: 'playIn', playIn: mine };
+    return { ...base, stage: 'waiting', playInFeeders: pending.filter((g) => g.key === 'low') };
+  }
+
+  const path = [1, 2, 3, 4].map((round) => allSeries(b).find((x) => x.round === round && (x.a === myTeam || x.b === myTeam)));
+  const rival = s.a === myTeam ? s.b : s.a;
+  const score: [number, number] = s.a === myTeam ? [s.x, s.y] : [s.y, s.x];
+  if (!rival) {
+    const seedToCome = s.round === 1 ? (b.seedOf[myTeam] === 2 ? 'high' : 'last') : null;
+    const before = pending.filter((g) => seedToCome === null || g.key === seedToCome || seedToCome === 'last');
+    return { ...base, stage: 'waiting', path, series: s, feeders: feedersOf(s, b).filter((f) => f.a && f.b), playInFeeders: s.round === 1 ? before : [] };
+  }
+  const list = playoffGames(games, rival, season);
+  const played = list.filter(([, g]) => g.result);
+  const host = homeCourt(s, b, season, rows);
+  const pattern = homePattern(season, s.round);
+  const home = pattern.map((x, i) => (played[i] ? !played[i][1].away : host === undefined ? undefined : x === (host === myTeam)));
+  const shared = { ...base, path, series: s, rival, score, played, home };
+  if (s.winner) return { ...shared, stage: s.winner !== myTeam ? 'out' : 'champion' };
+
+  const n = s.x + s.y + 1;
+  const planned = list.find(([, g]) => !g.result);
+  const away = home[n - 1] === false;
+  const after = seriesAfter(s, b);
+  return {
+    ...shared,
+    stage: 'playing',
+    next: planned
+      ? { n, day: planned[0], game: planned[1], noted: true }
+      : { n, day: nextGameDay(games, season, day), game: { rival, ...(away ? { away: true } : {}) }, noted: false },
+    feeders: after ? feedersOf(after, b).filter((f) => f.key !== s.key && f.a && f.b) : [],
+  };
+}
+
+/** What to save when a series gets a score typed by hand (0-0 forgets it); the seeds are noted with it. */
+export function withSeriesScore(saved: SeasonPlayoffs, seeds: Record<Conf, string[]>, s: Series, x: number, y: number): Partial<SeasonPlayoffs> {
+  const series = { ...saved.series };
+  if (x + y === 0) delete series[s.key];
+  else series[s.key] = { a: s.a!, b: s.b!, x, y };
+  return { seeds, auto: saved.seeds ? saved.auto : true, series };
 }
 
 /* ------------------------------------------------------------------ */
