@@ -37,6 +37,7 @@ import {
   usePlayoffs,
   useRealBracket,
   winsNeeded,
+  withSeriesScore,
 } from '../utils/playoffs';
 import { WL } from '../utils/standings';
 import type { SeasonTeam } from './StandingsView';
@@ -57,7 +58,7 @@ interface CrestProps {
 }
 
 /** Team badge at any size; a dashed box while the team is not known. */
-function Crest({ id, season, size, real, dim, mine }: CrestProps) {
+export function Crest({ id, season, size, real, dim, mine }: CrestProps) {
   const { getLook } = useTeamLook();
   const look = id ? getLook(id, season, real) : null;
   const box = { width: size, height: size };
@@ -94,7 +95,7 @@ function Crest({ id, season, size, real, dim, mine }: CrestProps) {
   );
 }
 
-function useSeriesText(season: SeasonId, real?: boolean) {
+export function useSeriesText(season: SeasonId, real?: boolean) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const name = (id?: string) => (id ? (getLook(id, season, real)?.name ?? id) : t('To be decided'));
@@ -350,7 +351,8 @@ function WideBracket({ bracket, season, width: W, myTeam, real, onOpen }: DrawPr
   );
 }
 
-function BracketPanel(props: Omit<DrawProps, 'width'>) {
+/** `bare`: without its own frame, inside another card. */
+export function BracketPanel({ bare, ...props }: Omit<DrawProps, 'width'> & { bare?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
@@ -363,7 +365,7 @@ function BracketPanel(props: Omit<DrawProps, 'width'>) {
     return () => o.disconnect();
   }, []);
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4">
+    <section className={bare ? 'pb-1 pt-1.5' : 'rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4'}>
       <div ref={ref} className="overflow-hidden">
         {width > 0 && (width < 600 ? <VerticalBracket {...props} width={Math.min(width, 460)} /> : <WideBracket {...props} width={width} />)}
       </div>
@@ -563,12 +565,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
           rows={rows}
           agendaDay={agendaDay}
           typed={Boolean(saved.series?.[shown.key])}
-          onScore={(x, y) => {
-            const series = { ...saved.series };
-            if (x + y === 0) delete series[shown.key];
-            else series[shown.key] = { a: shown.a!, b: shown.b!, x, y };
-            save({ ...noted, series });
-          }}
+          onScore={(x, y) => save(withSeriesScore(saved, seeds, shown, x, y))}
           onClose={() => setOpen(null)}
         />
       )}
@@ -713,7 +710,7 @@ function Scoreboard({ s, bracket, season, real, first }: { s: Series; bracket: B
   );
 }
 
-function SeriesSheet({
+export function SeriesSheet({
   s,
   bracket,
   season,
@@ -721,7 +718,9 @@ function SeriesSheet({
   rows,
   agendaDay,
   typed,
+  noting,
   onScore,
+  onDay,
   onClose,
 }: {
   s: Series;
@@ -732,7 +731,11 @@ function SeriesSheet({
   agendaDay: string | null;
   /** The score was typed, not worked out from your games. */
   typed: boolean;
+  /** Opens with the next game ready to type. */
+  noting?: boolean;
   onScore: (x: number, y: number) => void;
+  /** Day of a game just noted. */
+  onDay?: (day: string) => void;
   onClose: () => void;
 }) {
   const { t } = usePrefs();
@@ -764,7 +767,7 @@ function SeriesSheet({
         </>
       ) : (
         <>
-          <GameList s={s} bracket={bracket} season={season} myTeam={myTeam!} rival={rival} rows={rows} agendaDay={agendaDay} onNoted={() => onScore(0, 0)} />
+          <GameList s={s} bracket={bracket} season={season} myTeam={myTeam!} rival={rival} rows={rows} agendaDay={agendaDay} noting={noting} onNoted={(day) => (onScore(0, 0), onDay?.(day))} />
           <button type="button" onClick={() => setScoreOnly(true)} className="mt-1 min-h-10 cursor-pointer text-[13px] font-semibold text-slate-700 underline">
             {t('Only the score of the series')}
           </button>
@@ -851,6 +854,7 @@ function GameList({
   rival,
   rows,
   agendaDay,
+  noting,
   onNoted,
 }: {
   s: Series;
@@ -860,8 +864,9 @@ function GameList({
   rival: string;
   rows?: Record<string, WL>;
   agendaDay: string | null;
+  noting?: boolean;
   /** A game was noted: the seeds are noted with it. */
-  onNoted: () => void;
+  onNoted: (day: string) => void;
 }) {
   const { t, lang } = usePrefs();
   const { saved, setGame } = useGameDaySaved(ERA.id, myTeam);
@@ -870,7 +875,7 @@ function GameList({
   const planned = all.filter(([, g]) => !g.result);
   const host = homeCourt(s, bracket, season, rows);
   const pattern = homePattern(season, s.round);
-  const [editing, setEditing] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | null>(noting && !s.winner ? played.length : null);
   const over = Boolean(s.winner);
   const fmt = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short' }).replace('.', '');
   return (
@@ -924,7 +929,7 @@ function GameList({
                 onSave={(day, atHome, score) => {
                   if (entry && entry[0] !== day) setGame(entry[0], null);
                   setGame(day, { rival, ...(atHome ? {} : { away: true }), result: score[0] > score[1] ? 'W' : 'L', score });
-                  onNoted();
+                  onNoted(day);
                   setEditing(null);
                 }}
               />

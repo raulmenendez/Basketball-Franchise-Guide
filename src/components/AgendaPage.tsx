@@ -83,7 +83,7 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
         {tab('franchise', t('Franchise'))}
       </div>
       {mode === 'date' ? (
-        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} />
+        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} onOpenSeasons={() => setMode('seasons')} />
       ) : mode === 'seasons' ? (
         <SeasonsView state={state} onOpenSeason={onOpenSeason} onAdvance={onAdvance} />
       ) : (

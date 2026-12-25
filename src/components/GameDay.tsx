@@ -7,7 +7,7 @@ import { useMyTeam } from '../myTeam';
 import NextGame from './NextGame';
 import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
-import { openStandings, useTeamStandings } from '../utils/standings';
+import { openBracket, openStandings, useTeamStandings } from '../utils/standings';
 import { postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
@@ -44,9 +44,13 @@ import {
   useGameDayData,
   useGameDaySaved,
 } from '../utils/gameDay';
-import { gameHeadline } from '../utils/gameHeadline';
+import { usePlayoffRun } from '../utils/playoffRun';
+import type { Series } from '../utils/playoffs';
+import { gameHeadline, seriesHeadline } from '../utils/gameHeadline';
 import { computeLeagueRosters } from '../utils/rosterEngine';
 import { LineupNote, LineupPhotoButton, MovePlayer } from './LineupPhoto';
+import { OtherSeries, RunCard, SeriesStrip } from './PlayoffRun';
+import { SeriesSheet, useSeriesText } from './Playoffs';
 import { SeasonCalendarSheet } from './SeasonCalendar';
 import { TeamCrest } from './TeamCrest';
 import GameHeader, { type GameHeaderSide } from './GameHeader';
@@ -78,8 +82,11 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   // Your W-L is the regular season's: the play-in and the playoffs do not count.
   const noted = useMemo(() => record(games.filter(([d]) => d < postseasonStart(season))), [games, season]);
   const nextDay = games.find(([d]) => d >= day)?.[0] ?? null;
-  const focus = focusDay && saved.games[focusDay] ? focusDay : nextDay;
-  const game = focus ? saved.games[focus] : undefined;
+  // In the playoffs the next game comes from your series, noted in the calendar or not.
+  const playoffs = usePlayoffRun(season, state.agendaDates?.[season] ?? null);
+  const planned = playoffs.run?.next;
+  const focus = focusDay && saved.games[focusDay] ? focusDay : (planned?.day ?? nextDay);
+  const game = focus ? (saved.games[focus] ?? (planned?.day === focus ? planned.game : undefined)) : undefined;
   const rival = game && game.rival !== myTeam ? game.rival : null;
 
   // First season of an era: 2K plays the real schedule, so it loads on its own (once).
@@ -105,8 +112,14 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
 
   const realSchedule = useRealSchedule(ERA.id, season);
   const h2h = useMemo(
-    () => (focus && rival && myTeam ? headToHead(realSchedule?.[myTeam], games, focus, rival) : undefined),
-    [focus, rival, myTeam, realSchedule, games]
+    () => {
+      if (!focus || !rival || !myTeam) return undefined;
+      // The regular-season series and the playoff one are different things.
+      const start = postseasonStart(season);
+      const inPlayoffs = focus >= start;
+      return headToHead(inPlayoffs ? undefined : realSchedule?.[myTeam], games.filter(([d]) => d >= start === inPlayoffs), focus, rival);
+    },
+    [focus, rival, myTeam, realSchedule, games, season]
   );
 
   const rosters = useMemo(() => (data ? computeLeagueRosters(state) : {}), [data, state]);
@@ -131,6 +144,8 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
     focus,
     game,
     rival,
+    /** Your playoffs, once the regular season is over. */
+    playoffs,
     upcoming: games.filter(([d]) => d >= day && d !== focus).slice(0, 6),
     setGame: (d: string, g: Game | null) => {
       setGame(d, g);
@@ -276,7 +291,7 @@ function Basketball() {
 }
 
 /** The header of a game, shared with the other sports: here goes what basketball puts in it. */
-function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, day, game, games, onScore }: {
+function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, day, game, games, series, onScore }: {
   season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
   onScore?: () => void;
@@ -287,6 +302,8 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   /** Your games of the season, by day: the headline looks at the ones before this. */
   games: [string, Game][];
   h2h?: HeadToHead;
+  /** Playoff series this next game belongs to: its story is the headline; `score` puts its wins in place of the VS. */
+  series?: { n: number; wins: [number, number]; need: number; round: number; score?: boolean };
   myTeam: string;
   rival: string;
   mine: PlayerProfile[];
@@ -304,7 +321,15 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
     return s && Object.values(standings).filter((x) => x.conference === s.conference).length >= MIN_RANKED ? s : undefined;
   };
   const postseason = day >= postseasonStart(season);
-  const headline = gameHeadline({
+  const headline = series && !game.result ? seriesHeadline({
+    me: me?.name ?? myTeam,
+    them: them?.name ?? rival,
+    n: series.n,
+    score: series.wins,
+    need: series.need,
+    round: series.round,
+    home: !game.away,
+  }) : gameHeadline({
     me: me?.name ?? myTeam,
     them: them?.name ?? rival,
     game,
@@ -337,10 +362,10 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
       action={action}
       me={side(myTeam, me, !game.away, myWl, mine, standings[myTeam] !== undefined)}
       rival={side(rival, them, Boolean(game.away), standings[rival]?.wl, theirs, true)}
-      score={game.result && game.score ? [game.score[0], game.score[1]] : undefined}
+      score={game.result && game.score ? [game.score[0], game.score[1]] : series?.score && !game.result ? series.wins : undefined}
       onScore={onScore}
       resultIcon={<Pencil />}
-      facts={<>
+      facts={series?.score ? undefined : <>
         {h2h?.real && (
           <span>
             {t('In real life')}: <b className={h2h.real.won ? 'w' : 'l'}>{h2h.real.won ? t('W') : t('L')} {h2h.real.pts}-{h2h.real.opp}</b>
@@ -1152,13 +1177,113 @@ function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: stri
   );
 }
 
-export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay }: { state: LeagueLedgerState; onOpen: () => void; onOpenCalendar?: () => void; onSetDay?: (day: string) => void }) {
+/** Your next game of the series with the result button, and the other series below (Agenda, in the playoffs). */
+function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
+  m: ReturnType<typeof useMatchup>;
+  onOpen: () => void;
+  onSetDay?: (day: string) => void;
+  onOpenSeasons?: () => void;
+}) {
+  const { t } = usePrefs();
+  const fmt = useDateFmt();
+  const text = useSeriesText(m.season);
+  const { run, bracket, rows, typed, seedsByHand, saveSeries, savePlayIn } = m.playoffs;
+  const [open, setOpen] = useState<{ key: string; noting?: boolean } | null>(null);
+  if (!run || !bracket || !m.myTeam) return null;
+  const shown = open && [...bracket.rounds.W.flat(), ...bracket.rounds.E.flat(), bracket.final].find((s) => s.key === open.key && s.a && s.b);
+  const openSeries = (s: Series) => setOpen({ key: s.key });
+  const { next, series } = run;
+  return (
+    <JerseySeason.Provider value={m.season}>
+      {next && series && run.rival ? (
+        <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label={text.title(series)}>
+          <MatchHeader
+            season={m.season}
+            myTeam={m.myTeam}
+            rival={run.rival}
+            mine={m.mine}
+            theirs={m.theirs}
+            myRecord={m.record}
+            label={`${t('Game {n}', { n: next.n })} · ${next.day === m.day ? t('Today') : fmt(next.day, { day: 'numeric', month: 'short' })}`}
+            day={next.day}
+            game={next.game}
+            games={m.games}
+            series={{ n: next.n, wins: run.score, need: series.need, round: series.round, score: true }}
+            action={
+              <button type="button" onClick={openBracket}>
+                {t('Bracket')}
+                <ChevronRight />
+              </button>
+            }
+          />
+          <SeriesStrip run={run} season={m.season} nextLabel={next.day === m.day ? t('Today') : fmt(next.day, { day: 'numeric', month: 'numeric' })} onOpen={() => openSeries(series)} />
+          <div className="px-3 pb-2.5">
+            <button type="button" onClick={() => setOpen({ key: series.key, noting: true })} className="w-full min-h-11 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer">
+              {t('Note game {n}', { n: next.n })}
+            </button>
+            {next.n === 1 && series.round === 1 && !seedsByHand && (
+              <p className="mt-1.5 text-[12px] leading-snug text-slate-500">
+                {t('Rival according to your standings.')}{' '}
+                <button type="button" onClick={openBracket} className="font-semibold underline underline-offset-2 cursor-pointer">
+                  {t('Not this one? Correct the seeds')}
+                </button>
+              </p>
+            )}
+          </div>
+          {m.data && (
+            <>
+              {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={run.rival} myHome={!next.game.away} />}
+              <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={run.rival} onOpen={onOpen} />
+              {m.keys[0] && (
+                <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
+                  <KeyLine k={m.keys[0]} />
+                </div>
+              )}
+              <div className="px-3 py-2.5 border-t border-slate-100">
+                <button type="button" onClick={onOpen} className="w-full min-h-10 rounded-lg border border-slate-200 text-slate-900 text-[13.5px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1 hover:border-slate-400">
+                  {t('Full preview')}
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </>
+          )}
+        </section>
+      ) : (
+        <RunCard run={run} bracket={bracket} season={m.season} myTeam={m.myTeam} onPlayIn={savePlayIn} onOpenSeries={openSeries} onOpenSeasons={onOpenSeasons} />
+      )}
+      {run.stage !== 'unknown' && <OtherSeries run={run} bracket={bracket} season={m.season} myTeam={m.myTeam} onOpen={openSeries} />}
+      {shown && (
+        <SeriesSheet
+          key={shown.key}
+          s={shown}
+          bracket={bracket}
+          season={m.season}
+          myTeam={m.myTeam}
+          rows={rows}
+          agendaDay={m.day}
+          typed={typed(shown)}
+          noting={open?.noting}
+          onScore={(x, y) => saveSeries(shown, x, y)}
+          onDay={(d) => d > m.day && onSetDay?.(d)}
+          onClose={() => setOpen(null)}
+        />
+      )}
+    </JerseySeason.Provider>
+  );
+}
+
+export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSeasons }: { state: LeagueLedgerState; onOpen: () => void; onOpenCalendar?: () => void; onSetDay?: (day: string) => void; onOpenSeasons?: () => void }) {
   const openCalendar = onOpenCalendar ?? onOpen;
   const { t } = usePrefs();
   const m = useMatchup(state, null, onSetDay);
   const dayLabel = useDayLabel();
   const [editing, setEditing] = useState<string | true | false>(false);
   const [scoring, setScoring] = useState<string | null>(null);
+  // Without standings to know your rival, a playoff game you put in the calendar shows as any other.
+  const run = m.playoffs.run;
+  if (run && !(run.stage === 'unknown' && m.data && m.rival && m.focus && m.focus >= postseasonStart(m.season))) {
+    return <PlayoffCard m={m} onOpen={onOpen} onSetDay={onSetDay} onOpenSeasons={onOpenSeasons} />;
+  }
   if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
 
   const editDay = editing === true ? m.day : editing || null;
@@ -1621,7 +1746,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
       {editDay && (
         <GameEditor
           day={editDay}
-          game={m.allGames[editDay]}
+          game={m.allGames[editDay] ?? (editDay === m.focus ? m.game : undefined)}
           season={m.season}
           myTeam={myTeam}
           onSave={(g) => {
@@ -1635,7 +1760,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
       {scoreDay && (
         <ScoreSheet
           day={scoreDay}
-          games={m.games}
+          // The next playoff game may not be in the calendar yet.
+          games={m.game && scoreDay === m.focus && !m.allGames[scoreDay] ? [...m.games, [scoreDay, m.game]] : m.games}
           myTeam={myTeam}
           onSave={(d, g) => {
             m.setGame(d, g);
@@ -1688,6 +1814,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const theirColor = getLook(m.rival)?.primary ?? '#94a3b8';
   const sectionTitle = 'font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500';
   const focus = m.focus;
+  const { run } = m.playoffs;
+  const series = run?.next?.day === focus && run.series ? { n: run.next.n, wins: run.score, need: run.series.need, round: run.series.round } : undefined;
 
   return (
     <JerseySeason.Provider value={m.season}>
@@ -1704,10 +1832,11 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           theirs={m.theirs}
           myRecord={m.record}
           h2h={m.h2h}
-          label={dayLabel(focus, m.day)}
+          label={series ? `${t('Game {n}', { n: series.n })} · ${dayLabel(focus, m.day)}` : dayLabel(focus, m.day)}
           day={focus}
           game={m.game}
           games={m.games}
+          series={series}
           onScore={() => setScoreDay(focus)}
           action={
             <button type="button" onClick={() => setEditDay(focus)}>

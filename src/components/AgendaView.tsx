@@ -1,5 +1,6 @@
 import { AdvisorCard } from './AdvisorCard';
 import { GameDayCard } from './GameDay';
+import { PlayoffPath } from './PlayoffRun';
 import type { MovePlayer } from './LineupPhoto';
 import { SyncPhotosButton } from './SyncPhotos';
 import { SeasonCalendarSheet } from './SeasonCalendar';
@@ -21,6 +22,7 @@ import {
   seasonMilestones,
   seasonWindow,
 } from '../utils/agenda';
+import { usePlayoffRun } from '../utils/playoffRun';
 import { resolvePlayer } from '../utils/rosterEngine';
 import { SwipeRow } from './SwipeRow';
 import { UndoBar, useUndo } from './UndoBar';
@@ -38,6 +40,8 @@ interface AgendaViewProps {
   onOpenAdvisor?: () => void;
   /** Move a player to another team (lineups read from a photo). */
   onMovePlayer?: MovePlayer;
+  /** Go to your seasons, to close this one. */
+  onOpenSeasons?: () => void;
 }
 
 export const KIND_ICON = { trade: ArrowLeftRight, signing: PenLine, retirement: UserMinus } as const;
@@ -97,7 +101,7 @@ export function useItemText() {
  * Agenda: the user says what day their MyNBA save is on and gets the real moves as tasks:
  * overdue, due today, the next 7 days and later on. Lives next to your seasons.
  */
-export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaViewProps) {
+export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onOpenAdvisor, onMovePlayer, onOpenSeasons }: AgendaViewProps) {
   const { t, lang, showAllMoves, seasonLabel } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   const season = state.activeSeason;
@@ -107,6 +111,9 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const savedDay = agendaDateOf(state, season);
   const day = savedDay ?? addDays(win.start, -1);
+  // In the playoffs, your rounds take the place of the season's phases.
+  const { run } = usePlayoffRun(season, savedDay ?? null);
+  const inPlayoffs = Boolean(run?.path.length);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [showAllLater, setShowAllLater] = useState(false);
@@ -293,7 +300,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
               </span>
               <span className="block text-xs text-[#cbd5e1] mt-1 truncate">
                 {fmt(savedDay, { weekday: 'long' })}
-                {phase && <> · {t(PHASE_TEXT[phase.key])}</>}
+                {phase && <> · {t(run ? 'Playoffs' : PHASE_TEXT[phase.key])}</>}
               </span>
             </button>
             <button
@@ -322,7 +329,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
             </button>
           </div>
         )}
-        <PhaseRail milestones={milestones} day={day} fmt={fmt} />
+        {run && inPlayoffs ? <PlayoffPath run={run} season={season} /> : <PhaseRail milestones={milestones} day={day} fmt={fmt} />}
       </section>
 
       {savedDay && nextStop && nextStopDate && (
@@ -343,9 +350,9 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
-      {onOpenGameDay && (!savedDay || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
+      {onOpenGameDay && (!savedDay || run || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
         <>
-          <GameDayCard state={state} onOpen={onOpenGameDay} onOpenCalendar={() => setPickerOpen(true)} onSetDay={onSetDay} />
+          <GameDayCard state={state} onOpen={onOpenGameDay} onOpenCalendar={() => setPickerOpen(true)} onSetDay={onSetDay} onOpenSeasons={onOpenSeasons} />
           {/* Sync with photos: standings, calendar and lineups of your save in one review */}
           <SyncPhotosButton state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} />
         </>

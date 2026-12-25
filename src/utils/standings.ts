@@ -396,6 +396,17 @@ export function conferenceCuts(season: SeasonId): {
 export const OPEN_STANDINGS_EVENT = 'hoops:open-standings';
 export const openStandings = () => window.dispatchEvent(new Event(OPEN_STANDINGS_EVENT));
 
+/** Opens the bracket of your save, in the Standings tab. */
+export function openBracket() {
+  try {
+    localStorage.setItem(STANDINGS_WORLD_KEY, 'mine');
+    localStorage.setItem(STANDINGS_TAB_KEY, 'playoffs');
+  } catch {
+    /* ignore */
+  }
+  openStandings();
+}
+
 /** A team's place in your saved standings: its W-L and its rank in the conference. */
 export interface TeamStanding {
   wl: WL;

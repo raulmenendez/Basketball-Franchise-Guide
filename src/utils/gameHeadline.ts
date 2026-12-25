@@ -52,6 +52,23 @@ function playedHeadline({ me, them, game, before }: HeadlineInput): Headline {
   return { text: game.away ? '{me} fall on the court of {them}' : '{me} fall at home to {them}', vars };
 }
 
+/** Headline of your next playoff game, from how the series is going (wins, yours first). */
+export function seriesHeadline({ me, them, n, score, need, round, home }: { me: string; them: string; n: number; score: [number, number]; need: number; round: number; home: boolean }): Headline {
+  const [w, l] = score;
+  const vars = { me, them, w, l, n };
+  if (n === 1) {
+    if (round === 1) return { text: home ? 'The playoffs begin: {me} host {them}' : 'The playoffs begin: {me} visit {them}', vars };
+    if (round === 4) return { text: '{me} and {them} play for the title', vars };
+    return { text: home ? '{me} open the series at home to {them}' : '{me} open the series on the court of {them}', vars };
+  }
+  if (w === need - 1 && l === need - 1) return { text: '{me} and {them} play it all in one game', vars };
+  if (w === need - 1) return { text: round === 4 ? '{me}, one win away from the title' : '{me}, one win away from knocking out {them}', vars };
+  if (l === need - 1) return { text: '{me} must win or go home against {them}', vars };
+  if (w === l) return { text: '{me} and {them}, level at {w}-{l}', vars };
+  if (w > l) return { text: home ? '{me} lead {w}-{l} and host {them}' : '{me} lead {w}-{l} and visit {them}', vars };
+  return { text: home ? '{me} trail {w}-{l} and host {them}' : '{me} trail {w}-{l} and visit {them}', vars };
+}
+
 /** Headline of a game: the most telling thing your save knows about it. */
 export function gameHeadline(input: HeadlineInput): Headline {
   const { me, them, game, before, myStar, theirStar, mine, theirs, postseason } = input;
