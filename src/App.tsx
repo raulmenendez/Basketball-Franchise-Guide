@@ -34,7 +34,7 @@ import { ActiveTab, TopBar } from './components/TopBar';
 import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
 import { StandingsView } from './components/StandingsView';
-import { OPEN_STANDINGS_EVENT, STANDINGS_TAB_KEY, STANDINGS_WORLD_KEY } from './utils/standings';
+import { OPEN_STANDINGS_EVENT } from './utils/standings';
 import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
@@ -58,7 +58,6 @@ import { computeNavBadges } from './utils/pendingBadges';
 import { useNewRealResults } from './utils/realNews';
 import { useNewRumors } from './hooks/useNewRumors';
 import { hasLiveRumors } from './data/modern/rumors';
-import { ModernNews } from './components/ModernNews';
 
 function defaultState(): LeagueLedgerState {
   return {
@@ -265,11 +264,9 @@ export default function App({
     if (newRealResults > 0) badges.standings = { count: newRealResults, label: newRealResults === 1 ? '1 new real result' : '{n} new real results' };
     return badges;
   }, [state, realityPct, showAllMoves, newRumors, newRealResults]);
-  const pendingRealTrades = ERA.id === 'modern' && navBadges.queue && 'count' in navBadges.queue ? navBadges.queue.count : 0;
-  // Traspasos on a given view: Rumors or the pending trades («What's new»), the Advisor (Agenda card)
-  // or the real trades (n remounts it there).
-  const [tradesRequest, setTradesRequest] = useState<{ view: 'rumors' | 'pending' | 'advisor' | 'done'; n: number } | null>(null);
-  const openTrades = (view: 'rumors' | 'pending' | 'advisor' | 'done', teamId = 'ALL') => {
+  // Traspasos on a given view: the Advisor (Agenda card) or the real trades (n remounts it there).
+  const [tradesRequest, setTradesRequest] = useState<{ view: 'advisor' | 'done'; n: number } | null>(null);
+  const openTrades = (view: 'advisor' | 'done', teamId = 'ALL') => {
     setSelectedTeamFilter(teamId);
     setTradesRequest((prev) => ({ view, n: (prev?.n ?? 0) + 1 }));
     setActiveTab('queue');
@@ -759,24 +756,6 @@ export default function App({
                 </button>
               </div>
             </div>
-          )}
-          {ERA.id === 'modern' && (
-            <ModernNews
-              pendingTrades={pendingRealTrades}
-              newRumors={newRumors}
-              newResults={activeTab === 'standings' ? 0 : newRealResults}
-              onOpenPendingTrades={() => openTrades('pending')}
-              onOpenRumors={() => openTrades('rumors')}
-              onOpenResults={() => {
-                try {
-                  localStorage.setItem(STANDINGS_WORLD_KEY, 'real');
-                  localStorage.setItem(STANDINGS_TAB_KEY, 'results');
-                } catch {
-                  /* ignore */
-                }
-                setActiveTab('standings');
-              }}
-            />
           )}
           {activeTab === 'queue' && (
             <TradeQueueView

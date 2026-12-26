@@ -37,8 +37,8 @@ interface TradeQueueViewProps {
   /** Advisor: opens the trade composer with that offer, or signs a free agent for your team. */
   onPrepareTrade: (seed: CustomTradeSeed) => void;
   onSignFreeAgent: (playerId: string, teamId: string) => void;
-  /** Opens on «Rumors», on «Advisor», or on «Happened» showing only the trades still pending (What's new notice). */
-  initialView?: 'done' | 'rumors' | 'pending' | 'advisor';
+  /** Opens on «Happened» (default) or on «Advisor». */
+  initialView?: 'done' | 'advisor';
 }
 
 export function TradeQueueView({
@@ -63,7 +63,7 @@ export function TradeQueueView({
   // Modern Era, season being played: «Done» = real trades, «Rumors» = what the NBA talks about.
   // Earlier seasons (and the other eras) are history: no rumors there.
   const hasRumors = hasLiveRumors(ERA.id, state.activeSeason);
-  const [view, setView] = useState<'done' | 'rumors' | 'advisor'>(initialView === 'advisor' ? 'advisor' : hasRumors && initialView === 'rumors' ? 'rumors' : 'done');
+  const [view, setView] = useState<'done' | 'rumors' | 'advisor'>(initialView);
   const newRumors = useNewRumors();
   const [rumorCount, setRumorCount] = useState(() => (hasRumors ? readRumors()?.items.filter((r) => r.kind !== 'injury').length ?? 0 : 0));
   useEffect(() => {
@@ -78,10 +78,6 @@ export function TradeQueueView({
   }, [hasRumors, view]);
   const { scope, setScope, statusFilter, setStatusFilter, sort, setSort } = useMoveFilters(ERA.id, 'trades');
   const [tierFilter, setTierFilter] = useStickyState<'all' | TradeSignificance>(`ui-filter-${ERA.id}-trades-tier`, 'all', TIERS);
-  // «What's new» notice: open on the trades still pending (the choice then stays, like any filter).
-  useEffect(() => {
-    if (initialView === 'pending') setStatusFilter('pending');
-  }, [initialView, setStatusFilter]);
 
   const matchedTrades = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -180,7 +176,7 @@ export function TradeQueueView({
             {'fresh' in tab && tab.fresh > 0 ? (
               <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-white bg-red-600"
                 aria-label={tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}>
-                {tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}
+                {tab.fresh}
               </span>
             ) : tab.n > 0 && (
               <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
