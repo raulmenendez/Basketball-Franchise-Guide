@@ -1,5 +1,7 @@
 import { ArrowLeftRight, BookOpen, Check, ChevronRight } from 'lucide-react';
 import { BenchFold } from './BenchFold';
+import { openSources } from './SourcesDialog';
+import { ERA } from '../data/era';
 import { RosterPlayerEntry } from '../types/nba';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { RealTeamSeason, RETIRED_LOCATION, TeamComparison } from '../utils/realRosters';
@@ -164,14 +166,9 @@ export function RealTeamPanel({
           <p className="text-xs text-slate-500 mt-0.5">
             {real.w != null && <span className="font-mono tabular-nums">{recordText(real, t)} · </span>}
             {t('Starters by games started, rotation by minutes.')}{' '}
-            <a
-              href="https://en.wikipedia.org/wiki/Wikipedia:Text_of_the_Creative_Commons_Attribution-ShareAlike_4.0_International_License"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="underline decoration-dotted hover:text-slate-700"
-            >
-              {t('Source: Wikipedia (CC BY-SA 4.0).')}
-            </a>
+            <button type="button" onClick={openSources} className="underline decoration-dotted hover:text-slate-700 cursor-pointer">
+              {ERA.id === 'steph' || ERA.id === 'modern' ? t('Source: Basketball-Reference.') : t('Source: Wikipedia (CC BY-SA 4.0).')}
+            </button>
           </p>
         </div>
         {compare && comparison && (

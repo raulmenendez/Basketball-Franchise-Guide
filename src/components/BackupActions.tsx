@@ -4,6 +4,7 @@ import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { CloudSyncPanel } from './CloudSync';
+import { openSources } from './SourcesDialog';
 import { APP_VERSION, UNOFFICIAL_NOTICE } from '../pwaUpdate';
 
 export interface BackupActionsProps {
@@ -71,6 +72,16 @@ export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDon
       <div className="pt-1 text-center font-mono text-[10px] text-slate-400 tabular-nums">
         {t('Version {v}', { v: APP_VERSION })}
       </div>
+      <button
+        type="button"
+        onClick={() => {
+          openSources();
+          onDone?.();
+        }}
+        className="block mx-auto min-h-10 px-3 text-xs font-medium text-slate-600 underline decoration-dotted underline-offset-2 hover:text-slate-900 cursor-pointer"
+      >
+        {t('Sources and licenses')}
+      </button>
       <p className="text-center text-[10.5px] leading-snug text-slate-400">{t(UNOFFICIAL_NOTICE)}</p>
     </div>
   );
