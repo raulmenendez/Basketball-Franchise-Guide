@@ -64,7 +64,7 @@ export function PlayoffPath({ run, season }: { run: PlayoffRun; season: SeasonId
  * Your series game by game: what is played, today's and the ones to come. The whole strip opens the
  * series (`onOpen`), or each game with a day opens its preview (`onPick`).
  */
-export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected, action }: {
+export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected }: {
   run: PlayoffRun;
   season: SeasonId;
   nextLabel?: string;
@@ -72,8 +72,6 @@ export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected, 
   onPick?: (day: string) => void;
   /** Day of the game shown, with `onPick`. */
   selected?: string | null;
-  /** Button at the end of the title line. */
-  action?: ReactNode;
 }) {
   const { t } = usePrefs();
   const title = useSeriesText(season).title(run.series!);
@@ -115,10 +113,9 @@ export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected, 
   );
   return (
     <div className="px-3 pb-2.5 pt-2.5">
-      <div className={`mb-1.5 flex justify-between gap-2 ${action ? 'items-center' : 'items-baseline'}`}>
-        <h4 className={`${HEAD} ${action ? 'min-w-0 truncate' : ''}`}>{title}</h4>
-        <span className={`text-[12px] text-slate-500 ${action ? 'flex-1 whitespace-nowrap max-[359px]:hidden' : ''}`}>{t('Best of {n}', { n: s.need * 2 - 1 })}</span>
-        {action}
+      <div className="mb-1.5 flex items-baseline justify-between gap-2">
+        <h4 className={HEAD}>{title}</h4>
+        <span className="text-[12px] text-slate-500">{t('Best of {n}', { n: s.need * 2 - 1 })}</span>
       </div>
       {onPick ? (
         <div role="group" aria-label={t('The series, game by game')} {...grid}>

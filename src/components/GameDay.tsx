@@ -296,7 +296,7 @@ function Basketball() {
 }
 
 /** The header of a game, shared with the other sports: here goes what basketball puts in it. */
-function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, playoffRecordOf, h2h, day, game, games, series, onScore }: {
+function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, playoffRecordOf, h2h, day, game, games, series, below, onScore }: {
   season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
   onScore?: () => void;
@@ -317,6 +317,8 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   theirs: PlayerProfile[];
   label: string;
   action?: React.ReactNode;
+  /** Under the score: the games of the series. */
+  below?: React.ReactNode;
 }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
@@ -373,6 +375,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
       rival={side(rival, them, Boolean(game.away), wlOf(rival), theirs, true)}
       score={game.result && game.score ? [game.score[0], game.score[1]] : series?.score && !game.result ? series.wins : undefined}
       onScore={onScore}
+      below={below}
       resultIcon={<Pencil />}
       facts={series?.score ? undefined : <>
         {h2h?.real && (
@@ -907,31 +910,6 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
   const ahead = m.games.filter(([d, g]) => d >= m.day && !g.result && (!run || d >= postseasonStart(m.season))).slice(0, 12);
   const { getLook } = useTeamLook();
   const withLogos = ahead.some(([, g]) => getLook(g.rival)?.logo);
-  const calendarButton = (
-    <button
-      type="button"
-      onClick={onOpenCalendar}
-      className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-900 cursor-pointer shrink-0"
-    >
-      <CalendarDays className="w-4 h-4 text-slate-500" />
-      {t('Calendar')}
-    </button>
-  );
-  // A series going on: all its games, the played ones too.
-  if (run?.next && run.series) {
-    return (
-      <section className="rounded-2xl border border-slate-200 bg-white mb-3" aria-label={t('Your schedule')}>
-        <SeriesStrip
-          run={run}
-          season={m.season}
-          nextLabel={run.next.day === m.day ? t('Today') : fmt(run.next.day, { day: 'numeric', month: 'numeric' })}
-          selected={selected}
-          onPick={onSelect}
-          action={calendarButton}
-        />
-      </section>
-    );
-  }
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-2 pb-2 mb-3" aria-label={t('Your schedule')}>
       <div className="flex items-center gap-2 min-h-8">
@@ -939,7 +917,14 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
         <span className="flex-1 min-w-0 text-[12px] text-slate-500 whitespace-nowrap truncate">
           {t(started ? 'In the playoffs' : 'Your W-L')} <b className="text-slate-900 tabular-nums">{wl.w}-{wl.l}</b>
         </span>
-        {calendarButton}
+        <button
+          type="button"
+          onClick={onOpenCalendar}
+          className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-900 cursor-pointer shrink-0"
+        >
+          <CalendarDays className="w-4 h-4 text-slate-500" />
+          {t('Calendar')}
+        </button>
       </div>
       {ahead.length > 0 ? (
         <ul className="flex gap-1.5 overflow-x-auto pt-1.5 pb-0.5">
@@ -1723,6 +1708,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
   const m = useMatchup(state, selected, onSetDay);
+  const fmt = useDateFmt();
   const [openDuel, setOpenDuel] = useState<string | null>(null);
   // The Agenda moved to another day (beside this page on PCs and landscape tablets, or from
   // the calendar): drop the game picked by hand so the preview follows the next game again.
@@ -1735,12 +1721,6 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const [editDay, setEditDay] = useState<string | null>(null);
   const [scoreDay, setScoreDay] = useState<string | null>(null);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const previewRef = useRef<HTMLElement>(null);
-  // Picking a game in the calendar brings its preview into view.
-  const pick = (day: string) => {
-    setSelected(day);
-    requestAnimationFrame(() => previewRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  };
   const available = gameDayAvailable(ERA.id, m.season);
 
   const back = (
@@ -1821,9 +1801,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   );
 
   const [dnaOpen, toggleDna] = useFold('ui-game-day-dna-open');
-  const calendar = (
+  const calendarSheet = (
     <>
-      <GamesStrip m={m} selected={m.focus} onSelect={pick} onOpenCalendar={() => setCalendarOpen(true)} />
       {calendarOpen && (
         <SeasonCalendarSheet
           state={state}
@@ -1842,7 +1821,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
       <div className="max-w-2xl lg:mx-auto">
         {back}
         {title}
-        {calendar}
+        <GamesStrip m={m} selected={m.focus} onSelect={setSelected} onOpenCalendar={() => setCalendarOpen(true)} />
+        {calendarSheet}
         {m.playoffs.run ? (
           <PlayoffCard m={m} onOpen={onBack} onSetDay={onSetDay} />
         ) : (
@@ -1866,13 +1846,40 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const gameN = run?.next?.day === focus ? run.next.n : (run?.played.findIndex(([d]) => d === focus) ?? -1) + 1;
   const series = run?.next?.day === focus && run.series ? { n: run.next.n, wins: run.score, need: run.series.need, round: run.series.round } : undefined;
 
+  // The arrows go through your series, or through the games in your calendar.
+  const days = run?.next && run.series ? [...run.played.map(([d]) => d), run.next.day] : m.games.map(([d]) => d);
+  const before = days.filter((d) => d < focus).pop();
+  const after = days.find((d) => d > focus);
+  const arrow = 'w-9 max-[359px]:w-7 h-11 inline-flex items-center justify-center text-slate-900 cursor-pointer disabled:text-slate-300 disabled:cursor-default shrink-0';
+
   return (
     <JerseySeason.Provider value={m.season}>
     <div className="max-w-2xl lg:mx-auto">
-      {back}
-      {title}
-      {calendar}
-      <section ref={previewRef} className="rounded-2xl overflow-hidden border border-slate-200 mb-3 scroll-mt-20" aria-label={t('Game preview')}>
+      <header className="-mt-2 lg:mt-0 mb-1.5 grid grid-cols-[1fr_auto_1fr] items-center">
+        <div className="min-w-0">
+          <button type="button" onClick={onBack} className="lg:hidden inline-flex min-h-11 items-center gap-0.5 text-[13.5px] text-slate-600 hover:text-slate-900 cursor-pointer">
+            <ChevronLeft className="w-4 h-4" />
+            {t('Agenda')}
+          </button>
+          <h1 className="max-lg:sr-only font-display text-2xl font-bold tracking-tight text-slate-900">Game Day</h1>
+        </div>
+        <div className="flex items-center">
+          <button type="button" disabled={!before} onClick={() => before && setSelected(before)} aria-label={t('Previous game')} className={arrow}>
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <span aria-live="polite" className="min-w-[104px] max-[359px]:min-w-0 text-center font-condensed text-[18px] font-bold text-slate-900 whitespace-nowrap first-letter:uppercase">
+            {gameN && run?.series ? t('Game {n} of {total}', { n: gameN, total: run.series.need * 2 - 1 }) : dayLabel(focus, m.day)}
+          </span>
+          <button type="button" disabled={!after} onClick={() => after && setSelected(after)} aria-label={t('Next game')} className={arrow}>
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        </div>
+        <button type="button" onClick={() => setCalendarOpen(true)} aria-label={t('Calendar')} title={t('Calendar')} className="justify-self-end w-11 h-11 inline-flex items-center justify-center text-slate-600 hover:text-slate-900 cursor-pointer">
+          <CalendarDays className="w-5 h-5" />
+        </button>
+      </header>
+      {calendarSheet}
+      <section className="rounded-2xl overflow-hidden border border-slate-200 mb-3" aria-label={t('Game preview')}>
         <MatchHeader
           season={m.season}
           myTeam={m.myTeam}
@@ -1887,6 +1894,17 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           game={m.game}
           games={m.games}
           series={series}
+          below={gameN > 0 && run && (
+            <div className="border-b border-slate-200">
+              <SeriesStrip
+                run={run}
+                season={m.season}
+                nextLabel={run.next && (run.next.day === m.day ? t('Today') : fmt(run.next.day, { day: 'numeric', month: 'numeric' }))}
+                selected={focus}
+                onPick={setSelected}
+              />
+            </div>
+          )}
           onScore={() => setScoreDay(focus)}
           action={
             <button type="button" onClick={() => setEditDay(focus)}>
