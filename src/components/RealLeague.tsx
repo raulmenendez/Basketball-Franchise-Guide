@@ -1,10 +1,11 @@
-import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, PlayCircle, Star } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, Play, PlayCircle, Star } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
 import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
-import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, resultsOn } from '../utils/realLeague';
+import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, realTable, resultsOn } from '../utils/realLeague';
+import { surname } from '../utils/realGame';
 import type { Spot } from '../utils/playoffs';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
 import { PowerFoldButton, usePowerFold } from './PowerFold';
@@ -127,16 +128,22 @@ export function RealNewsStrip({ moves, season, myTeam }: { moves: Record<string,
   );
 }
 
+const DAY_MS = 86400000;
+const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+/** Monday of that day's week. */
+const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
+
 /**
- * Moves between days with games: five days around the one shown and an arrow at each side. Days
- * still to play are lighter. Shared by your save and the real NBA.
+ * The whole week of the day shown, Monday to Sunday, with arrows to the weeks before and after. Days
+ * with no games cannot be picked and days still to play are lighter. Shared by your save and the real NBA.
  */
-export function DayStrip({
+export function WeekStrip({
   days,
   day,
   onPick,
   isPlayed,
 }: {
+  /** Days with games, oldest first. */
   days: string[];
   day: string;
   onPick: (day: string) => void;
@@ -144,53 +151,75 @@ export function DayStrip({
 }) {
   const { t, lang } = usePrefs();
   const label = useDayLabel();
-  const at = days.indexOf(day);
-  const start = Math.max(0, Math.min(at - 2, days.length - 5));
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
-  const part = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, opts).replace('.', '');
+  const format = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00`).toLocaleDateString(locale, opts);
+  const monday = mondayOf(day);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+  // The next week with games (it may skip one, as in the All-Star break), on the day nearest to the same weekday.
+  const target = (step: 1 | -1) => {
+    const near = step > 0 ? days.find((d) => d > week[6]) : [...days].reverse().find((d) => d < monday);
+    if (!near) return undefined;
+    const start = mondayOf(near);
+    const weekday = week.indexOf(day);
+    const distance = (d: string) => Math.abs((Date.parse(d) - Date.parse(start)) / DAY_MS - weekday);
+    return days.filter((d) => mondayOf(d) === start).sort((x, y) => distance(x) - distance(y))[0];
+  };
   const arrow = (step: 1 | -1) => {
     const Icon = step < 0 ? ChevronLeft : ChevronRight;
+    const to = target(step);
     return (
       <button
         type="button"
-        disabled={!days[at + step]}
-        onClick={() => onPick(days[at + step])}
-        aria-label={t(step < 0 ? 'Previous day' : 'Next day')}
-        className="shrink-0 w-8 sm:w-9 inline-flex items-center justify-center rounded-lg border border-slate-200 text-slate-700 cursor-pointer disabled:opacity-30 disabled:cursor-default"
+        disabled={!to}
+        onClick={() => to && onPick(to)}
+        aria-label={t(step < 0 ? 'Previous week' : 'Next week')}
+        className="w-11 h-10 inline-flex items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100 cursor-pointer disabled:opacity-30 disabled:cursor-default"
       >
-        <Icon className="w-4 h-4" />
+        <Icon className="w-5 h-5" />
       </button>
     );
   };
   return (
-    <div className="flex items-stretch gap-1 sm:gap-1.5 mb-3">
-      {arrow(-1)}
-      <div className="flex-1 min-w-0 grid grid-cols-5 gap-1 sm:gap-1.5">
-        {days.slice(start, start + 5).map((d) => {
+    <div className="mb-3">
+      <div className="flex items-center justify-center gap-1">
+        {arrow(-1)}
+        <span className="min-w-36 text-center text-[14px] font-semibold text-slate-900">
+          {format(day, { month: 'long' })} {day.slice(0, 4)}
+        </span>
+        {arrow(1)}
+      </div>
+      <div className="grid grid-cols-7">
+        {week.map((d) => {
           const on = d === day;
+          const has = days.includes(d);
           return (
             <button
               key={d}
               type="button"
+              disabled={!has}
               aria-pressed={on}
               aria-label={label(d, true)}
               onClick={() => onPick(d)}
-              className={`min-w-0 h-[52px] rounded-lg flex flex-col items-center justify-center leading-tight cursor-pointer ${
-                on
-                  ? 'bg-slate-900 text-white font-bold'
-                  : isPlayed(d)
-                    ? 'bg-slate-100 text-slate-800 hover:bg-slate-200'
-                    : 'border border-dashed border-slate-300 text-slate-500 hover:border-slate-500'
-              }`}
+              className="group min-w-0 flex flex-col items-center gap-0.5 pb-0.5 cursor-pointer disabled:cursor-default"
             >
-              <span className="text-[10px] uppercase">{part(d, { weekday: 'short' })}</span>
-              <span className="text-[15px] font-bold tabular-nums">{part(d, { day: 'numeric' })}</span>
-              <span className="text-[10px]">{part(d, { month: 'short' })}</span>
+              <span className="text-[11px] uppercase text-slate-500">{format(d, { weekday: 'narrow' })}</span>
+              <span
+                className={`w-9 h-9 rounded-full inline-flex items-center justify-center text-[15px] tabular-nums ${
+                  on
+                    ? 'bg-slate-900 text-white font-bold'
+                    : !has
+                      ? 'text-slate-300 dark:text-slate-400/50'
+                      : isPlayed(d)
+                        ? 'font-semibold text-slate-900 group-hover:bg-slate-100'
+                        : 'text-slate-500 group-hover:bg-slate-100'
+                }`}
+              >
+                {Number(d.slice(8))}
+              </span>
             </button>
           );
         })}
       </div>
-      {arrow(1)}
     </div>
   );
 }
@@ -457,21 +486,23 @@ export function RealResultsPanel({
     setDay(initialDay);
   }
   const day = picked ?? days[0];
+  // W-L of each team after that day's games.
+  const dayRecords = useMemo(() => (day ? Object.fromEntries(realTable(schedule, day).map((l) => [l.id, l.wl])) : {}), [schedule, day]);
   if (!day) return <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games played yet.')}</p>;
   const mineFirst = <T extends Fixture>(list: T[]) => [...list].sort((a, b) => Number(isMine(b, myTeam)) - Number(isMine(a, myTeam)));
   const results = mineFirst(resultsOn(schedule, day));
   const fixtures = mineFirst(fixturesOn(schedule, day));
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isPlayed={(d) => playedDays.has(d)} />
+      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={(d) => playedDays.has(d)} />
       <DayHeading
         title={label(day, true)}
         note={`${t(results.length + fixtures.length === 1 ? '1 game' : '{n} games', { n: results.length + fixtures.length })}${results.length ? '' : ` · ${t('to be played')}`}`}
         back={initialDay && day !== initialDay ? { label: t('Latest results'), go: () => setDay(initialDay) } : undefined}
       />
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 grid-cols-[minmax(0,1fr)] sm:grid-cols-2">
         {results.map((g) => (
-          <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} mine={myGames?.[g.day]} onOpen={() => onOpen(g)} />
+          <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} records={dayRecords} mine={myGames?.[g.day]} onOpen={() => onOpen(g)} />
         ))}
         {fixtures.map((g) => (
           <FixtureCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} records={records} />
@@ -501,13 +532,13 @@ export function DayHeading({ title, note, back }: { title: string; note: string;
 const isMine = (g: Fixture, team: string | null) => Boolean(team && (g.away === team || g.home === team));
 
 /**
- * A YouTube search for the game's highlights, worded like the league channel's titles
+ * Google's Videos tab (udm=7) searching for the game's highlights, worded like the league channel's titles
  * («Magic at Hawks full game highlights December 19, 2026»). Only a link: nothing is embedded.
  */
 export function highlightsUrl(away: string, home: string, day: string) {
   const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const q = `${away} at ${home} full game highlights ${date}`;
-  return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+  return `https://www.google.com/search?udm=7&q=${encodeURIComponent(q)}`;
 }
 
 /** A web search for the full box score, which Wikipedia does not have. Only a link: nothing is embedded. */
@@ -516,20 +547,27 @@ export function boxScoreUrl(away: string, home: string, day: string) {
   return `https://www.google.com/search?q=${encodeURIComponent(`${away} at ${home} box score ${date}`)}`;
 }
 
-function ResultCard({ game, season, myTeam, mine, onOpen }: { game: RealResult; season: SeasonId; myTeam: string | null; mine?: Game; onOpen: () => void }) {
+function ResultCard({ game, season, myTeam, records, mine, onOpen }: { game: RealResult; season: SeasonId; myTeam: string | null; records: Record<string, WL>; mine?: Game; onOpen: () => void }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const teamName = (id: string) => getLook(id, season)?.name ?? id;
   const yours = isMine(game, myTeam);
-  const side = (id: string, pts: number, won: boolean, home: boolean) => (
-    <div className={`flex items-center gap-2 ${won ? 'text-slate-900 font-bold' : 'text-slate-500'}`}>
-      <TeamCrest teamId={id} size="sm" season={season} />
-      <span className="truncate">
-        {home && <span className="text-slate-400 font-normal mr-0.5">@</span>}
+  const awayWon = game.awayPts > game.homePts;
+  const team = (id: string) => (
+    <span className="min-w-0 flex flex-col items-center text-center leading-tight">
+      <TeamCrest teamId={id} size="md" season={season} />
+      <span className="mt-1 font-condensed text-[13.5px] min-[360px]:text-[15px] font-bold text-slate-900 whitespace-nowrap">
         <TeamName id={id} season={season} full={false} />
       </span>
-      <span className="ml-auto tabular-nums">{pts}</span>
-    </div>
+      {records[id] && (
+        <span className="text-[12px] text-slate-500 tabular-nums">
+          {records[id].w}-{records[id].l}
+        </span>
+      )}
+    </span>
+  );
+  const points = (pts: number, won: boolean) => (
+    <span className={`font-condensed text-[28px] min-[360px]:text-[32px] leading-none font-bold tabular-nums ${won ? 'text-slate-900' : 'text-slate-500'}`}>{pts}</span>
   );
   // Your result of this same game, when you noted it for that day.
   const rival = yours ? (game.away === myTeam ? game.home : game.away) : null;
@@ -537,18 +575,26 @@ function ResultCard({ game, season, myTeam, mine, onOpen }: { game: RealResult; 
   const realWon = yours ? (game.away === myTeam ? game.awayPts > game.homePts : game.homePts > game.awayPts) : false;
   return (
     <div
-      className={`relative rounded-xl border px-3 pt-2 pb-1 text-[13.5px] hover:border-slate-400 ${
+      className={`relative rounded-xl border px-2 min-[360px]:px-3 pt-2.5 pb-1 text-[13.5px] hover:border-slate-400 ${
         yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10' : 'border-slate-200 bg-white'
       }`}
     >
-      <div className="space-y-1.5">
-        {side(game.away, game.awayPts, game.awayPts > game.homePts, false)}
-        {side(game.home, game.homePts, game.homePts > game.awayPts, true)}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)] items-center gap-1.5 min-[360px]:gap-2.5">
+        {team(game.away)}
+        {points(game.awayPts, awayWon)}
+        {/* The arrow points at the winner. */}
+        <span className="inline-flex items-center gap-1 text-[12px] font-medium text-slate-500">
+          {awayWon && <Play className="w-2.5 h-2.5 rotate-180 fill-current text-slate-900" aria-hidden />}
+          <span className="max-[359px]:sr-only">{t('Final')}</span>
+          {!awayWon && <Play className="w-2.5 h-2.5 fill-current text-slate-900" aria-hidden />}
+        </span>
+        {points(game.homePts, !awayWon)}
+        {team(game.home)}
       </div>
       {(game.awayBest || game.homeBest) && (
-        <div className="mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60 space-y-0.5" aria-label={t('Best players of the night')}>
-          {game.awayBest && <BestLine best={game.awayBest} won={game.awayPts > game.homePts} />}
-          {game.homeBest && <BestLine best={game.homeBest} won={game.homePts > game.awayPts} />}
+        <div className="mt-2 flex items-center justify-between gap-3" aria-label={t('Best players of the night')}>
+          <BestPlayer best={game.awayBest} won={awayWon} />
+          <BestPlayer best={game.homeBest} won={!awayWon} right />
         </div>
       )}
       <div className="mt-0.5 flex items-center justify-between gap-2">
@@ -560,7 +606,7 @@ function ResultCard({ game, season, myTeam, mine, onOpen }: { game: RealResult; 
         >
           <PlayCircle className="w-3.5 h-3.5" aria-hidden />
           {t('Highlights')}
-          <span className="sr-only"> ({t('opens YouTube')})</span>
+          <span className="sr-only"> ({t('opens a Google video search')})</span>
         </a>
         {/* The whole card opens the game; the video link stays on top. */}
         <button
@@ -587,20 +633,18 @@ function ResultCard({ game, season, myTeam, mine, onOpen }: { game: RealResult; 
   );
 }
 
-
-/**
- * One team's top scorer that night, in the same order as the teams above: «★ Jayson Tatum  36 pts ·
- * 9 reb · 7 ast». The winner's star is gold.
- */
-function BestLine({ best, won }: { best: BestOfNight; won: boolean }) {
+/** A team's top scorer that night, under its side of the score: «★ Wembanyama 41». The winner's star is gold. */
+function BestPlayer({ best, won, right }: { best?: BestOfNight; won: boolean; right?: boolean }) {
   const { t } = usePrefs();
-  const [name, pts, reb, ast] = best;
-  const stats = [t('{pts} pts', { pts }), reb ? t('{n} reb', { n: reb }) : null, ast ? t('{n} ast', { n: ast }) : null].filter(Boolean);
+  if (!best) return <span />;
+  const [name, pts] = best;
   return (
-    <div className="flex items-center gap-1.5 text-[12px] text-slate-600 min-w-0">
+    <span className={`min-w-0 flex items-center gap-1 text-[12.5px] text-slate-700 ${right ? 'flex-row-reverse' : ''}`}>
       <Star className={`w-3.5 h-3.5 shrink-0 ${won ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} aria-hidden />
-      <span className="truncate font-medium text-slate-800">{name}</span>
-      <span className="ml-auto shrink-0 tabular-nums text-slate-500">{stats.join(' · ')}</span>
-    </div>
+      <span className="truncate">{name.split(' / ').map(surname).join(' / ')}</span>
+      <b className="shrink-0 font-semibold text-slate-900 tabular-nums" title={t('{pts} pts', { pts })}>
+        {pts}
+      </b>
+    </span>
   );
 }

@@ -8,7 +8,7 @@ import { fixturesOn, SimPowerLine } from '../utils/realLeague';
 import { WL } from '../utils/standings';
 import { GameEditor, ScoreSheet } from './GameDay';
 import { PowerFoldButton, usePowerFold } from './PowerFold';
-import { DayHeading, DayStrip, FixtureCard, useDayLabel } from './RealLeague';
+import { DayHeading, WeekStrip, FixtureCard, useDayLabel } from './RealLeague';
 import { TeamCrest } from './TeamCrest';
 
 /** Clasificación → Tu partida: the power ranking and the games of your save, like their real NBA twins. */
@@ -163,7 +163,7 @@ export function SimResultsPanel({
   const realWon = real && real[3] !== undefined && real[4] !== undefined ? real[3] > real[4] : null;
   return (
     <>
-      <DayStrip days={days} day={day} onPick={setDay} isPlayed={(d) => Boolean(allGames[d]?.result)} />
+      <WeekStrip days={days} day={day} onPick={setDay} isPlayed={(d) => Boolean(allGames[d]?.result)} />
       <DayHeading
         title={label(day, true)}
         note={others.length > 0 ? t('{n} games', { n: others.length + 1 }) : t(game.result ? 'Your game' : 'Your game · to be played')}
