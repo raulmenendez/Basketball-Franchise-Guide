@@ -28,6 +28,11 @@
 .gh .gh-half.right .gh-row { flex-direction: row-reverse; }
 .gh .gh-crest { flex: none; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 46px; height: 46px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1); font-family: var(--gh-cond); font-size: 19px; font-weight: 800; line-height: 1; }
 .gh .gh-crest img { display: block; width: 100%; height: 100%; padding: 2px; box-sizing: border-box; object-fit: contain; }
+/* Light: the imported logo has no tile, only a white outline that keeps it legible on its own team's colour.
+   It is drawn larger than its box, towards the middle, so the header keeps its height. */
+:root:not(.dark, [data-theme='dark']) .gh .gh-crest:has(img) { background: none; box-shadow: none; }
+:root:not(.dark, [data-theme='dark']) .gh .gh-crest img { padding: 0; transform: scale(1.2); transform-origin: left center; filter: drop-shadow(1px 0 0 #fff) drop-shadow(-1px 0 0 #fff) drop-shadow(0 1px 0 #fff) drop-shadow(0 -1px 0 #fff); }
+:root:not(.dark, [data-theme='dark']) .gh .gh-half.right .gh-crest img { transform-origin: right center; }
 .gh .gh-score { font-family: var(--gh-cond); font-size: 50px; font-weight: 700; line-height: 0.92; font-variant-numeric: tabular-nums; }
 .gh .gh-score.lost { opacity: 0.72; }
 .gh .gh-where { font-size: 0.81rem; }
