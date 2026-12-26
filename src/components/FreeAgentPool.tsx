@@ -45,7 +45,7 @@ function FreeAgentRow({
           aria-label={t('Team to sign {player}', { player: entry.player.name })}
           value={teamId}
           onChange={(e) => setTeamId(e.target.value)}
-          className="flex-1 sm:w-56 h-10 px-3 rounded-md border border-slate-200 bg-white text-sm text-slate-900"
+          className="flex-1 min-w-0 sm:flex-none sm:w-56 h-10 px-3 rounded-md border border-slate-200 bg-white text-sm text-slate-900"
         >
           <option value="">{t('Choose team…')}</option>
           {teams.map((tm) => (
@@ -61,7 +61,7 @@ function FreeAgentRow({
             onSign(teamId);
             setTeamId('');
           }}
-          className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
+          className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-md bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-xs font-semibold whitespace-nowrap cursor-pointer"
         >
           <PenLine className="w-3.5 h-3.5" />
           {t('Sign')}
