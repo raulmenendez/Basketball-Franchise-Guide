@@ -1208,6 +1208,24 @@ function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: stri
   );
 }
 
+/** Under the score of the Agenda card: the full preview, in your team's colour, and noting the result. */
+function CardActions({ onPreview, onNote, note }: { onPreview?: () => void; onNote: () => void; note: ReactNode }) {
+  const { t } = usePrefs();
+  return (
+    <div className="flex gap-2 px-3 pt-3 pb-1">
+      {onPreview && (
+        <button type="button" onClick={onPreview} className="flex-[1.2] min-w-0 min-h-[46px] rounded-lg bg-brand-orange px-1.5 text-[#fff] text-[14.5px] max-[359px]:text-[13.5px] font-bold leading-tight cursor-pointer inline-flex items-center justify-center gap-1">
+          {t('Full preview')}
+          <ChevronRight className="w-4 h-4 shrink-0 max-[359px]:hidden" />
+        </button>
+      )}
+      <button type="button" onClick={onNote} className="flex-1 min-w-0 min-h-[46px] rounded-lg border border-slate-300 px-1.5 text-slate-900 text-[13.5px] font-semibold leading-tight cursor-pointer inline-flex items-center justify-center gap-1.5 hover:border-slate-400">
+        {note}
+      </button>
+    </div>
+  );
+}
+
 /** Your next game of the series with the result button, and the other series below (Agenda, in the playoffs). */
 function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
   m: ReturnType<typeof useMatchup>;
@@ -1248,20 +1266,20 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
               </button>
             }
           />
+          <CardActions
+            onPreview={m.data ? onOpen : undefined}
+            onNote={() => setOpen({ key: series.key, noting: true })}
+            note={t('Note game {n}', { n: next.n })}
+          />
           <SeriesStrip run={run} season={m.season} nextLabel={next.day === m.day ? t('Today') : fmt(next.day, { day: 'numeric', month: 'numeric' })} onOpen={() => openSeries(series)} />
-          <div className="px-3 pb-2.5">
-            <button type="button" onClick={() => setOpen({ key: series.key, noting: true })} className="w-full min-h-11 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer">
-              {t('Note game {n}', { n: next.n })}
-            </button>
-            {next.n === 1 && series.round === 1 && !seedsByHand && (
-              <p className="mt-1.5 text-[12px] leading-snug text-slate-500">
-                {t('Rival according to your standings.')}{' '}
-                <button type="button" onClick={openBracket} className="font-semibold underline underline-offset-2 cursor-pointer">
-                  {t('Not this one? Correct the seeds')}
-                </button>
-              </p>
-            )}
-          </div>
+          {next.n === 1 && series.round === 1 && !seedsByHand && (
+            <p className="px-3 pb-2.5 text-[12px] leading-snug text-slate-500">
+              {t('Rival according to your standings.')}{' '}
+              <button type="button" onClick={openBracket} className="font-semibold underline underline-offset-2 cursor-pointer">
+                {t('Not this one? Correct the seeds')}
+              </button>
+            </p>
+          )}
           {m.data && (
             <>
               {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={run.rival} myHome={!next.game.away} />}
@@ -1271,12 +1289,6 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
                   <KeyLine k={m.keys[0]} />
                 </div>
               )}
-              <div className="px-3 py-2.5 border-t border-slate-100">
-                <button type="button" onClick={onOpen} className="w-full min-h-10 rounded-lg border border-slate-200 text-slate-900 text-[13.5px] font-semibold cursor-pointer inline-flex items-center justify-center gap-1 hover:border-slate-400">
-                  {t('Full preview')}
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-              </div>
             </>
           )}
         </section>
@@ -1404,13 +1416,17 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         day={m.focus}
         game={m.game}
         games={m.games}
-        onScore={() => setScoring(m.focus)}
         action={
           <button type="button" onClick={openCalendar}>
             <CalendarDays />
             {t('Calendar')}
           </button>
         }
+      />
+      <CardActions
+        onPreview={onOpen}
+        onNote={() => setScoring(m.focus)}
+        note={<><Pencil className="w-4 h-4 shrink-0" />{t(m.game.result ? 'Change' : 'Result')}</>}
       />
       {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
       <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={m.rival} onOpen={onOpen} />
@@ -1420,12 +1436,6 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         </div>
       )}
       <Upcoming list={m.upcoming} />
-      <div className="px-3 py-2.5 border-t border-slate-100">
-        <button type="button" onClick={onOpen} className="w-full min-h-10 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer inline-flex items-center justify-center gap-1">
-          {t('Full preview')}
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
       {editor}
     </section>
     </JerseySeason.Provider>
