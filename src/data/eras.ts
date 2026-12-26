@@ -118,7 +118,7 @@ const MAGIC: EraDataset = {
     readySeasons: 'all',
     signingsReadySeasons: 'all',
     rosters: {
-      kicker: 'NBA 2K Magic vs. Bird Era Start · Official 1983–84 Rosters (23 Teams)',
+      kicker: 'NBA 2K Magic vs. Bird Era Start · 1983–84 Rosters (23 Teams)',
       title: '2K Magic vs. Bird Era Starting Rosters',
       blurb:
         'All 23 teams on Opening Night 1983 (Oct 28): Moses Malone’s champion 76ers, Magic and Kareem in Los Angeles, Bird’s Celtics, rookie Ralph Sampson in Houston and the San Diego Clippers and Kansas City Kings. Locked as your starting baseline.',
@@ -126,9 +126,9 @@ const MAGIC: EraDataset = {
     },
     guide: {
       step1Label: 'Step 1 · Load the 1983–84 Magic vs. Bird Era',
-      step1Title: 'Start From the Official Era Rosters',
+      step1Title: 'Start From the Era’s Default Rosters',
       step1Body:
-        'Start a MyNBA Eras save in the Magic vs. Bird Era (Opening Night Oct 28, 1983) with the official 2K rosters and leave them unedited. Select all 23 teams so you act as league commissioner.',
+        'Start a MyNBA Eras save in the Magic vs. Bird Era (Opening Night Oct 28, 1983) with the game’s default rosters and leave them unedited. Select all 23 teams so you act as league commissioner.',
       teamControlValue: 'All 23–27 Teams',
       rulesWhy:
         'Control the Clippers (1984) and Kings (1985) moves and the 1988–89 expansion (Charlotte, Miami, Orlando, Minnesota) manually instead of random CPU votes.',
@@ -154,7 +154,7 @@ const MAGIC: EraDataset = {
       resources: [
         {
           label: 'Starting Rosters:',
-          body: 'Official NBA 2K Magic vs. Bird Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+          body: 'Default Magic vs. Bird Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
         },
         {
           label: 'Complete era:',
@@ -288,7 +288,7 @@ const KOBE: EraDataset = {
     readySeasons: 'all',
     signingsReadySeasons: 'all',
     rosters: {
-      kicker: 'NBA 2K Kobe Era Start · Official 2002–03 Rosters (29 Teams)',
+      kicker: 'NBA 2K Kobe Era Start · 2002–03 Rosters (29 Teams)',
       title: '2K Kobe Era Starting Rosters',
       blurb:
         'All 29 teams on Opening Night 2002 (Oct 29): the three-peat Lakers, Michael Jordan in Washington, rookie Yao Ming in Houston and Gary Payton in Seattle. Locked as your starting baseline.',
@@ -296,9 +296,9 @@ const KOBE: EraDataset = {
     },
     guide: {
       step1Label: 'Step 1 · Load the 2002–03 Kobe Era',
-      step1Title: 'Start From the Official Era Rosters',
+      step1Title: 'Start From the Era’s Default Rosters',
       step1Body:
-        'Start a MyNBA Eras save in the Kobe Era (Opening Night Oct 29, 2002) with the official 2K rosters and leave them unedited. Select all 29 teams so you act as league commissioner.',
+        'Start a MyNBA Eras save in the Kobe Era (Opening Night Oct 29, 2002) with the game’s default rosters and leave them unedited. Select all 29 teams so you act as league commissioner.',
       teamControlValue: 'All 29–30 Teams',
       rulesWhy:
         'Control the 2004 Charlotte Bobcats expansion and rule changes (2004–05 hand-check crackdown) manually instead of random CPU votes.',
@@ -324,7 +324,7 @@ const KOBE: EraDataset = {
       resources: [
         {
           label: 'Starting Rosters:',
-          body: 'Official NBA 2K Kobe Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+          body: 'Default Kobe Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
         },
         {
           label: 'Free Agency:',
@@ -381,9 +381,9 @@ const LEBRON: EraDataset = {
     },
     guide: {
       step1Label: 'Step 1 · Load the 2010–11 LeBron Era',
-      step1Title: 'Start From the Official Era Rosters',
+      step1Title: 'Start From the Era’s Default Rosters',
       step1Body:
-        'Start a MyNBA Eras save in the LeBron Era (Opening Night Oct 26, 2010) with the official 2K rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
+        'Start a MyNBA Eras save in the LeBron Era (Opening Night Oct 26, 2010) with the game’s default rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
       teamControlValue: 'All 30 Teams',
       rulesWhy:
         'Keeps the league at 30 teams with no random CPU expansions or moves. The real ones (New Jersey → Brooklyn in 2012, Hornets → Pelicans in 2013, Bobcats → Hornets in 2014) happen on their own and the app follows them.',
@@ -414,7 +414,7 @@ const LEBRON: EraDataset = {
       resources: [
         {
           label: 'Starting Rosters:',
-          body: 'Official NBA 2K LeBron Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+          body: 'Default LeBron Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
         },
         {
           label: 'Six Seasons:',
@@ -479,9 +479,9 @@ const STEPH: EraDataset = {
     },
     guide: {
       step1Label: 'Step 1 · Load the 2016–17 Steph Era',
-      step1Title: 'Start From the Official Era Rosters',
+      step1Title: 'Start From the Era’s Default Rosters',
       step1Body:
-        'Start a MyNBA Eras save in the Steph Era (Opening Night Oct 25, 2016) with the official 2K rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
+        'Start a MyNBA Eras save in the Steph Era (Opening Night Oct 25, 2016) with the game’s default rosters and leave them unedited. Select all 30 teams so you act as league commissioner.',
       teamControlValue: 'All 30 Teams',
       rulesWhy:
         'Keeps the league at 30 teams with no random CPU expansions or moves. The real rule changes (play-in from 2020–21, NBA Cup from 2023–24) arrive with the game’s own calendar.',
@@ -512,7 +512,7 @@ const STEPH: EraDataset = {
       resources: [
         {
           label: 'Starting Rosters:',
-          body: 'Official NBA 2K Steph Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
+          body: 'Default Steph Era rosters (MyNBA Eras). Install the latest 2K roster update before creating your save.',
         },
         {
           label: 'Ten Seasons:',
@@ -568,9 +568,9 @@ const MODERN: EraDataset = {
     },
     guide: {
       step1Label: 'Step 1 · Load the Modern Era',
-      step1Title: 'Start From the Official Current Rosters',
+      step1Title: 'Start From the Current Default Rosters',
       step1Body:
-        'Start a MyNBA Eras save in the Modern Era with the official 2K rosters (install the latest roster update first) and leave them unedited. Select all 30 teams so you act as league commissioner. If your roster update already includes a trade listed in the **Trades** tab, simply mark it as executed.',
+        'Start a MyNBA Eras save in the Modern Era with the game’s default rosters (install the latest roster update first) and leave them unedited. Select all 30 teams so you act as league commissioner. If your roster update already includes a trade listed in the **Trades** tab, simply mark it as executed.',
       teamControlValue: 'All 30 Teams',
       rulesWhy:
         'Keeps the league at 30 teams with today’s rules (play-in, NBA Cup, coach’s challenge) instead of random CPU votes on expansion or rule changes.',
@@ -579,8 +579,8 @@ const MODERN: EraDataset = {
       partBSteps: [
         {
           label: 'Step 1 · Roster Update',
-          title: 'Start From the Latest Official Rosters',
-          body: 'Download the latest official roster in **Roster Creator / 2K Share** before creating the save. Trades and signings made after Opening Night are listed in the app so you can reproduce them in your save, or mark them as executed if your roster already has them.',
+          title: 'Start From the Latest Default Rosters',
+          body: 'Download the latest roster update in **Roster Creator / 2K Share** before creating the save. Trades and signings made after Opening Night are listed in the app so you can reproduce them in your save, or mark them as executed if your roster already has them.',
         },
         {
           label: 'Step 2 · Two-Way Spots',
@@ -596,7 +596,7 @@ const MODERN: EraDataset = {
       resources: [
         {
           label: 'Starting Rosters:',
-          body: 'Official NBA 2K rosters (latest roster update). The app’s baseline is Opening Night, Oct 20, 2026.',
+          body: 'Default NBA 2K rosters (latest roster update). The app’s baseline is Opening Night, Oct 20, 2026.',
         },
         {
           label: 'Season in progress:',

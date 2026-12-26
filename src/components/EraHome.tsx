@@ -7,6 +7,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { resolveIdentity } from '../teamLook';
 import type { SeasonId } from '../types/nba';
 import { UNOFFICIAL_NOTICE } from '../pwaUpdate';
+import { openSources } from './SourcesDialog';
 
 /** Every MyNBA era in NBA 2K (eras debuted in 2K23; later editions added more), in chronological order. */
 type HomeEra = {
@@ -356,6 +357,11 @@ export function EraHome({
         <p className="mt-4 text-center text-[11px] text-slate-500">
           {t(UNOFFICIAL_NOTICE)}
         </p>
+        <div className="text-center">
+          <button type="button" onClick={openSources} className="min-h-10 px-3 text-xs font-medium text-slate-600 underline decoration-dotted underline-offset-2 hover:text-slate-900 cursor-pointer">
+            {t('Sources and licenses')}
+          </button>
+        </div>
         {confirmReset && (
           <ResetEraDialog
             eraName={t(ERA_DATASETS[confirmReset].meta.name)}

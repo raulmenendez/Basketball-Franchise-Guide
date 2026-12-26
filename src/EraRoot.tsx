@@ -10,6 +10,7 @@ import { EraContext } from './eraContext';
 import { resetEraSave } from './utils/eraReset';
 import { CLOUD_APPLIED_EVENT } from './cloud/sync';
 import { CloudConflictDialog } from './components/CloudSync';
+import { SourcesDialog } from './components/SourcesDialog';
 
 const ERA_KEY = 'ui-era';
 
@@ -150,6 +151,7 @@ export function EraRoot() {
   return (
     <EraContext.Provider value={value}>
       <CloudConflictDialog />
+      <SourcesDialog />
       {showHome ? <EraHome key={`${liveVersion}-${homeVersion}`} eraId={eraId} onEnter={enterEra} onReset={resetEra} resetNotice={resetNotice} /> : <App key={`${eraId}-${liveVersion}`} initialTab={startTab} initialToast={liveNotice} onTabChange={onTabChange} />}
     </EraContext.Provider>
   );
