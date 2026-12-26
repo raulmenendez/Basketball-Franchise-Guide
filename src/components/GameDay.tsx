@@ -903,13 +903,35 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
   const { run, started, recordOf } = m.playoffs;
   // Once the playoffs begin, theirs.
   const wl = (started && m.myTeam && recordOf(m.myTeam)) || m.record;
-  // Still to be played; in the playoffs, only those of your series, also when the next one is not in the calendar.
-  const ahead = (run?.next
-    ? [[run.next.day, run.next.game] as [string, Game], ...m.games.filter(([d, g]) => d > run.next!.day && !g.result)]
-    : m.games.filter(([d, g]) => d >= m.day && !g.result && (!run || d >= postseasonStart(m.season)))
-  ).slice(0, 12);
+  // Still to be played: once the regular season is over, only playoff games.
+  const ahead = m.games.filter(([d, g]) => d >= m.day && !g.result && (!run || d >= postseasonStart(m.season))).slice(0, 12);
   const { getLook } = useTeamLook();
   const withLogos = ahead.some(([, g]) => getLook(g.rival)?.logo);
+  const calendarButton = (
+    <button
+      type="button"
+      onClick={onOpenCalendar}
+      className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-900 cursor-pointer shrink-0"
+    >
+      <CalendarDays className="w-4 h-4 text-slate-500" />
+      {t('Calendar')}
+    </button>
+  );
+  // A series going on: all its games, the played ones too.
+  if (run?.next && run.series) {
+    return (
+      <section className="rounded-2xl border border-slate-200 bg-white mb-3" aria-label={t('Your schedule')}>
+        <SeriesStrip
+          run={run}
+          season={m.season}
+          nextLabel={run.next.day === m.day ? t('Today') : fmt(run.next.day, { day: 'numeric', month: 'numeric' })}
+          selected={selected}
+          onPick={onSelect}
+          action={calendarButton}
+        />
+      </section>
+    );
+  }
   return (
     <section className="rounded-2xl border border-slate-200 bg-white px-3 pt-2 pb-2 mb-3" aria-label={t('Your schedule')}>
       <div className="flex items-center gap-2 min-h-8">
@@ -917,14 +939,7 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
         <span className="flex-1 min-w-0 text-[12px] text-slate-500 whitespace-nowrap truncate">
           {t(started ? 'In the playoffs' : 'Your W-L')} <b className="text-slate-900 tabular-nums">{wl.w}-{wl.l}</b>
         </span>
-        <button
-          type="button"
-          onClick={onOpenCalendar}
-          className="inline-flex items-center gap-1 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12.5px] font-semibold text-slate-900 cursor-pointer shrink-0"
-        >
-          <CalendarDays className="w-4 h-4 text-slate-500" />
-          {t('Calendar')}
-        </button>
+        {calendarButton}
       </div>
       {ahead.length > 0 ? (
         <ul className="flex gap-1.5 overflow-x-auto pt-1.5 pb-0.5">
@@ -1837,6 +1852,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const sectionTitle = 'font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500';
   const focus = m.focus;
   const { run } = m.playoffs;
+  /** Which game of your series this is, played or next (0 = none). */
+  const gameN = run?.next?.day === focus ? run.next.n : (run?.played.findIndex(([d]) => d === focus) ?? -1) + 1;
   const series = run?.next?.day === focus && run.series ? { n: run.next.n, wins: run.score, need: run.series.need, round: run.series.round } : undefined;
 
   return (
@@ -1855,7 +1872,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           myRecord={m.record}
           playoffRecordOf={m.playoffs.recordOf}
           h2h={m.h2h}
-          label={series ? `${t('Game {n}', { n: series.n })} · ${dayLabel(focus, m.day)}` : dayLabel(focus, m.day)}
+          label={gameN ? `${t('Game {n}', { n: gameN })} · ${dayLabel(focus, m.day)}` : dayLabel(focus, m.day)}
           day={focus}
           game={m.game}
           games={m.games}

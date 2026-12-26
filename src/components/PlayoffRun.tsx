@@ -60,8 +60,21 @@ export function PlayoffPath({ run, season }: { run: PlayoffRun; season: SeasonId
   );
 }
 
-/** Your series game by game: what is played, today's and the ones to come. */
-export function SeriesStrip({ run, season, nextLabel, onOpen }: { run: PlayoffRun; season: SeasonId; nextLabel?: string; onOpen: () => void }) {
+/**
+ * Your series game by game: what is played, today's and the ones to come. The whole strip opens the
+ * series (`onOpen`), or each game with a day opens its preview (`onPick`).
+ */
+export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected, action }: {
+  run: PlayoffRun;
+  season: SeasonId;
+  nextLabel?: string;
+  onOpen?: () => void;
+  onPick?: (day: string) => void;
+  /** Day of the game shown, with `onPick`. */
+  selected?: string | null;
+  /** Button at the end of the title line. */
+  action?: ReactNode;
+}) {
   const { t } = usePrefs();
   const title = useSeriesText(season).title(run.series!);
   const s = run.series!;
@@ -74,6 +87,7 @@ export function SeriesStrip({ run, season, nextLabel, onOpen }: { run: PlayoffRu
     const now = run.next?.n === i + 1;
     const sure = i < s.need + Math.min(s.x, s.y);
     return {
+      day: now ? run.next!.day : byHand ? undefined : run.played[i]?.[0],
       tone: g ? (g.result === 'W' ? 'w' : 'l') : now ? 'now' : i < total ? 'past' : sure ? '' : 'maybe',
       text: g ? (g.score ? `${g.score[0]}-${g.score[1]}` : t(g.result === 'W' ? 'W' : 'L')) : now ? nextLabel : i < total ? '✓' : '–',
       where: byHand && i < total ? '' : home === undefined ? '' : t(home ? 'home' : 'away'),
@@ -87,27 +101,50 @@ export function SeriesStrip({ run, season, nextLabel, onOpen }: { run: PlayoffRu
     maybe: 'border-dashed border-slate-300 opacity-70',
     '': 'border-slate-200',
   };
+  const grid = {
+    className: 'grid w-full gap-[3px] min-[360px]:gap-[5px]',
+    style: { gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` },
+  };
+  const CELL = 'block rounded-[9px] border py-1 text-center leading-tight';
+  const body = (c: (typeof cells)[number], i: number) => (
+    <>
+      <span className="block text-[11px] text-slate-500">{t('G{n}', { n: i + 1 })}</span>
+      <b className="block whitespace-nowrap font-condensed text-[13px] font-bold tabular-nums text-slate-900 min-[360px]:text-[15.5px]">{c.text}</b>
+      <span className="block text-[11px] text-slate-500">{c.where || '\u00a0'}</span>
+    </>
+  );
   return (
     <div className="px-3 pb-2.5 pt-2.5">
-      <div className="mb-1.5 flex items-baseline justify-between gap-2">
-        <h4 className={HEAD}>{title}</h4>
-        <span className="text-[12px] text-slate-500">{t('Best of {n}', { n: s.need * 2 - 1 })}</span>
+      <div className={`mb-1.5 flex justify-between gap-2 ${action ? 'items-center' : 'items-baseline'}`}>
+        <h4 className={`${HEAD} ${action ? 'min-w-0 truncate' : ''}`}>{title}</h4>
+        <span className={`text-[12px] text-slate-500 ${action ? 'flex-1 whitespace-nowrap max-[359px]:hidden' : ''}`}>{t('Best of {n}', { n: s.need * 2 - 1 })}</span>
+        {action}
       </div>
-      <button
-        type="button"
-        onClick={onOpen}
-        aria-label={t('The series, game by game')}
-        className="grid w-full cursor-pointer gap-[3px] min-[360px]:gap-[5px]"
-        style={{ gridTemplateColumns: `repeat(${cells.length}, minmax(0, 1fr))` }}
-      >
-        {cells.map((c, i) => (
-          <span key={i} className={`block rounded-[9px] border py-1 text-center leading-tight ${TONE[c.tone]}`}>
-            <span className="block text-[11px] text-slate-500">{t('G{n}', { n: i + 1 })}</span>
-            <b className="block whitespace-nowrap font-condensed text-[13px] font-bold tabular-nums text-slate-900 min-[360px]:text-[15.5px]">{c.text}</b>
-            <span className="block text-[11px] text-slate-500">{c.where || '\u00a0'}</span>
-          </span>
-        ))}
-      </button>
+      {onPick ? (
+        <div role="group" aria-label={t('The series, game by game')} {...grid}>
+          {cells.map((c, i) =>
+            c.day ? (
+              <button
+                key={i}
+                type="button"
+                onClick={() => onPick(c.day!)}
+                aria-pressed={c.day === selected}
+                className={`${CELL} ${TONE[c.tone]} cursor-pointer ${c.day === selected ? 'outline-2 outline-offset-1 outline-brand-navy' : ''}`}
+              >
+                {body(c, i)}
+              </button>
+            ) : (
+              <span key={i} className={`${CELL} ${TONE[c.tone]}`}>{body(c, i)}</span>
+            )
+          )}
+        </div>
+      ) : (
+        <button type="button" onClick={onOpen} aria-label={t('The series, game by game')} {...grid} className={`${grid.className} cursor-pointer`}>
+          {cells.map((c, i) => (
+            <span key={i} className={`${CELL} ${TONE[c.tone]}`}>{body(c, i)}</span>
+          ))}
+        </button>
+      )}
     </div>
   );
 }
