@@ -29,7 +29,7 @@ function GapDetail({ gap }: { gap: RealityGap }) {
             : t('free agent');
   return (
     <>
-      {gap.row.isStarter ? t('Starter') : t('Rotation')} · {mpgText(gap.row.row[4], lang)} min · {where}
+      {gap.row.isStarter ? t('Starter') : t('Rotation')} ·{gap.row.row[4] > 0 && ` ${mpgText(gap.row.row[4], lang)} min ·`} {where}
     </>
   );
 }

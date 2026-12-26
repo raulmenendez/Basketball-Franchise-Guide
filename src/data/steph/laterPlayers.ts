@@ -1403,7 +1403,7 @@ export const STEPH_LATER_PLAYERS: Player[] = [
     ["asa-newell", "Asa Newell", 'PF', "2025 #23 Pick (Indiana, traded to Atlanta)"],
   ]),
   ...team('BKN', '2025-26', [
-    ["egor-d-min", "Egor Dёmin", 'PG', "2025 #8 Pick"],
+    ["egor-d-min", "Egor Dëmin", 'PG', "2025 #8 Pick"],
     ["nolan-traore", "Nolan Traoré", 'PG', "2025 #19 Pick"],
     ["drake-powell", "Drake Powell", 'SG', "2025 #22 Pick (Atlanta, traded to Brooklyn)"],
     ["ben-saraf", "Ben Saraf", 'SG', "2025 #26 Pick"],

@@ -21,7 +21,7 @@ const SOURCES: Source[] = [
   {
     name: 'Wikipedia',
     url: 'https://en.wikipedia.org/',
-    use: 'Real rosters from 1983 to 2016, jersey numbers, transactions, playoffs, awards, calendars since 2016 and the results of the current season.',
+    use: 'Real rosters, draft, player averages (the estimated OVR and percentiles come from them), jersey numbers, transactions, playoffs, awards, calendars since 2016 and the results of the current season.',
     license: { name: 'CC BY-SA 4.0', url: 'https://creativecommons.org/licenses/by-sa/4.0/' },
     note: 'Adapted from articles written by Wikipedia contributors; the adapted data is shared under the same license.',
   },
@@ -40,7 +40,7 @@ const SOURCES: Source[] = [
   {
     name: 'Basketball-Reference',
     url: 'https://www.basketball-reference.com/',
-    use: 'Draft, estimated OVR and percentiles, real rosters since 2016, league averages of the sliders and part of the transactions.',
+    use: 'Checked for single facts: league averages of the sliders, opening rosters and dates of some transactions.',
   },
   {
     name: 'Hoops Rumors · RealGM',

@@ -194,7 +194,7 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
           )}
 
           <p className="mt-5 text-xs text-slate-500">
-            {t('Top 5 picks plus every later pick who became an All-Star, made an All-NBA team, entered the Hall of Fame or had a long career. Source: Basketball-Reference.')}
+            {t('Top 5 picks plus every later pick who became an All-Star, made an All-NBA team, entered the Hall of Fame or had a long career. Source: Wikipedia (CC BY-SA 4.0).')}
           </p>
         </>
       )}

@@ -41,27 +41,29 @@ export function RealTeamCardBody({ real }: { real: RealTeamSeason | undefined })
   }
   const starters = real.players.slice(0, 5);
   const bench = real.players.slice(5);
+  // Season in progress: no starts nor minutes published yet, so these are the expected ones.
+  const expected = real.players.every((p) => p[4] === 0);
   return (
     <>
       <div className="mt-3 space-y-1.5">
         <div className="flex items-baseline justify-between text-[11px] font-semibold text-slate-500 tracking-wide">
-          <span>{t('Most frequent starting 5')}</span>
-          <span className="font-mono font-normal">{t('GS · MIN')}</span>
+          <span>{expected ? t('Expected starting 5') : t('Most frequent starting 5')}</span>
+          {!expected && <span className="font-mono font-normal">{t('GS · MIN')}</span>}
         </div>
         <ul className="space-y-1 text-xs">
           {starters.map(([name, pos, , gs, mpg]) => (
             <li key={name} className="flex items-baseline justify-between gap-2">
               <span className="font-medium text-slate-900 truncate">{name}</span>
               <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
-                {pos} · {gs} · {mpg.toFixed(1)}
+                {pos}{mpg > 0 && ` · ${gs} · ${mpg.toFixed(1)}`}
               </span>
             </li>
           ))}
         </ul>
       </div>
       {bench.length > 0 && (
-        <BenchFold label={t('Rotation (by minutes)')} count={bench.length}>
-          {bench.map(([name, pos, , , mpg]) => `${name} (${pos}, ${mpg.toFixed(1)})`).join(', ')}
+        <BenchFold label={expected ? t('Expected rotation') : t('Rotation (by minutes)')} count={bench.length}>
+          {bench.map(([name, pos, , , mpg]) => mpg > 0 ? `${name} (${pos}, ${mpg.toFixed(1)})` : `${name} (${pos})`).join(', ')}
         </BenchFold>
       )}
     </>
@@ -142,10 +144,14 @@ export function RealTeamPanel({
             </span>
             <span className={`font-mono text-[11px] text-slate-500 tabular-nums shrink-0 ${compare ? 'hidden sm:inline' : ''}`}>
               {pos}
-              <span className={compare ? 'hidden sm:inline' : ''}>
-                {' '}· {t('{g} G', { g })} · {t('{gs} GS', { gs })}
-              </span>{' '}
-              · {mpg.toFixed(1)}
+              {g > 0 && (
+                <>
+                  <span className={compare ? 'hidden sm:inline' : ''}>
+                    {' '}· {t('{g} G', { g })} · {t('{gs} GS', { gs })}
+                  </span>{' '}
+                  · {mpg.toFixed(1)}
+                </>
+              )}
             </span>
           </li>
         );
@@ -165,9 +171,11 @@ export function RealTeamPanel({
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
             {real.w != null && <span className="font-mono tabular-nums">{recordText(real, t)} · </span>}
-            {t('Starters by games started, rotation by minutes.')}{' '}
+            {ERA.id === 'modern'
+              ? t('Expected five and rotation: last season’s minutes and who leads each game this season.')
+              : t('Starters by games started, rotation by minutes.')}{' '}
             <button type="button" onClick={openSources} className="underline decoration-dotted hover:text-slate-700 cursor-pointer">
-              {ERA.id === 'steph' || ERA.id === 'modern' ? t('Source: Basketball-Reference.') : t('Source: Wikipedia (CC BY-SA 4.0).')}
+              {t('Source: Wikipedia (CC BY-SA 4.0).')}
             </button>
           </p>
         </div>

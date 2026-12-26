@@ -39,10 +39,11 @@ const POOR_FT = 0.6;
 type Row = [ovr: number, pts: number, ftp: number, fta: number, ...scores: number[]];
 interface GameDayData {
   season: SeasonId;
-  zones: boolean;
   players: Record<string, Row>;
   /** Players who did not play that season, from their last season played. */
   previous?: Record<string, [season: SeasonId, ...row: Row]>;
+  /** Estimated OVR of the rookies of the season in progress, who have no averages yet. */
+  rookies?: Record<string, number>;
 }
 
 const SOURCES: Partial<Record<string, () => Promise<{ default: unknown }>>> = {
@@ -206,10 +207,34 @@ export const normName = (s: string) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-/** App names that Basketball-Reference spells differently. */
+/** App names that Wikipedia spells differently. */
 const ALIASES: Record<string, string> = {
   'armon gilliam': 'armen gilliam',
+  'tiny archibald': 'nate archibald',
+  'enes freedom': 'enes kanter',
+  'ron artest': 'metta world peace',
 };
+
+/** Without spaces nor «Jr.»: "J.J. Hickson" = "JJ Hickson", "Mike Dunleavy" = "Mike Dunleavy Jr.". */
+const squash = (key: string) => key.replace(/ (jr|sr|ii|iii|iv)$/, '').replace(/ /g, '');
+const looseKeys = new WeakMap<GameDayData, Map<string, string>>();
+function looseKey(data: GameDayData, key: string): string {
+  let index = looseKeys.get(data);
+  if (!index) {
+    index = new Map();
+    // Who played that season goes first, and in each list, who has the exact name.
+    for (const k of [...Object.keys(data.previous ?? {}), ...Object.keys(data.players)]) index.set(squash(k), k);
+    looseKeys.set(data, index);
+  }
+  return index.get(squash(key)) ?? '';
+}
+
+/** Season the averages belong to: the one played, or the last one finished while it is in progress. */
+export function statsSeason(data: GameDayData): SeasonId {
+  if (!data.rookies) return data.season;
+  const start = Number(data.season.slice(0, 4)) - 1;
+  return `${start}-${String(start + 1).slice(2)}` as SeasonId;
+}
 
 export interface PlayerProfile {
   player: Player;
@@ -238,7 +263,7 @@ export interface PlayerProfile {
 
 export function profileOf(player: Player, data: GameDayData, ovrOverrides: Record<string, number>): PlayerProfile {
   const byName = normName(player.name);
-  const keys = [byName, ALIASES[byName] ?? '', player.id.replace(/-/g, ' ')];
+  const keys = [byName, ALIASES[byName] ?? '', player.id.replace(/-/g, ' '), looseKey(data, byName)];
   const current = keys.map((k) => data.players[k]).find(Boolean);
   // Not in that season (you kept a player who retired or sat out in real life): last season played.
   const older = current ? undefined : keys.map((k) => data.previous?.[k]).find(Boolean);
@@ -251,7 +276,7 @@ export function profileOf(player: Player, data: GameDayData, ovrOverrides: Recor
   const user = ovrOverrides[player.id];
   return {
     player,
-    ovr: user ?? row?.[0] ?? 60,
+    ovr: user ?? row?.[0] ?? data.rookies?.[byName] ?? 60,
     ovrFromUser: user !== undefined,
     pts: row?.[1] ?? 0,
     ftp: row?.[2] ?? 0,
@@ -262,7 +287,7 @@ export function profileOf(player: Player, data: GameDayData, ovrOverrides: Recor
     strengths,
     poorFreeThrows: Boolean(row && row[3] >= 1.5 && row[2] < POOR_FT),
     noData: !row,
-    fromSeason: older?.[0],
+    fromSeason: older && older[0] !== statsSeason(data) ? older[0] : undefined,
   };
 }
 
