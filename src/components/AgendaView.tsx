@@ -3,6 +3,7 @@ import { GameDayCard } from './GameDay';
 import { PlayoffPath } from './PlayoffRun';
 import type { MovePlayer } from './LineupPhoto';
 import { SyncPhotosButton } from './SyncPhotos';
+import { UploadSchedule } from './UploadSchedule';
 import { SeasonCalendarSheet } from './SeasonCalendar';
 import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -348,6 +349,9 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
         </div>
       )}
 
+
+      {/* From the second season on (not in the Eras) 2K makes up the schedule: asks for yours */}
+      {!run && <UploadSchedule key={season} state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} onOpenCalendar={() => setPickerOpen(true)} />}
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
       {onOpenGameDay && (!savedDay || run || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (

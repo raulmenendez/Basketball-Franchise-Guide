@@ -544,6 +544,13 @@ export interface ReadGame {
   score: [number, number];
 }
 
+/** A game with no result yet: «vs CHI», «@ Bulls». Null for what the photo does not tell. */
+export interface ReadMatchup {
+  day: string;
+  rival: string | null;
+  away: boolean | null;
+}
+
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 /** Month of a word like "Nov" (0–11), allowing one wrong letter. */
@@ -624,8 +631,8 @@ function fitPlane(pts: { col: number; row: number; v: number }[]): [number, numb
 interface CalendarGrid {
   /** First day of the photo whose label fits the grid. */
   first: string;
-  /** Day of the square a score at (x, y) is in. */
-  dayAt: (x: number, y: number) => string;
+  /** Day of the square a score at (x, y) is in. `right`: how far right of the label it may sit, in squares. */
+  dayAt: (x: number, y: number, right?: number) => string;
 }
 
 /**
@@ -667,11 +674,11 @@ function calendarGrid(labels: { day: string; x: number; y: number }[]): Calendar
           used: pts.length,
           error,
           first: dayOf(origin + Math.min(...pts.map((p) => p.row * 7 + p.col))),
-          dayAt: (x, y) => {
+          dayAt: (x, y, right = 0) => {
             const dx = x - fx[0];
             // The score sits a bit under half a row below its day's label.
             const dy = y - fy[0] - fy[2] * 0.45;
-            const col = Math.round((dx * fy[2] - dy * fx[2]) / det);
+            const col = Math.round((dx * fy[2] - dy * fx[2]) / det - right);
             const row = Math.round((dy * fx[1] - dx * fy[1]) / det);
             return dayOf(origin + row * 7 + col);
           },
@@ -737,6 +744,43 @@ export function parseCalendarWords(words: OcrWord[], seasonStartYear: number): R
   return [...out.values()].sort((p, q) => p.day.localeCompare(q.day));
 }
 
+/**
+ * The games with no result in the squares of the calendar: «vs» or «@» with the rival's name or
+ * abbreviation, together or in two words. Needs the day labels in a clear grid.
+ */
+export function parseCalendarMatchups(words: OcrWord[], seasonStartYear: number, rivals: TeamNames[]): ReadMatchup[] {
+  const labels = calendarLabels(words, seasonStartYear);
+  const grid = calendarGrid(labels);
+  if (!grid) return [];
+  const top = Math.min(...labels.map((l) => l.y));
+  const bottom = Math.max(...labels.map((l) => l.y));
+  const rows = [...new Set(labels.map((l) => l.day))].length > 7 ? (bottom - top) / 3 : bottom - top;
+  const teamOf = (text: string) => {
+    const word = letters(text);
+    if (word.length < 3) return null;
+    // An abbreviation has to be exact and in capitals; a name may have a letter misread.
+    const abbr = /^[^A-Za-z]*[A-Z]{3}[^A-Za-z]*$/.test(text) ? rivals.find((r) => r.names.some((n) => n.length === 3 && letters(n) === word)) : undefined;
+    return abbr?.id ?? (word.length >= 4 ? matchTeam(text, rivals.map((r) => ({ ...r, names: r.names.filter((n) => n.length > 3) }))) : null);
+  };
+  const out = new Map<string, ReadMatchup>();
+  for (const w of words) {
+    if (w.y0 < top || w.y0 > bottom + rows) continue;
+    const m = w.text.match(/^(vs?[.,:]?|@|at)?(.*)$/i)!;
+    const alone = m[1] && !letters(m[2]);
+    // «at» and «vs» also start names, so they count when they are the whole word, or before capitals.
+    const marked = m[1] && (alone || m[1] === '@' || /^[A-Z]{3}$/.test(m[2]) && /^(vs[.,:]?|at)$/.test(m[1]));
+    const rival = alone ? null : teamOf(marked ? m[2] : w.text);
+    if (!marked && !rival) continue;
+    // «V» alone is too little to go by.
+    if (alone && /^v[.,:]?$/i.test(m[1])) continue;
+    const day = grid.dayAt(w.x0, w.y0, 0.25);
+    const old = out.get(day);
+    const away = marked ? m[1] === '@' || /^at$/i.test(m[1]) : null;
+    out.set(day, { day, rival: old?.rival ?? rival, away: old?.away ?? away });
+  }
+  return [...out.values()].sort((p, q) => p.day.localeCompare(q.day));
+}
+
 const MONTH_NAMES = [
   'january',
   'february',
@@ -792,10 +836,14 @@ export interface CalendarContext {
   myNames: string[];
   /** Days with a game in your calendar. */
   gameDays: string[];
+  /** The other teams, with their names and abbreviations, to read the games not played yet too. */
+  rivals?: TeamNames[];
 }
 
 export interface CalendarReading {
   games: ReadGame[];
+  /** Games with no result, only when asked for (`rivals`). */
+  matchups: ReadMatchup[];
   /** Days with a game of yours whose result should be in the photo and could not be read. */
   missing: string[];
   /** Your W-L as the photo shows it. */
@@ -836,13 +884,14 @@ function gridBox(reading: PhotoReading, seasonStartYear: number): Box | null {
  */
 export async function readCalendarPhoto(
   file: Blob,
-  { seasonStartYear, myNames, gameDays }: CalendarContext,
+  { seasonStartYear, myNames, gameDays, rivals }: CalendarContext,
   onProgress?: (p: number) => void,
   first?: PhotoReading,
 ): Promise<CalendarReading> {
   const reading = first ?? (await readPhoto(file, passProgress(0, onProgress)));
   const texts = [reading.text];
   const passes = [parseCalendarWords(reading.words, seasonStartYear)];
+  const upcoming = [rivals ? parseCalendarMatchups(reading.words, seasonStartYear, rivals) : []];
   const start = firstDay(reading.words, seasonStartYear);
   const collect = () => {
     const votes = new Map<string, ReadGame[]>();
@@ -857,7 +906,13 @@ export async function readCalendarPhoto(
     const last = games[games.length - 1]?.day;
     const read = new Set(games.map((g) => g.day));
     const missing = start && last ? gameDays.filter((d) => d >= start && d < last && !read.has(d)).sort() : [];
-    return { games, missing };
+    // What one pass did not read of a game, another may have.
+    const matchups = new Map<string, ReadMatchup>();
+    for (const u of upcoming.flat()) {
+      const old = matchups.get(u.day);
+      matchups.set(u.day, { day: u.day, rival: old?.rival ?? u.rival, away: old?.away ?? u.away });
+    }
+    return { games, missing, matchups: [...matchups.values()].sort((p, q) => p.day.localeCompare(q.day)) };
   };
   let found = collect();
   // Without your games to compare with, or with a cut score ("14-91" for 114-91), it is read twice.
@@ -866,10 +921,11 @@ export async function readCalendarPhoto(
     return m && Number(m[1]) >= 40 !== Number(m[2]) >= 40 && Math.max(Number(m[1]), Number(m[2])) >= 60;
   });
   for (const [i, opts] of extraPasses(gridBox(reading, seasonStartYear)).entries()) {
-    if (found.games.length && !found.missing.length && !((cutScore || !gameDays.length) && i === 0)) break;
+    if (found.games.length + found.matchups.length && !found.missing.length && !((cutScore || !gameDays.length) && i === 0)) break;
     const again = await readPhoto(file, passProgress(i + 1, onProgress), opts);
     texts.push(again.text);
     passes.push(parseCalendarWords(again.words, seasonStartYear));
+    if (rivals) upcoming.push(parseCalendarMatchups(again.words, seasonStartYear, rivals));
     found = collect();
   }
   onProgress?.(1);

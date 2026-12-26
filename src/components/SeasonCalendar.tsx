@@ -15,7 +15,7 @@ import {
   seasonMilestones,
   seasonWindow,
 } from '../utils/agenda';
-import { gameDayAvailable, scheduleText } from '../utils/gameDay';
+import { gameDayAvailable, ownCalendar, scheduleText } from '../utils/gameDay';
 import { CalendarPhotoButton } from './CalendarPhoto';
 import { GameEditor, MiniCrest, ScoreSheet, RecordEditor, ScheduleImport, useDateFmt, useGameLabel, useMatchup } from './GameDay';
 
@@ -53,7 +53,9 @@ export function SeasonCalendarSheet({
   const m = useMatchup(state, null, (d) => onSetDay(d));
   const games = gameDayAvailable(ERA.id, season) && Boolean(m.myTeam);
 
-  const initial = savedDay ?? items.find((i) => !isDecided(i.status))?.date.slice(0, 10) ?? win.start;
+  // Where you are to note your own games, it opens on the first weeks of the season.
+  const opening = ownCalendar(ERA.id, season) ? milestones.find((x) => x.key === 'season')?.date : undefined;
+  const initial = savedDay ?? opening ?? items.find((i) => !isDecided(i.status))?.date.slice(0, 10) ?? win.start;
   const [sel, setSel] = useState(initial);
   const [month, setMonth] = useState(initial.slice(0, 7)); // YYYY-MM
   const [editDay, setEditDay] = useState<string | null>(null);
@@ -293,7 +295,7 @@ export function SeasonCalendarSheet({
                 <ClipboardPaste className="w-3.5 h-3.5" />
                 {t('Paste a schedule')}
               </button>
-              {m.myTeam && m.games.length > 0 && <CalendarPhotoButton m={m} />}
+              {m.myTeam && (m.games.length > 0 || ownCalendar(ERA.id, season)) && <CalendarPhotoButton m={m} />}
               {m.games.length > 0 && <ShareSchedule m={m} />}
               <span className="text-[11.5px] text-slate-500">{t('{n} games', { n: m.games.length })}</span>
             </div>

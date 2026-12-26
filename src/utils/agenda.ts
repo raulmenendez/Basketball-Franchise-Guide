@@ -145,7 +145,7 @@ export function seasonMilestones(season: SeasonId): Milestone[] {
   return [
     { key: 'draft', label: 'Draft', date: DRAFT_DATES[y] ?? `${y}-06-25`, approx: !DRAFT_DATES[y] },
     { key: 'freeAgency', label: 'Free agency', date: sp.freeAgency ?? `${y}-07-01`, approx: false },
-    { key: 'season', label: 'Regular season', date: sp.season ?? `${y}-11-01`, approx: !sp.season },
+    { key: 'season', label: 'Regular season', date: sp.season ?? (y > 2026 ? `${y}-10-20` : `${y}-11-01`), approx: !sp.season },
     { key: 'deadline', label: 'Trade deadline', date: sp.deadline ?? deadline ?? `${y + 1}-02-20`, approx: !sp.deadline && !deadline },
     { key: 'playoffs', label: 'Playoffs', date: sp.playoffs ?? `${y + 1}-04-20`, approx: !sp.playoffs },
     { key: 'finals', label: 'Finals', date: sp.finals ?? `${y + 1}-06-05`, approx: true },

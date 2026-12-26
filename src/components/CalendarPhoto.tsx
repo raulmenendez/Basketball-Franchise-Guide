@@ -3,7 +3,9 @@ import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTouch } from '../hooks/useTouch';
 import { usePrefs } from '../i18n/PreferencesContext';
-import { Game } from '../utils/gameDay';
+import { ERA } from '../data/era';
+import { useTeamLook } from '../teamLook';
+import { Game, ownCalendar } from '../utils/gameDay';
 import { CalendarReading, readCalendarPhoto } from '../utils/photoOcr';
 import { postseasonStart } from '../utils/agenda';
 import { WL } from '../utils/standings';
@@ -63,19 +65,35 @@ interface Row {
   include: boolean;
   /** Your game of that day was played, but its result could not be read: to type by hand. */
   missing?: boolean;
+  /** A game your calendar does not have (you upload it from the second season on): its rival, to check. */
+  pick?: { rival: string; away: boolean; /** The photo says who and where. */ sure: boolean; /** With no result yet. */ next?: boolean };
 }
 
 /** Results read from calendar photos, matched with your games by day, to check before saving. */
 export function useCalendarReview(m: Matchup) {
   const [rows, setRows] = useState<Row[]>([]);
   const [recordRead, setRecordRead] = useState<WL | null>(null);
+  /** Games already in your calendar just like the photo has them. */
+  const [known, setKnown] = useState(0);
+  const own = ownCalendar(ERA.id, m.season);
   /** What the reader needs to know to notice what it could not read. */
   const context = {
     seasonStartYear: Number(m.season.slice(0, 4)),
     myNames: m.myTeam ? (namesFor(seasonTeams(m.season).filter((x) => x.id === m.myTeam), m.season)[0]?.names ?? []) : [],
     gameDays: m.games.map(([d]) => d),
+    rivals: own
+      ? namesFor(seasonTeams(m.season).filter((x) => x.id !== m.myTeam), m.season).map((x) => ({ ...x, names: [...x.names, x.id] }))
+      : undefined,
   };
-  const merge = ({ games, missing, record }: CalendarReading) => {
+  const merge = ({ games, missing, matchups, record }: CalendarReading) => {
+    const inSeason = (day: string) => day >= m.from && day <= m.to;
+    const played = new Set(games.map((g) => g.day));
+    const next0 = matchups.filter((u) => !played.has(u.day) && inSeason(u.day));
+    const isKnown = (u: (typeof next0)[number]) => {
+      const g = m.allGames[u.day];
+      return Boolean(g && (g.result || !u.rival || g.rival === u.rival) && (u.away === null || Boolean(g.away) === u.away));
+    };
+    setKnown((n) => n + next0.filter(isKnown).length);
     setRows((prev) => {
       const next = [...prev];
       for (const r of games) {
@@ -84,7 +102,13 @@ export function useCalendarReview(m: Matchup) {
         if (at >= 0 && !(next[at].missing && !validRow(next[at]))) continue;
         const game = m.allGames[r.day];
         const same = Boolean(game?.score && game.score[0] === r.score[0] && game.score[1] === r.score[1]);
-        const row = { day: r.day, a: String(r.score[0]), b: String(r.score[1]), game, same, include: Boolean(game) && !same };
+        const row: Row = { day: r.day, a: String(r.score[0]), b: String(r.score[1]), game, same, include: Boolean(game) && !same };
+        if (own && !game) {
+          if (!inSeason(r.day)) continue;
+          const u = matchups.find((x) => x.day === r.day);
+          row.pick = { rival: u?.rival ?? '', away: u?.away ?? false, sure: Boolean(u?.rival) && u?.away !== null };
+          row.include = true;
+        }
         if (at >= 0) next[at] = row;
         else next.push(row);
       }
@@ -93,18 +117,29 @@ export function useCalendarReview(m: Matchup) {
         if (!game || game.result || next.some((x) => x.day === day)) continue;
         next.push({ day, a: '', b: '', game, same: false, include: true, missing: true });
       }
+      for (const u of next0) {
+        if (isKnown(u)) continue;
+        const pick = { rival: u.rival ?? '', away: u.away ?? false, sure: Boolean(u.rival) && u.away !== null, next: true };
+        const at = next.findIndex((x) => x.day === u.day);
+        if (at < 0) next.push({ day: u.day, a: '', b: '', same: false, include: true, pick });
+        else if (next[at].pick && !next[at].pick!.rival) next[at] = { ...next[at], pick: { ...pick, next: next[at].pick!.next } };
+      }
       return next.sort((p, q) => p.day.localeCompare(q.day));
     });
     // Of several photos, the most recent record.
     if (record) setRecordRead((prev) => (prev && prev.w + prev.l >= record.w + record.l ? prev : record));
   };
   const set = (day: string, p: Partial<Row>) => setRows((prev) => prev.map((r) => (r.day === day ? { ...r, ...p } : r)));
-  const toSave = rows.filter((r) => r.game && r.include && validRow(r));
+  const toSave = rows.filter((r) => r.include && (r.pick ? r.pick.rival && (r.pick.next || validRow(r)) : r.game && validRow(r)));
+  /** Games whose rival is still to be chosen. */
+  const toPick = rows.filter((r) => r.include && r.pick && !r.pick.rival).length;
   const save = () =>
     m.importGames(
       toSave.map((r) => {
+        const game: Game = r.pick ? { rival: r.pick.rival, ...(r.pick.away ? { away: true } : {}) } : r.game!;
+        if (r.pick?.next) return [r.day, game];
         const score: [number, number] = [Number(r.a), Number(r.b)];
-        return [r.day, { ...r.game!, score, result: score[0] > score[1] ? 'W' : 'L' }];
+        return [r.day, { ...game, score, result: score[0] > score[1] ? 'W' : 'L' }];
       }),
     );
   const unreadDays = rows.filter((r) => r.missing && !validRow(r)).map((r) => r.day);
@@ -114,13 +149,13 @@ export function useCalendarReview(m: Matchup) {
   const results = new Map(
     m.games.filter(([d, g]) => g.result && d < postseasonStart(m.season)).map(([d, g]) => [d, g.result === 'W'] as const),
   );
-  for (const r of toSave) if (r.day < postseasonStart(m.season)) results.set(r.day, Number(r.a) > Number(r.b));
+  for (const r of toSave) if (!r.pick?.next && r.day < postseasonStart(m.season)) results.set(r.day, Number(r.a) > Number(r.b));
   const wins = [...results.values()].filter(Boolean).length;
   const noted: WL = { w: wins, l: results.size - wins };
   const pending = recordRead ? recordRead.w + recordRead.l - results.size : 0;
   const mismatch = recordRead && pending === 0 && recordRead.w !== wins;
   const recordCheck = recordRead && (pending > 0 || mismatch) ? { photo: recordRead, noted, pending } : null;
-  return { rows, context, merge, set, toSave, save, unread, unreadDays, recordCheck };
+  return { rows, own, known, toPick, season: m.season, myTeam: m.myTeam, context, merge, set, toSave, save, unread, unreadDays, recordCheck };
 }
 
 export type CalendarReview = ReturnType<typeof useCalendarReview>;
@@ -170,7 +205,7 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
       try {
         const read = await readCalendarPhoto(file, review.context, (p) => alive.current && patch(index, { progress: p }));
         if (!alive.current) break;
-        patch(index, { status: 'done', progress: 1, found: read.games.length });
+        patch(index, { status: 'done', progress: 1, found: read.games.length + (review.own ? read.matchups.filter((u) => !read.games.some((g) => g.day === u.day)).length : 0) });
         merge(read);
       } catch {
         if (alive.current) patch(index, { status: 'error' });
@@ -232,7 +267,7 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
             </button>
           </div>
           <p className="text-[12.5px] text-slate-500 mt-0.5 mb-2">
-            {t('Photo of the Calendar of your save: each result goes to your game of that day.')}
+            {t(review.own ? 'Photo of the Calendar of your save: its games and results go to yours.' : 'Photo of the Calendar of your save: each result goes to your game of that day.')}
           </p>
         </div>
 
@@ -260,7 +295,7 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
                 </div>
                 <div className="mt-1 text-[11px] text-slate-500 truncate">
                   {p.status === 'done'
-                    ? t('{n} results read', { n: p.found })
+                    ? t(review.own ? '{n} games read' : '{n} results read', { n: p.found })
                     : p.status === 'error'
                       ? t('Check your connection')
                       : t('Reading…')}
@@ -290,9 +325,9 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
           </div>
 
           <CalendarRows review={review} />
-          {!reading && photos.length > 0 && rows.length === 0 && (
+          {!reading && photos.length > 0 && rows.length === 0 && !review.known && (
             <p className="mt-2 text-[13px] text-slate-600">
-              {t('No result found. Try a straighter photo of the Calendar, closer to the TV.')}
+              {t(review.own ? 'No game found. Try a straighter photo of the Calendar, closer to the TV.' : 'No result found. Try a straighter photo of the Calendar, closer to the TV.')}
             </p>
           )}
           <p className="mt-2 text-[11.5px] text-slate-500">
@@ -316,7 +351,7 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
             disabled={reading || toSave.length === 0}
             className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
           >
-            {reading ? t('Reading…') : t('Save {n} results', { n: toSave.length })}
+            {reading ? t('Reading…') : t(review.own ? 'Save {n} games' : 'Save {n} results', { n: toSave.length })}
           </button>
         </div>
       </div>
@@ -329,7 +364,7 @@ function CalendarPhotoSheet({ m, files, onClose }: { m: Matchup; files: File[]; 
 export function CalendarRows({ review }: { review: CalendarReview }) {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  const { rows, set, unread, unreadDays, recordCheck } = review;
+  const { rows, set, unread, unreadDays, recordCheck, toPick, known } = review;
   const valid = validRow;
   const input =
     'w-12 h-9 rounded-lg border border-slate-200 bg-white text-center text-[15px] font-semibold tabular-nums text-slate-900 focus:border-brand-orange focus:outline-none';
@@ -373,6 +408,12 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
               </div>
             </div>
           )}
+          {toPick > 0 && (
+            <p role="status" className="mt-1 mb-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-2 text-[12.5px] leading-snug text-amber-900 dark:text-amber-200">
+              {toPick === 1 ? t('Choose the rival of 1 game: the photo does not show it.') : t('Choose the rival of {n} games: the photo does not show them.', { n: toPick })}
+            </p>
+          )}
+          {known > 0 && <p className="mt-1 text-[12px] text-slate-500">{known === 1 ? t('1 game was already in your calendar.') : t('{n} games were already in your calendar.', { n: known })}</p>}
           {rows.length > 0 && (
             <ul className="mt-1">
               {rows.map((r) => {
@@ -384,22 +425,24 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
                   <li
                     key={r.day}
                     className={`py-1.5 border-t border-slate-100 dark:border-slate-200 first:border-t-0 flex items-center gap-2 ${
-                      !r.game || r.same ? 'opacity-60' : ''
+                      (!r.game && !r.pick) || r.same ? 'opacity-60' : ''
                     }`}
                   >
                     <input
                       type="checkbox"
-                      checked={r.include && Boolean(r.game) && !r.same}
-                      disabled={!r.game || r.same}
+                      checked={r.include && Boolean(r.game || r.pick) && !r.same}
+                      disabled={(!r.game && !r.pick) || r.same}
                       onChange={(e) => set(r.day, { include: e.target.checked })}
-                      aria-label={t('Save this result')}
+                      aria-label={t(r.pick ? 'Save this game' : 'Save this result')}
                       className="w-4 h-4 accent-[var(--color-brand-orange)] shrink-0"
                     />
                     <div className="w-[52px] shrink-0 text-[12.5px] font-semibold text-slate-900 capitalize">
                       {fmt(r.day, { day: 'numeric', month: 'short' })}
                     </div>
                     <div className="min-w-0 flex-1 text-[12px] leading-tight">
-                      {r.game ? (
+                      {r.pick ? (
+                        <RivalPick row={r} review={review} />
+                      ) : r.game ? (
                         <span className="inline-flex items-center gap-1">
                           <MiniCrest teamId={r.game.rival} away={r.game.away} />
                         </span>
@@ -414,7 +457,8 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
                         <div className="text-slate-500">{t('before {wl}', { wl: `${r.game.score[0]}-${r.game.score[1]}` })}</div>
                       )}
                     </div>
-                    {r.game && !r.same && (
+                    {!r.pick?.next && (<>
+                    {(r.game || r.pick) && !r.same && (
                       <span
                         className={`w-5 text-center text-[13px] font-extrabold ${win === null ? 'text-slate-400' : win ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}
                       >
@@ -426,7 +470,7 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
                       inputMode="numeric"
                       className={input}
                       value={r.a}
-                      disabled={!r.game || r.same}
+                      disabled={(!r.game && !r.pick) || r.same}
                       onChange={(e) => set(r.day, { a: e.target.value.replace(/\D/g, '').slice(0, 3), include: true })}
                     />
                     <span className="text-slate-400">-</span>
@@ -435,14 +479,51 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
                       inputMode="numeric"
                       className={input}
                       value={r.b}
-                      disabled={!r.game || r.same}
+                      disabled={(!r.game && !r.pick) || r.same}
                       onChange={(e) => set(r.day, { b: e.target.value.replace(/\D/g, '').slice(0, 3), include: true })}
                     />
+                    </>)}
                   </li>
                 );
               })}
             </ul>
           )}
     </>
+  );
+}
+
+/** Rival and home or away of a game your calendar does not have yet, to choose or correct. */
+function RivalPick({ row, review }: { row: Row; review: CalendarReview }) {
+  const { t } = usePrefs();
+  const { getLook } = useTeamLook();
+  const pick = row.pick!;
+  const teams = seasonTeams(review.season)
+    .filter((x) => x.id !== review.myTeam)
+    .map(({ id }) => ({ id, look: getLook(id, review.season) }))
+    .sort((a, b) => (a.look?.city ?? a.id).localeCompare(b.look?.city ?? b.id));
+  const change = (p: Partial<NonNullable<Row['pick']>>) => review.set(row.day, { pick: { ...pick, ...p }, include: true });
+  return (
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        onClick={() => change({ away: !pick.away })}
+        aria-label={pick.away ? t('Away: tap for home') : t('Home: tap for away')}
+        className="shrink-0 w-9 h-9 rounded-lg border border-slate-200 text-[12.5px] font-bold text-slate-700 cursor-pointer"
+      >
+        {pick.away ? '@' : 'vs'}
+      </button>
+      <select
+        value={pick.rival}
+        onChange={(e) => change({ rival: e.target.value })}
+        aria-label={t('Rival')}
+        className={`min-w-0 flex-1 h-9 rounded-lg border bg-white px-1.5 text-[12.5px] font-semibold text-slate-900 ${pick.rival ? 'border-slate-200' : 'border-amber-500'}`}
+      >
+        <option value="">{t('Rival')}…</option>
+        {teams.map(({ id, look }) => (
+          // With the score beside it there is only room for the abbreviation.
+          <option key={id} value={id}>{pick.next && look ? `${look.city} ${look.name}` : (look?.abbr ?? id)}</option>
+        ))}
+      </select>
+    </div>
   );
 }
