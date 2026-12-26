@@ -1193,7 +1193,6 @@ export const ES: Record<string, string> = {
   "Lost": "Perdido",
   "same as real life": "igual que en la realidad",
   "different from real life": "distinto a la realidad",
-  "Best players of the night": "Mejores jugadores de la noche",
   "Highlights": "Resumen en vídeo",
   "See game": "Ver partido",
   "Real game": "Partido real",

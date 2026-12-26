@@ -85,9 +85,6 @@ export interface RealResult {
   home: string;
   awayPts: number;
   homePts: number;
-  /** Top scorer of each team that night, when the game logs say. */
-  awayBest?: BestOfNight;
-  homeBest?: BestOfNight;
 }
 
 /** Days with games, played or still to play, oldest first. */
@@ -116,8 +113,7 @@ export function resultsOn(schedule: Record<string, RealGame[]>, day: string): Re
   for (const [id, list] of Object.entries(schedule))
     for (const g of list)
       if (g[0] === day && g[2] === 1 && isPlayed(g)) {
-        const home = schedule[g[1]]?.find((h) => h[0] === day && h[1] === id);
-        out.push({ day, away: id, home: g[1], awayPts: g[3], homePts: g[4], awayBest: g[5] ?? undefined, homeBest: home?.[5] ?? undefined });
+        out.push({ day, away: id, home: g[1], awayPts: g[3], homePts: g[4] });
       }
   return out.sort((a, b) => a.home.localeCompare(b.home));
 }

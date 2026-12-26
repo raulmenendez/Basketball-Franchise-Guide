@@ -1,11 +1,10 @@
-import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, Play, PlayCircle, Star } from 'lucide-react';
+import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, Play, PlayCircle } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
-import type { BestOfNight, Game, RealGame } from '../utils/gameDay';
+import type { Game, RealGame } from '../utils/gameDay';
 import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, realTable, resultsOn } from '../utils/realLeague';
-import { surname } from '../utils/realGame';
 import type { Spot } from '../utils/playoffs';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
 import { PowerFoldButton, usePowerFold } from './PowerFold';
@@ -591,12 +590,6 @@ function ResultCard({ game, season, myTeam, records, mine, onOpen }: { game: Rea
         {points(game.homePts, !awayWon)}
         {team(game.home)}
       </div>
-      {(game.awayBest || game.homeBest) && (
-        <div className="mt-2 flex items-center justify-between gap-3" aria-label={t('Best players of the night')}>
-          <BestPlayer best={game.awayBest} won={awayWon} />
-          <BestPlayer best={game.homeBest} won={!awayWon} right />
-        </div>
-      )}
       <div className="mt-0.5 flex items-center justify-between gap-2">
         <a
           href={highlightsUrl(teamName(game.away), teamName(game.home), game.day)}
@@ -630,21 +623,5 @@ function ResultCard({ game, season, myTeam, records, mine, onOpen }: { game: Rea
         </div>
       )}
     </div>
-  );
-}
-
-/** A team's top scorer that night, under its side of the score: «★ Wembanyama 41». The winner's star is gold. */
-function BestPlayer({ best, won, right }: { best?: BestOfNight; won: boolean; right?: boolean }) {
-  const { t } = usePrefs();
-  if (!best) return <span />;
-  const [name, pts] = best;
-  return (
-    <span className={`min-w-0 flex items-center gap-1 text-[12.5px] text-slate-700 ${right ? 'flex-row-reverse' : ''}`}>
-      <Star className={`w-3.5 h-3.5 shrink-0 ${won ? 'fill-amber-400 text-amber-500' : 'text-slate-400'}`} aria-hidden />
-      <span className="truncate">{name.split(' / ').map(surname).join(' / ')}</span>
-      <b className="shrink-0 font-semibold text-slate-900 tabular-nums" title={t('{pts} pts', { pts })}>
-        {pts}
-      </b>
-    </span>
   );
 }
