@@ -176,7 +176,7 @@ export function TradeQueueView({
             {'fresh' in tab && tab.fresh > 0 ? (
               <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-white bg-red-600"
                 aria-label={tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}>
-                {tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}
+                {tab.fresh}
               </span>
             ) : tab.n > 0 && (
               <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
