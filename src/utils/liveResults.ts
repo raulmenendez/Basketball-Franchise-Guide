@@ -1,3 +1,5 @@
+import type { GameDetail } from './gameDay';
+
 /**
  * Real results of the Modern Era season in progress, refreshed every 3 hours by
  * scripts/build-real-results.mjs (GitHub Actions, Wikipedia game logs, CC BY-SA 4.0) and published
@@ -12,7 +14,7 @@ const STORAGE_KEY = 'hoops-era-modern-results-v1';
 const MIN_INTERVAL_MS = 30 * 60 * 1000;
 export const LIVE_RESULTS_EVENT = 'hoops-era-live-results';
 
-type Game = [string, string, number, number?, number?, [string, number, number?, number?]?];
+type Game = [string, string, number, number?, number?, ([string, number, number?, number?] | null)?, GameDetail?];
 export interface LiveResults {
   updatedAt: string;
   lastDay?: string;

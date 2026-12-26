@@ -5,9 +5,11 @@
  *
  * Source: the game logs of Wikipedia's «2026–27 {team} season» articles (CC BY-SA 4.0), read with
  * index.php?action=raw. Same format as src/data/gameDay/schedule-modern-2026-27.json:
- *   teams[id] = [[day, rival, away (1|0), points?, rival's points?, best?], ...]
+ *   teams[id] = [[day, rival, away (1|0), points?, rival's points?, best?, detail?], ...]
  * best = the team's top scorer that night: [name, points, rebounds?, assists?] (rebounds and
- * assists only when the same player also led the team in them; 0 when not).
+ * assists only when the same player also led the team in them; 0 when not); null when unknown.
+ * detail = { r?, a?, v?, n? } for the page of the game: top rebounder and top passer
+ * ([name, value], ties joined with " / "), and on the home team's row the arena and attendance.
  *
  *   node scripts/build-real-results.mjs --out out/schedule-modern-2026-27.json
  *   node scripts/build-real-results.mjs --out src/data/gameDay/schedule-modern-2026-27.json   # refresh the bundled copy
@@ -77,7 +79,7 @@ async function raw(title) {
 
 /** "[[Mitchell Robinson|Robinson]]" → "Mitchell Robinson"; plain text stays as written. */
 const fullName = (s) =>
-  s.replace(/\{\{tooltip\|[^|}]*\|([^}]*)\}\}/gi, '$1').replace(/\[\[([^|\]]*)(?:\|[^\]]+)?\]\]/g, (_, target) => target.replace(/\s*\([^)]*\)$/, '')).replace(/<[^>]+>/g, '').replace(/'''?/g, '').trim();
+  s.replace(/\{\{(?:tooltip|abbr)\|[^|}]*\|([^}]*)\}\}/gi, '$1').replace(/\[\[([^|\]]*)(?:\|[^\]]+)?\]\]/g, (_, target) => target.replace(/\s*\([^)]*\)$/, '')).replace(/<[^>]+>/g, '').replace(/'''?/g, '').trim();
 /** A leader cell: "[[Paul George]] (38)" / "Brown, Tatum (25)" → { names, value }. */
 function leader(cell) {
   const m = fullName(cell ?? '').match(/^(.+?)\s*\((\d+)\)\s*$/);
@@ -100,6 +102,22 @@ export function bestOfNight(cells) {
   const best = [name, pts.value, also(cells[5]), also(cells[6])];
   while (best.length > 2 && best[best.length - 1] === 0) best.pop();
   return best;
+}
+
+/** What the page of a game adds: top rebounder and passer, arena and attendance. */
+export function detailOf(cells, away) {
+  const detail = {};
+  for (const [key, cell] of [['r', cells[5]], ['a', cells[6]]]) {
+    const l = leader(cell);
+    if (l) detail[key] = [l.names.join(' / '), l.value];
+  }
+  if (!away) {
+    const [arena, crowd] = unlink(cells[7] ?? '').split(/<br\s*\/?>/i);
+    if (arena?.trim()) detail.v = arena.replace(/\{\{[^}]*\}\}|<[^>]+>|'''?/g, '').trim();
+    const n = Number((crowd ?? '').match(/\d{1,3}(?:,\d{3})+|\d+/)?.[0].replace(/,/g, ''));
+    if (n) detail.n = n;
+  }
+  return Object.keys(detail).length ? detail : null;
 }
 
 /** Regular-season games of one team-season article. */
@@ -125,7 +143,8 @@ export function parseGameLog(id, wikitext) {
       continue;
     }
     const best = bestOfNight(cells);
-    games.push([day, rival, away ? 1 : 0, Number(score[1]), Number(score[2]), ...(best ? [best] : [])]);
+    const detail = detailOf(cells, away);
+    games.push([day, rival, away ? 1 : 0, Number(score[1]), Number(score[2]), ...(detail ? [best, detail] : best ? [best] : [])]);
   }
   return games.sort((a, b) => a[0].localeCompare(b[0]));
 }
