@@ -66,7 +66,7 @@ export const ES: Record<string, string> = {
   "Start with the {era}": "Empezar con la {era}",
   "{n} moves done": "{n} movimientos hechos",
   "Your progress is saved on this device.": "Tu progreso se guarda en este dispositivo.",
-  "Basketball Franchise Guide": "Guía de franquicias de baloncesto",
+  "Basketball Guide": "Guía de baloncesto",
   "Simulate your league the way it really happened": "Simula tu liga como pasó de verdad",
   "It tells you which trades, signings, retirements and drafts to make each season so your MyNBA Era follows real NBA history.": "Te dice qué traspasos, fichajes, retiradas y drafts hacer en cada temporada para que tu MyNBA Era se parezca a la historia real de la NBA.",
   "Reality %": "% de realidad",

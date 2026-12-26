@@ -39,10 +39,10 @@ export default defineConfig(() => {
         ],
         manifest: {
           id: base,
-          name: 'Hoops Era: Basketball Franchise Guide',
+          name: 'Hoops Era: Basketball Guide',
           short_name: 'Hoops Era',
           description:
-            'Basketball franchise guide to replay real league history era by era. Unofficial; not affiliated with the NBA, 2K or Take-Two.',
+            'Basketball guide to replay real league history era by era. Unofficial; not affiliated with the NBA, 2K or Take-Two.',
           theme_color: '#13233F',
           background_color: '#13233F',
           display: 'standalone',
