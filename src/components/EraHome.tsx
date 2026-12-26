@@ -254,14 +254,14 @@ export function EraHome({
         <div className="flex items-center gap-3.5 sm:hidden">
           <AppIcon className="w-16 h-16 rounded-2xl shadow-sm" />
           <div className="leading-tight">
-            <div className="font-condensed text-sm font-bold tracking-[0.12em] text-brand-orange">{t('Basketball Franchise Guide')}</div>
+            <div className="font-condensed text-sm font-bold tracking-[0.12em] text-brand-orange">{t('Basketball Guide')}</div>
             <div className="font-display text-xl font-bold tracking-tight">Hoops Era</div>
           </div>
         </div>
 
         <section className="mt-4 sm:mt-0 max-w-[680px]">
           <div className="hidden sm:block font-condensed text-xs font-bold uppercase tracking-[0.16em] text-brand-orange">
-            Hoops Era · {t('Basketball Franchise Guide')}
+            Hoops Era · {t('Basketball Guide')}
           </div>
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight mt-1">
             {t('Simulate your league the way it really happened')}
