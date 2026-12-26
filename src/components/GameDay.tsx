@@ -8,7 +8,7 @@ import NextGame from './NextGame';
 import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openBracket, openStandings, useTeamStandings } from '../utils/standings';
-import { playoffsStart, postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
+import { addDays, playoffsStart, postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
   Game,
@@ -18,6 +18,7 @@ import {
   SKILL_LABEL,
   Skill,
   gameDayAvailable,
+  ownCalendar,
   gameKeys,
   parseSchedule,
   starDuel,
@@ -53,6 +54,7 @@ import { LineupNote, LineupPhotoButton, MovePlayer } from './LineupPhoto';
 import { OtherSeries, RunCard, SeriesStrip } from './PlayoffRun';
 import { SeriesSheet, useSeriesText } from './Playoffs';
 import { SeasonCalendarSheet } from './SeasonCalendar';
+import { UploadSchedule } from './UploadSchedule';
 import { TeamCrest } from './TeamCrest';
 import GameHeader, { type GameHeaderSide } from './GameHeader';
 
@@ -76,9 +78,11 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const { injured } = useInjuries(ERA.id);
   const { lineups } = useLineups(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
-  const from = milestones.find((m) => m.key === 'season')!.date;
+  const start = milestones.find((m) => m.key === 'season')!.date;
+  // The opening day of the calendar 2K makes up is not known: a few days of margin.
+  const from = ownCalendar(ERA.id, season) ? addDays(start, -2) : start;
   const to = postseasonEnd(season);
-  const day = state.agendaDates?.[season] ?? from;
+  const day = state.agendaDates?.[season] ?? start;
   const games = useMemo(() => seasonGames(saved.games, from, to), [saved.games, from, to]);
   // Your W-L is the regular season's: the play-in and the playoffs do not count.
   const noted = useMemo(() => record(games.filter(([d]) => d < postseasonStart(season))), [games, season]);
@@ -1314,6 +1318,8 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
     return <PlayoffCard m={m} onOpen={onOpen} onSetDay={onSetDay} onOpenSeasons={onOpenSeasons} />;
   }
   if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
+  // With no games, the card that asks for your calendar says it all.
+  if (ownCalendar(ERA.id, m.season) && m.myTeam && !m.games.length) return null;
 
   const editDay = editing === true ? m.day : editing || null;
   const editor = m.myTeam && (
@@ -1823,9 +1829,10 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
         {title}
         <GamesStrip m={m} selected={m.focus} onSelect={setSelected} onOpenCalendar={() => setCalendarOpen(true)} />
         {calendarSheet}
+        <UploadSchedule key={`${m.season}-${m.myTeam}`} state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} onOpenCalendar={() => setCalendarOpen(true)} />
         {m.playoffs.run ? (
           <PlayoffCard m={m} onOpen={onBack} onSetDay={onSetDay} />
-        ) : (
+        ) : (!ownCalendar(ERA.id, m.season) || m.games.length > 0) && (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[14px] text-slate-700 mb-6">
           {t('Open the calendar to note your games. The preview of your next game shows up here.')}
         </div>

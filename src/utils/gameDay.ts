@@ -176,12 +176,24 @@ export function headToHead(realList: RealGame[] | undefined, games: [string, Gam
   };
 }
 
-export const gameDayAvailable = (era: EraId, season: SeasonId) => Boolean(SOURCES[`${era}:${season}`]);
+/**
+ * Seasons after the Current Season: 2K makes up their schedule, so you upload it from your save.
+ * The Eras are not among them.
+ */
+export const ownCalendar = (era: EraId, season: SeasonId) => era === 'modern' && season > '2026-27';
+
+/** Regular-season games of a team. */
+export const SEASON_GAMES = 82;
+
+/** Averages to preview the games with: those seasons go on with the Current Season's, the last real ones. */
+const sourceKey = (era: EraId, season: SeasonId) => (ownCalendar(era, season) ? 'modern:2026-27' : `${era}:${season}`);
+
+export const gameDayAvailable = (era: EraId, season: SeasonId) => Boolean(SOURCES[sourceKey(era, season)]);
 
 const cache: Record<string, GameDayData> = {};
 
 export function useGameDayData(era: EraId, season: SeasonId): GameDayData | null {
-  const key = `${era}:${season}`;
+  const key = sourceKey(era, season);
   const [data, setData] = useState<GameDayData | null>(cache[key] ?? null);
   useEffect(() => {
     if (cache[key]) {

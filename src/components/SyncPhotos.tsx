@@ -25,10 +25,13 @@ export function SyncPhotosButton({
   state,
   onSetDay,
   onMovePlayer,
+  ask,
 }: {
   state: LeagueLedgerState;
   onSetDay: (day: string) => void;
   onMovePlayer?: MovePlayer;
+  /** Other words for the button, when it asks for one screen. */
+  ask?: { title: string; text: string };
 }) {
   const { t } = usePrefs();
   const touch = useTouch();
@@ -55,9 +58,9 @@ export function SyncPhotosButton({
             <Camera className="w-4 h-4" />
           </span>
           <span className="flex-1 min-w-0">
-            <span className="block text-[14px] font-bold text-slate-900">{t('Sync with photos')}</span>
+            <span className="block text-[14px] font-bold text-slate-900">{ask?.title ?? t('Sync with photos')}</span>
             <span className="block text-[12px] text-slate-500 leading-snug">
-              {touch ? t('Take a photo of the TV: standings, calendar, lineups or playoffs') : t('Standings, calendar, lineups and playoffs of your save, all at once')}
+              {ask ? ask.text : touch ? t('Take a photo of the TV: standings, calendar, lineups or playoffs') : t('Standings, calendar, lineups and playoffs of your save, all at once')}
             </span>
           </span>
         </button>
@@ -160,7 +163,7 @@ function SyncSheet({
     if (kind === 'calendar') {
       const read = await readCalendarPhoto(file, latest.current.calendar.context, rest, first);
       latest.current.calendar.merge(read);
-      return { kind, found: read.games.length };
+      return { kind, found: read.games.length + read.matchups.filter((u) => !read.games.some((g) => g.day === u.day)).length };
     }
     const asBracket = async (onProgress: (p: number) => void) => {
       const read = await latest.current.bracket.readPhoto(file, onProgress);
@@ -231,7 +234,7 @@ function SyncSheet({
 
   const has: Record<PhotoKind, boolean> = {
     standings: standings.length > 0,
-    calendar: calendar.rows.length > 0,
+    calendar: calendar.rows.length > 0 || calendar.known > 0,
     playoffs: bracket.has,
     lineups: lineups.sides.length > 0,
   };
@@ -260,7 +263,7 @@ function SyncSheet({
     p.kind === 'standings'
       ? t('{n} teams read', { n: p.found })
       : p.kind === 'calendar'
-        ? t('{n} results read', { n: p.found })
+        ? t(calendar.own ? '{n} games read' : '{n} results read', { n: p.found })
         : p.kind === 'playoffs'
           ? t('{n} teams read', { n: p.found })
           : p.kind === 'lineups'
@@ -389,9 +392,11 @@ function SyncSheet({
           {has.calendar && (
             <Section
               icon={<CalendarDays className="w-4 h-4" />}
-              title={t('Results')}
+              title={t(calendar.own ? 'Calendar' : 'Results')}
               badge={
-                calendar.unread
+                calendar.toPick
+                  ? { text: t('{n} to check', { n: calendar.toPick }), tone: 'warn' }
+                  : calendar.unread
                   ? { text: calendar.unread === 1 ? t('1 not read') : t('{n} not read', { n: calendar.unread }), tone: 'warn' }
                   : { text: calendar.toSave.length === 1 ? t('1 new') : t('{n} new', { n: calendar.toSave.length }), tone: 'ok' }
               }
