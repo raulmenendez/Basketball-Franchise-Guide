@@ -8,7 +8,7 @@ import NextGame from './NextGame';
 import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openBracket, openStandings, useTeamStandings } from '../utils/standings';
-import { postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
+import { playoffsStart, postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
   Game,
@@ -295,11 +295,13 @@ function Basketball() {
 }
 
 /** The header of a game, shared with the other sports: here goes what basketball puts in it. */
-function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, h2h, day, game, games, series, onScore }: {
+function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, playoffRecordOf, h2h, day, game, games, series, onScore }: {
   season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
   onScore?: () => void;
   myRecord?: { w: number; l: number };
+  /** W-L of a team in the playoffs: in their games it takes the place of the regular season's. */
+  playoffRecordOf: (id: string) => { w: number; l: number } | undefined;
   /** The game shown: once played, its result takes the place of "VS". */
   game: Game;
   day: string;
@@ -345,7 +347,9 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
     postseason,
   });
   const headlineVars = 'conf' in headline.vars ? { ...headline.vars, conf: t(String(headline.vars.conf)) } : headline.vars;
-  const myWl = standings[myTeam]?.wl ?? (myRecord && myRecord.w + myRecord.l > 0 ? myRecord : undefined);
+  const inPlayoffs = day >= playoffsStart(season);
+  const wlOf = (id: string) => (inPlayoffs ? playoffRecordOf(id) : standings[id]?.wl);
+  const myWl = inPlayoffs ? wlOf(myTeam) : standings[myTeam]?.wl ?? (myRecord && myRecord.w + myRecord.l > 0 ? myRecord : undefined);
   const side = (id: string, look: TeamLook | null | undefined, home: boolean, wl: { w: number; l: number } | undefined, five: PlayerProfile[], linked: boolean): GameHeaderSide => ({
     name: look?.name ?? id,
     abbr: look?.abbr ?? id,
@@ -354,7 +358,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
     color2: look?.secondary,
     home,
     record: wl && `${wl.w}-${wl.l}`,
-    onRecord: linked ? openStandings : undefined,
+    onRecord: inPlayoffs ? openBracket : linked ? openStandings : undefined,
     average: five.length > 0 ? teamOvr(five) : undefined,
   });
   return (
@@ -365,7 +369,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
       outcome={game.result ? { won: game.result === 'W', text: game.result === 'W' ? t('Win') : t('Loss') } : undefined}
       action={action}
       me={side(myTeam, me, !game.away, myWl, mine, standings[myTeam] !== undefined)}
-      rival={side(rival, them, Boolean(game.away), standings[rival]?.wl, theirs, true)}
+      rival={side(rival, them, Boolean(game.away), wlOf(rival), theirs, true)}
       score={game.result && game.score ? [game.score[0], game.score[1]] : series?.score && !game.result ? series.wins : undefined}
       onScore={onScore}
       resultIcon={<Pencil />}
@@ -895,7 +899,9 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
 }) {
   const { t } = usePrefs();
   const fmt = useDateFmt();
-  const { run } = m.playoffs;
+  const { run, started, recordOf } = m.playoffs;
+  // Once the playoffs begin, theirs.
+  const wl = (started && m.myTeam && recordOf(m.myTeam)) || m.record;
   // Still to be played; in the playoffs, only those of your series, also when the next one is not in the calendar.
   const ahead = (run?.next
     ? [[run.next.day, run.next.game] as [string, Game], ...m.games.filter(([d, g]) => d > run.next!.day && !g.result)]
@@ -908,7 +914,7 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
       <div className="flex items-center gap-2 min-h-8">
         <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 whitespace-nowrap">{t('Next games')}</h2>
         <span className="flex-1 min-w-0 text-[12px] text-slate-500 whitespace-nowrap truncate">
-          {t('Your W-L')} <b className="text-slate-900 tabular-nums">{m.record.w}-{m.record.l}</b>
+          {t(started ? 'In the playoffs' : 'Your W-L')} <b className="text-slate-900 tabular-nums">{wl.w}-{wl.l}</b>
         </span>
         <button
           type="button"
@@ -1213,6 +1219,7 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
             mine={m.mine}
             theirs={m.theirs}
             myRecord={m.record}
+            playoffRecordOf={m.playoffs.recordOf}
             label={`${t('Game {n}', { n: next.n })} · ${next.day === m.day ? t('Today') : fmt(next.day, { day: 'numeric', month: 'short' })}`}
             day={next.day}
             game={next.game}
@@ -1375,6 +1382,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         mine={m.mine}
         theirs={m.theirs}
         myRecord={m.record}
+        playoffRecordOf={m.playoffs.recordOf}
         h2h={m.h2h}
         label={dayLabel(m.focus, m.day)}
         day={m.focus}
@@ -1844,6 +1852,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           mine={m.mine}
           theirs={m.theirs}
           myRecord={m.record}
+          playoffRecordOf={m.playoffs.recordOf}
           h2h={m.h2h}
           label={series ? `${t('Game {n}', { n: series.n })} · ${dayLabel(focus, m.day)}` : dayLabel(focus, m.day)}
           day={focus}
