@@ -189,7 +189,7 @@ export function RealGamePage({
           <a href={highlightsUrl(nameOf(game.away), nameOf(game.home), game.day)} target="_blank" rel="noopener noreferrer" className={`${link} border border-slate-300 text-slate-800`}>
             <PlayCircle className="w-4 h-4 shrink-0" aria-hidden />
             {t('Highlights')}
-            <span className="sr-only"> ({t('opens YouTube')})</span>
+            <span className="sr-only"> ({t('opens a Google video search')})</span>
           </a>
         </div>
       </section>
