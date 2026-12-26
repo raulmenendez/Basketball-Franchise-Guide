@@ -397,6 +397,25 @@ export function myBracket(input: MyBracketInput): Bracket {
   );
 }
 
+/**
+ * W-L of a team in these playoffs, every round added up. With `games` (your team's), a bracket that does
+ * not have them yet gives way to the results you noted. Undefined when nothing is known of that team.
+ */
+export function playoffRecord(b: Bracket, team: string, games: Record<string, Game> | undefined, season: SeasonId): WL | undefined {
+  const total = { w: 0, l: 0 };
+  for (const s of allSeries(b)) {
+    if (s.a !== team && s.b !== team) continue;
+    total.w += s.a === team ? s.x : s.y;
+    total.l += s.a === team ? s.y : s.x;
+  }
+  const noted = Object.entries(games ?? {}).filter(([d, g]) => g.result && d >= playoffsStart(season) && d <= postseasonEnd(season));
+  if (noted.length > total.w + total.l) {
+    const w = noted.filter(([, g]) => g.result === 'W').length;
+    return { w, l: noted.length - w };
+  }
+  return games || allSeries(b).some((s) => s.a === team || s.b === team) ? total : undefined;
+}
+
 /** Your current series: the latest one with your team in it. */
 export function seriesOfTeam(b: Bracket, team: string | null): Series | undefined {
   if (!team) return undefined;

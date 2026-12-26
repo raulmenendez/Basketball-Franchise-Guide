@@ -3,7 +3,8 @@ import { ERA, TEAMS } from '../data/era';
 import { useMyTeam } from '../myTeam';
 import { SeasonId } from '../types/nba';
 import { useGameDaySaved } from './gameDay';
-import { inPostseason, myBracket, mySeeds, PlayIn, playoffRun, Series, usePlayoffs, withSeriesScore } from './playoffs';
+import { playoffsStart } from './agenda';
+import { inPostseason, myBracket, mySeeds, PlayIn, playoffRecord, playoffRun, Series, usePlayoffs, withSeriesScore } from './playoffs';
 import { isTeamActiveInSeason, teamAlignment } from './rosterEngine';
 import { useStandings } from './standings';
 
@@ -22,11 +23,16 @@ export function usePlayoffRun(season: SeasonId, day: string | null) {
     () => (myTeam && day && inPostseason(games, season, day) ? playoffRun({ ...input, myTeam, day }) : null),
     [input, myTeam, day, games, season],
   );
-  const bracket = useMemo(() => (run ? myBracket(input) : null), [run, input]);
+  const full = useMemo(() => myBracket(input), [input]);
+  const bracket = run ? full : null;
   return {
     run,
     bracket,
     rows,
+    /** W-L of a team in these playoffs, every round added up (undefined when the bracket does not have it). */
+    recordOf: (id: string) => playoffRecord(full, id, id === myTeam ? games : undefined, season),
+    /** The playoffs have begun for your save (the play-in does not count) and your team is in them, as far as it is known. */
+    started: Boolean(run && (run.stage === 'unknown' ? day && day >= playoffsStart(season) : run.stage !== 'missed' && run.stage !== 'playIn')),
     /** The score of this series was typed, not worked out from your games. */
     typed: (s: Series) => Boolean(saved.series?.[s.key]),
     /** The seeds were set by hand: they do not follow the standings. */
