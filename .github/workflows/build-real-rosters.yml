@@ -1,14 +1,9 @@
 name: Build real rosters
 
 # Regenerates src/data/real/*.json from Wikipedia and commits the result to the branch.
-# Run it by hand from the Actions tab, or push a change to the build script on a claude/ branch.
+# Run it by hand from the Actions tab, on a branch other than main.
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/**']
-    paths:
-      - scripts/build-real-rosters.mjs
-      - .github/workflows/build-real-rosters.yml
 
 permissions:
   contents: write

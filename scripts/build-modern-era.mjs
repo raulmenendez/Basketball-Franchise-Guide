@@ -7,9 +7,8 @@
  *     for players, jerseys and positions; "List of 2026–27 NBA season transactions" for the moves
  *     made after Opening Night; each team-season article ("2026–27 New York Knicks season") for the
  *     full 82-game schedule with the results played so far.
- *   - Basketball-Reference season stats (Player Per Game.csv, via the public
- *     sumitrodatta/bball-reference-datasets repository) for games started and minutes, used to
- *     pick each team's starting five and rotation. Wikipedia only publishes those at season end.
+ *     Its game logs and last season's career tables (scripts/lib) also give the expected starters:
+ *     Wikipedia publishes games started and minutes only at season end.
  *
  *   node scripts/build-modern-era.mjs            # downloads what is not cached yet
  *   node scripts/build-modern-era.mjs --offline  # only uses scripts/.cache/modern
@@ -17,19 +16,20 @@
  * Output:
  *   src/data/modern/openingNight.json   rosters on Opening Night (Oct 20, 2026) by team, plus the
  *                                       signings made since then (players on a roster today)
- *   src/data/real/modern.json           real 2026–27 starters + rotation to date, and record
+ *   src/data/real/modern.json           expected 2026–27 starters + rotation, and record to date
  *   src/data/gameDay/schedule-modern-2026-27.json   real schedule: [day, rival, away, pts?, oppPts?]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadPlayers } from './lib/player-seasons.mjs';
+import { playerCell } from './lib/wikipedia.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CACHE = join(ROOT, 'scripts', '.cache', 'modern');
 const OFFLINE = process.argv.includes('--offline');
 const USER_AGENT = 'Mozilla/5.0 (compatible; nba-eras-modern/1.0; open-data build script)';
 const SEASON = '2026-27';
-const YEAR = 2027; // dataset year = the year the season ends
 const OPENING_NIGHT = '2026-10-20';
 const ROTATION_SIZE = 9;
 
@@ -54,8 +54,6 @@ const SHORT = {
   'Oklahoma City': 'OKC', Orlando: 'ORL', Philadelphia: 'PHI', Phoenix: 'PHX', Portland: 'POR',
   Sacramento: 'SAC', 'San Antonio': 'SAS', Toronto: 'TOR', Utah: 'UTA', Washington: 'WAS',
 };
-/** Basketball-Reference team codes → app ids. */
-const BBREF = { BRK: 'BKN', CHO: 'CHA', PHO: 'PHX' };
 
 // ---------- Download (cached) ----------
 
@@ -71,43 +69,12 @@ async function raw(title) {
     if (res.ok) {
       const text = await res.text();
       writeFileSync(file, text);
-      await sleep(1500);
+      await sleep(300);
       return text;
     }
     if (attempt >= 6) throw new Error(`${title}: HTTP ${res.status}`);
     await sleep(attempt * 15000);
   }
-}
-
-async function csv(file) {
-  const cached = join(CACHE, file.replace(/ /g, '_'));
-  if (existsSync(cached)) return readFileSync(cached, 'utf8');
-  if (OFFLINE) throw new Error(`Not cached: ${file}`);
-  const res = await fetch(`https://raw.githubusercontent.com/sumitrodatta/bball-reference-datasets/master/Data/${encodeURIComponent(file)}`);
-  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
-  const text = await res.text();
-  mkdirSync(CACHE, { recursive: true });
-  writeFileSync(cached, text);
-  return text;
-}
-
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
-    else field += c;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.filter((r) => r.length === head.length).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
 }
 
 // ---------- Helpers ----------
@@ -126,21 +93,29 @@ function isoDay(text) {
   const year = month >= 6 ? 2026 : 2027;
   return `${year}-${String(month).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
 }
-/** Wikipedia position → app position (used when Basketball-Reference has no row yet). */
+/** Wikipedia position → app position (used when he has no article with one). */
 const WIKI_POS = { PG: 'PG', SG: 'SG', G: 'SG', GF: 'SF', SF: 'SF', F: 'PF', PF: 'PF', FC: 'PF', C: 'C' };
+
+/** The regular-season game log of a team-season article. */
+function regularSeasonLog(text) {
+  const start = text.search(/\n===\s*Regular season\s*===/);
+  return text.slice(start, text.indexOf('{{NBA game log end', start));
+}
 
 // ---------- 1. Current rosters (Wikipedia templates) ----------
 
-/** Names Wikipedia writes differently from Basketball-Reference / NBA 2K. */
+/** Names Wikipedia writes differently from the app. */
 const NAME_FIXES = { 'Jakob Pöltl': 'Jakob Poeltl', 'Sviatoslav Mykhailiuk': 'Svi Mykhailiuk' };
-// "P. J. Washington" → "P.J. Washington", as NBA 2K and Basketball-Reference write it.
+// "P. J. Washington" → "P.J. Washington", as the app writes it.
 const fixName = (n) => NAME_FIXES[n] ?? n.replace(/\b([A-Z])\. (?=[A-Z]\.)/g, '$1.');
 
-// Basketball-Reference spelling of each name ("VJ Edgecombe", "GG Jackson II"): it is also how
-// NBA 2K writes them, and Game Day profiles are keyed by it.
+// Spelling already used by the app ("VJ Edgecombe", "GG Jackson"): Game Day profiles and saves know
+// each player by it. New players keep Wikipedia's.
 const SPELLING = new Map();
-for (const r of parseCsv(await csv('Player Per Game.csv'))) {
-  if (r.lg === 'NBA' && Number(r.season) >= YEAR - 3) SPELLING.set(norm(r.player), r.player);
+{
+  const known = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'modern', 'openingNight.json'), 'utf8'));
+  for (const [name] of Object.values(known.teams).flat()) SPELLING.set(norm(name), name);
+  for (const { name } of known.signings) SPELLING.set(norm(name), name);
 }
 const spell = (n) => SPELLING.get(norm(n)) ?? n;
 
@@ -216,12 +191,17 @@ for (const title of ['Free agents', 'Two-way contracts']) {
 }
 
 // Draft picks of 2026 (role notes for rookies)
-const draft = {};
+const draft = {}; // norm -> pick
+const picks = {}; // name -> pick
 for (const title of ['First round', 'Second round']) {
   for (const row of section(title).split(/\n\|-/)) {
     const pick = row.match(/^\s*\|\s*(\d{1,2})\s*$/m);
-    const player = row.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/);
-    if (pick && player) draft[norm(player[2] ?? player[1])] = Number(pick[1]);
+    const cell = row.split(/\n\|/)[2];
+    const player = pick && cell && playerCell(cell.replace(/^[^|{[]*\|/, ''));
+    if (player) {
+      const name = spell(fixName(player.name));
+      draft[norm(name)] = picks[name] = Number(pick[1]);
+    }
   }
 }
 
@@ -260,38 +240,68 @@ for (const [team, players] of Object.entries(current)) {
   }
 }
 
-// ---------- 4. Starters and rotation (Basketball-Reference per-game stats) ----------
+// ---------- 4. Expected starters and rotation ----------
 
-const perGame = parseCsv(await csv('Player Per Game.csv')).filter((r) => r.lg === 'NBA' && Number(r.season) === YEAR);
-const stats = new Map(); // `${team}|${norm}` -> row
-const anyTeam = new Map(); // norm -> combined or only row
-for (const r of perGame) {
-  const team = BBREF[r.team] ?? r.team;
-  const row = { name: r.player, pos: (r.pos || '').split('-')[0], g: Number(r.g) || 0, gs: Number(r.gs) || 0, mpg: Number(r.mp_per_game) || 0 };
-  if (/^(TOT|\dTM)$/.test(r.team)) anyTeam.set(norm(r.player), row);
-  else {
-    stats.set(`${team}|${norm(r.player)}`, row);
-    if (!anyTeam.has(norm(r.player))) anyTeam.set(norm(r.player), row);
+// Wikipedia has no games started nor minutes until the season ends. The expected five comes from
+// last season's minutes and starts (rookies: where they were picked) and from how often each player
+// has led his team in points, rebounds or assists in this season's game logs.
+const lastSeason = new Map(); // norm -> { pos, mpg, g, gs }
+for (const p of await loadPlayers(2024, 2025)) {
+  const s = p.seasons[2025] ?? p.seasons[2024];
+  const known = lastSeason.get(norm(p.name));
+  if (s && (!known || known.g * known.mpg < s.g * s.mpg)) lastSeason.set(norm(p.name), { pos: p.pos, g: s.g, gs: s.gs, mpg: s.mpg });
+}
+const leaders = {}; // team -> { games, times: { norm -> weighted times he led the team } }
+for (const [id, name] of Object.entries(TEAMS)) {
+  const log = regularSeasonLog(stripRefs(await raw(`2026–27 ${name} season`)));
+  const l = (leaders[id] = { games: 0, times: {} });
+  for (const block of log.split(/\n\|-/)) {
+    const cells = block.split('\n').filter((x) => x.startsWith('|')).map((x) => x.replace(/^\|\s?/, ''));
+    if (!/^\d+\s*$/.test(cells[0] ?? '') || !/pf=\d+/.test(cells[3] ?? '') || cells[3].startsWith('<!--')) continue;
+    l.games++;
+    [1, 0.8, 0.8].forEach((weight, i) => {
+      for (const who of unlink((cells[4 + i] ?? '').replace(/<br\s*\/?>/g, ',')).replace(/\(\d+\)/g, '').split(/,|&| and /)) {
+        const key = norm(who.trim());
+        if (key) l.times[key] = (l.times[key] ?? 0) + weight;
+      }
+    });
   }
 }
+/** How often he led the team, per game. Logs shorten a name after its first mention: "Tatum". */
+function leading(team, key) {
+  const { games, times } = leaders[team];
+  const found = times[key] ?? Object.entries(times).find(([k]) => k.length < key.length && key.endsWith(k))?.[1] ?? 0;
+  return found / Math.max(1, games);
+}
+function expected(team, name) {
+  const key = norm(name);
+  const s = lastSeason.get(key);
+  const pick = draft[key];
+  const base = s ? s.mpg * Math.min(1, 0.6 + s.g / 80) + (6 * s.gs) / Math.max(1, s.g) : pick ? Math.max(8, 30 - 4.5 * Math.log(pick)) : 4;
+  return base + 40 * Math.sqrt(leading(team, key));
+}
 const POS_ORDER = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
-const posOf = (p) => anyTeam.get(norm(p.name))?.pos || WIKI_POS[p.wikiPos] || WIKI_POS[p.wikiPos?.split('/')[0]] || 'SF';
+const posOf = (p) => lastSeason.get(norm(p.name))?.pos || WIKI_POS[p.wikiPos] || WIKI_POS[p.wikiPos?.split('/')[0]] || 'SF';
 const POS_LABEL = { PG: 'Point Guard', SG: 'Shooting Guard', SF: 'Small Forward', PF: 'Power Forward', C: 'Center' };
+
+/** Five starters and the rest of the rotation; no lineup starts three players of the same position. */
+function lineup(list) {
+  const byScore = [...list].sort((a, b) => b.score - a.score);
+  const five = [];
+  for (const p of byScore) if (five.length < 5 && five.filter((q) => q.pos === p.pos).length < 2) five.push(p);
+  const starters = new Set(five.map((p) => p.name));
+  const rotation = new Set(byScore.filter((p) => !starters.has(p.name)).slice(0, ROTATION_SIZE - 5).map((p) => p.name));
+  return { starters, rotation };
+}
 
 const openingOut = {};
 for (const team of Object.keys(TEAMS)) {
   const list = (opening[team] ?? []).map((p) => {
-    const st = stats.get(`${team}|${norm(p.name)}`);
-    return { ...p, pos: posOf(p), gs: st?.gs ?? 0, min: (st?.g ?? 0) * (st?.mpg ?? 0) };
+    return { ...p, pos: posOf(p), score: p.twoWay ? expected(team, p.name) / 2 : expected(team, p.name) };
   });
-  const starters = new Set(
-    [...list].filter((p) => p.gs > 0).sort((a, b) => b.gs - a.gs || b.min - a.min).slice(0, 5).map((p) => p.name)
-  );
-  const rotation = new Set(
-    [...list].filter((p) => !starters.has(p.name) && p.min > 0).sort((a, b) => b.min - a.min).slice(0, ROTATION_SIZE - 5).map((p) => p.name)
-  );
+  const { starters, rotation } = lineup(list);
   openingOut[team] = list
-    .sort((a, b) => Number(starters.has(b.name)) - Number(starters.has(a.name)) || POS_ORDER[a.pos] - POS_ORDER[b.pos] || b.min - a.min)
+    .sort((a, b) => Number(starters.has(b.name)) - Number(starters.has(a.name)) || POS_ORDER[a.pos] - POS_ORDER[b.pos] || b.score - a.score)
     .map((p) => {
       const pick = draft[norm(p.name)];
       const role = starters.has(p.name)
@@ -323,9 +333,10 @@ writeFileSync(
   join(ROOT, 'src', 'data', 'modern', 'openingNight.json'),
   JSON.stringify(
     {
-      source: 'Wikipedia (CC BY-SA 4.0) team roster templates and 2026–27 transactions; starters by games started from Basketball-Reference',
+      source: 'Wikipedia (CC BY-SA 4.0) team roster templates and 2026–27 transactions; expected starters from last season and this season’s game logs',
       openingNight: OPENING_NIGHT,
       teams: openingOut,
+      picks,
       signings: laterOut,
       trades: tradesOut,
     },
@@ -340,9 +351,7 @@ const schedule = {};
 const records = {};
 for (const [id, name] of Object.entries(TEAMS)) {
   const text = stripRefs(await raw(`2026–27 ${name} season`));
-  const start = text.indexOf('=== Regular season ===') >= 0 ? text.indexOf('=== Regular season ===') : text.indexOf('===Regular season===');
-  const end = text.indexOf('{{NBA game log end', start);
-  const log = text.slice(start, end);
+  const log = regularSeasonLog(text);
   const games = [];
   for (const block of log.split(/\n\|-/).slice(1)) {
     const cells = block.split('\n').filter((l) => l.startsWith('|')).map((l) => l.replace(/^\|\s?/, '').trim());
@@ -368,22 +377,22 @@ writeFileSync(
 
 // ---------- 6. Real 2026–27 rosters to date ----------
 
+/** Expected five (PG→C) and next four of today's rosters; no games nor minutes yet (see section 4). */
 const real = {};
 for (const team of Object.keys(TEAMS)) {
-  const rows = [...stats.entries()].filter(([k]) => k.startsWith(`${team}|`)).map(([, r]) => r);
-  const starters = [...rows].sort((a, b) => b.gs - a.gs || b.g * b.mpg - a.g * a.mpg).slice(0, 5);
-  const rest = rows.filter((r) => !starters.includes(r)).sort((a, b) => b.g * b.mpg - a.g * a.mpg).slice(0, ROTATION_SIZE - 5);
-  starters.sort((a, b) => (POS_ORDER[a.pos] ?? 2) - (POS_ORDER[b.pos] ?? 2));
+  const rows = current[team].map((p) => ({ name: p.name, pos: posOf(p), score: expected(team, p.name) / (p.twoWay ? 2 : 1) })).sort((a, b) => b.score - a.score);
+  const { starters, rotation } = lineup(rows);
+  const five = rows.filter((p) => starters.has(p.name)).sort((a, b) => POS_ORDER[a.pos] - POS_ORDER[b.pos]);
   real[team] = {
     ...records[team],
     playoffs: null,
-    players: [...starters, ...rest].map((r) => [r.name, POS_ORDER[r.pos] === undefined ? 'SF' : r.pos, r.g, r.gs, r.mpg]),
+    players: [...five, ...rows.filter((p) => rotation.has(p.name))].map((r) => [r.name, r.pos, 0, 0, 0]),
   };
 }
 writeFileSync(
   join(ROOT, 'src', 'data', 'real', 'modern.json'),
   JSON.stringify({
-    source: 'Season to date: games started and minutes from Basketball-Reference (via sumitrodatta/bball-reference-datasets); records from Wikipedia game logs',
+    source: 'Wikipedia (CC BY-SA 4.0): records from game logs; expected starters from last season and this season’s game logs',
     seasons: { [SEASON]: real },
   }) + '\n'
 );
@@ -392,4 +401,3 @@ console.log(
   `Opening Night: ${Object.values(openingOut).flat().length} players · signed later: ${laterOut.length} · trades after Opening Night: ${tradesOut.length}`
 );
 console.log(`Schedule: ${Object.values(schedule).map((g) => g.length).join('/')}`);
-console.log(`Stats rows ${YEAR}: ${perGame.length}`);

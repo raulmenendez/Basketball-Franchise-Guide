@@ -39,6 +39,7 @@ import {
   totalRecord,
   seasonGames,
   startingFive,
+  statsSeason,
   teamDna,
   teamOvr,
   useGameDayData,
@@ -1868,7 +1869,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
         />
       </section>
 
-      {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={m.season} myHome={!m.game.away} />}
+      {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={statsSeason(m.data)} myHome={!m.game.away} />}
 
       <section className={`rounded-2xl border border-slate-200 bg-white px-3.5 mb-3 ${dnaOpen ? 'py-3' : 'py-1.5'}`} aria-label={t('Starting five DNA')}>
         <button type="button" onClick={toggleDna} aria-expanded={dnaOpen} className="w-full flex items-center gap-2 min-h-8 cursor-pointer text-left">
@@ -1906,8 +1907,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           })}
         </ul>
         <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">
-          {t('Percentile against the real league in {season} (0–99), average of the starters. Source: Basketball-Reference.', { season: seasonShort(m.season) })}
-          {!m.data.zones && <> {t('Paint and mid-range are estimated: there is no shot-zone data before 1996-97.')}</>}
+          {t('Percentile against the real league in {season} (0–99), average of the starters. Paint, mid-range, threes and defense are estimates from Wikipedia averages.', { season: seasonShort(statsSeason(m.data)) })}
         </p>
         </>
         )}

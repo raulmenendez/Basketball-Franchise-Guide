@@ -1,107 +1,93 @@
 #!/usr/bin/env node
 /**
- * Builds the "Draft" view data: for every draft held at the end of a season of the
- * Magic, Jordan and Kobe eras, the top 5 picks plus every later pick who became an
- * All-Star, made an All-NBA team, entered the Hall of Fame or reached 40 career win shares.
+ * Builds the "Draft" view data: for every draft held at the end of a season of the eras, the top 5
+ * picks plus every later pick who became an All-Star, made an All-NBA team, entered the Hall of Fame
+ * or had a long career: LONG_CAREER games played or REGULAR_STARTER games started.
  *
- * Source: Basketball-Reference data in the public sumitrodatta/bball-reference-datasets
- * repository (Draft Pick History, All-Star Selections, End of Season Teams,
- * Player Career Info, Advanced, Player Totals).
+ * Source: English Wikipedia (CC BY-SA 4.0): the «{year} NBA draft» articles and, for each pick, his
+ * article (honors and career table).
  *
- *   node scripts/build-draft-stars.mjs            # downloads the CSVs
- *   node scripts/build-draft-stars.mjs <dir>      # uses local copies in <dir>
+ *   node scripts/build-draft-stars.mjs            # downloads what is not cached yet
  *
  * Output: src/data/draftPicks.json
- *   { [draftYear]: [pick, round, team, name, pos, college, allStar, allNba, hof, winShares, debutYear, debutTeam][] }
- *   Teams are Basketball-Reference codes of that year (mapped to app ids per era at runtime);
- *   debutYear is the season end year of the first NBA season (0 = never played).
+ *   { [draftYear]: [pick, round, team, name, pos, college, allStar, allNba, hof, debutYear, debutTeam][] }
+ *   Teams are three-letter codes of that year (mapped to app ids per era at runtime); debutYear is
+ *   the season end year of the first NBA season (0 = never played).
  */
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { appName, fetchPages, parsePlayer, parseTable, plain, playerCell, num, ROOT, SHORT_POS } from './lib/wikipedia.mjs';
 
-const BASE = 'https://raw.githubusercontent.com/sumitrodatta/bball-reference-datasets/master/Data/';
-const YEARS = [[1984, 1991], [1992, 2002], [2003, 2016], [2017, 2026]];
-const MIN_WIN_SHARES = 40;
-const dir = process.argv[2];
+const FROM = 1984;
+const TO = 2026;
+const LONG_CAREER = 900; // games
+const REGULAR_STARTER = 450; // games started
 
-async function load(file) {
-  if (dir) return readFileSync(join(dir, file), 'utf8');
-  const res = await fetch(BASE + encodeURIComponent(file));
-  if (!res.ok) throw new Error(`${file}: HTTP ${res.status}`);
-  return res.text();
-}
-
-function parseCsv(text) {
-  const rows = [];
-  let row = [], field = '', quoted = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (quoted) {
-      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
-      else if (c === '"') quoted = false;
-      else field += c;
-    } else if (c === '"') quoted = true;
-    else if (c === ',') { row.push(field); field = ''; }
-    else if (c === '\n') { row.push(field.replace(/\r$/, '')); rows.push(row); row = []; field = ''; }
-    else field += c;
-  }
-  if (field || row.length) { row.push(field); rows.push(row); }
-  const [head, ...body] = rows;
-  return body.filter((r) => r.length === head.length).map((r) => Object.fromEntries(head.map((h, i) => [h, r[i]])));
-}
-
-const nba = (rows) => rows.filter((r) => r.lg === 'NBA');
-const MULTI = new Set(['TOT', '2TM', '3TM', '4TM', '5TM']);
-const POS_ORDER = { PG: 0, SG: 1, SF: 2, PF: 3, C: 4 };
-const mainPos = (pos) => {
-  const p = (pos || '').split('-')[0];
-  return p in POS_ORDER ? p : p === 'G' ? 'SG' : p === 'F' ? 'SF' : 'SF';
+/** Franchise name → code, as each team was called at the time. */
+const CODES = {
+  'Atlanta Hawks': 'ATL', 'Boston Celtics': 'BOS', 'Brooklyn Nets': 'BRK', 'New Jersey Nets': 'NJN', 'Charlotte Bobcats': 'CHA',
+  'Chicago Bulls': 'CHI', 'Cleveland Cavaliers': 'CLE', 'Dallas Mavericks': 'DAL', 'Denver Nuggets': 'DEN', 'Detroit Pistons': 'DET',
+  'Golden State Warriors': 'GSW', 'Houston Rockets': 'HOU', 'Indiana Pacers': 'IND', 'Kansas City Kings': 'KCK', 'Sacramento Kings': 'SAC',
+  'San Diego Clippers': 'SDC', 'Los Angeles Clippers': 'LAC', 'Los Angeles Lakers': 'LAL', 'Vancouver Grizzlies': 'VAN', 'Memphis Grizzlies': 'MEM',
+  'Miami Heat': 'MIA', 'Milwaukee Bucks': 'MIL', 'Minnesota Timberwolves': 'MIN', 'New Orleans Hornets': 'NOH', 'New Orleans Pelicans': 'NOP',
+  'New Orleans/Oklahoma City Hornets': 'NOK', 'New York Knicks': 'NYK', 'Oklahoma City Thunder': 'OKC', 'Seattle SuperSonics': 'SEA',
+  'Orlando Magic': 'ORL', 'Philadelphia 76ers': 'PHI', 'Phoenix Suns': 'PHO', 'Portland Trail Blazers': 'POR', 'San Antonio Spurs': 'SAS',
+  'Toronto Raptors': 'TOR', 'Utah Jazz': 'UTA', 'Washington Bullets': 'WSB', 'Washington Wizards': 'WAS',
 };
+const codeOf = (name, y) => (name === 'Charlotte Hornets' ? (y <= 2002 ? 'CHH' : 'CHO') : CODES[name] ?? '');
 
-const [draftCsv, asCsv, teamsCsv, careerCsv, advCsv, totalsCsv] = await Promise.all(
-  ['Draft Pick History.csv', 'All-Star Selections.csv', 'End of Season Teams.csv', 'Player Career Info.csv', 'Advanced.csv', 'Player Totals.csv'].map(load),
-);
+/** "A. C. Green" → "A.C. Green", as the app writes it. */
+const shortName = (n) => n.replace(/\b([A-Z])\. (?=[A-Z]\.)/g, '$1.');
 
-const count = (rows) => rows.reduce((m, r) => m.set(r.player_id, (m.get(r.player_id) ?? 0) + 1), new Map());
-const allStar = count(nba(parseCsv(asCsv)));
-const allNba = count(nba(parseCsv(teamsCsv)).filter((r) => r.type === 'All-NBA'));
-const hof = new Set(parseCsv(careerCsv).filter((r) => r.hof === 'TRUE').map((r) => r.player_id));
-const ws = new Map();
-for (const r of nba(parseCsv(advCsv))) {
-  if (MULTI.has(r.team)) continue;
-  ws.set(r.player_id, (ws.get(r.player_id) ?? 0) + (Number(r.ws) || 0));
-}
-const debut = new Map();
-for (const r of nba(parseCsv(totalsCsv)).sort((a, b) => a.season - b.season)) {
-  if (MULTI.has(r.team) || debut.has(r.player_id)) continue;
-  debut.set(r.player_id, { year: Number(r.season), team: r.team, pos: mainPos(r.pos) });
-}
+const draftTitle = (y) => `${y} NBA draft`;
+const YEARS = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i);
+const pages = await fetchPages(YEARS.map(draftTitle));
 
-const out = {};
-const picks = nba(parseCsv(draftCsv));
-for (const [from, to] of YEARS) {
-  for (let y = from; y <= to; y++) {
-    out[y] = picks
-      .filter((r) => Number(r.season) === y)
-      .sort((a, b) => a.overall_pick - b.overall_pick)
-      .filter((r) => {
-        const id = r.player_id;
-        return Number(r.overall_pick) <= 5 || allStar.has(id) || allNba.has(id) || hof.has(id) || (ws.get(id) ?? 0) >= MIN_WIN_SHARES;
-      })
-      .map((r) => {
-        const id = r.player_id;
-        const d = debut.get(id);
-        return [
-          Number(r.overall_pick), Number(r.round), r.tm, r.player, d?.pos ?? '', r.college && r.college !== 'NA' ? r.college : '',
-          allStar.get(id) ?? 0, allNba.get(id) ?? 0, hof.has(id) ? 1 : 0, Math.round(ws.get(id) ?? 0),
-          d?.year ?? 0, d?.team ?? '',
-        ];
-      });
+const drafts = {};
+for (const y of YEARS) {
+  const text = pages[draftTitle(y)].text.replace(/<!--[\s\S]*?-->/g, '');
+  // The selections: the first table with a «Pick» column.
+  let rows = null;
+  let cols = null;
+  for (let at = text.indexOf('{|'); at >= 0 && !rows; at = text.indexOf('{|', at + 2)) {
+    const table = parseTable(text.slice(at));
+    const head = (table?.find((r) => r.filter((c) => c.h).length >= 5) ?? []).map((c) => (c.v.match(/\{\{\s*(?:tooltip|abbr)\s*\|\s*([^|}]+)/i)?.[1] ?? plain(c.v)).toLowerCase());
+    const col = (re) => head.findIndex((h) => re.test(h));
+    if (col(/^pick/) < 0 || col(/^player/) < 0) continue;
+    rows = table;
+    cols = { round: col(/^r(n)?d|^round/), pick: col(/^pick/), player: col(/^player/), pos: col(/^pos/), team: col(/team$/), school: col(/school|college/) };
+    if (cols.team === cols.school) cols.team = head.findIndex((h, i) => /team/.test(h) && i !== cols.school);
   }
+  if (!rows) throw new Error(`${y}: no table of selections`);
+  drafts[y] = rows.flatMap((r) => {
+    const pick = num(r[cols.pick]?.v ?? '');
+    const who = r[cols.player] && playerCell(r[cols.player].v);
+    if (!pick || !who || pick > 60 && y > 2004) return [];
+    const team = [...r[cols.team].v.matchAll(/\[\[([^|\]]+)(?:\|([^\]]*))?/g)]
+      .map((m) => codeOf((m[2] ?? '').trim(), y) || codeOf(m[1].replace(/^\d{4}[-–]\d{2,4} | season$/g, '').trim(), y)).find(Boolean) ?? '';
+    const school = plain((r[cols.school]?.v ?? '').replace(/<small>[\s\S]*?<\/small>|\{\{\s*(?:small|flagicon|efn|refn)[\s\S]*$/gi, '')).replace(/\s*\(.*$/, '').trim();
+    return [{ pick, round: num(r[cols.round]?.v ?? '') ?? 1, who, team, school, pos: plain(r[cols.pos]?.v ?? '') }];
+  });
 }
 
-const file = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'draftPicks.json');
-mkdirSync(dirname(file), { recursive: true });
-writeFileSync(file, JSON.stringify(out).replace(/\],\[/g, '],\n[').replace(/\]\],"/g, ']],\n"') + '\n');
+const articles = await fetchPages(YEARS.flatMap((y) => drafts[y].map((d) => d.who.title)));
+const out = {};
+for (const y of YEARS) {
+  out[y] = drafts[y].flatMap((d) => {
+    const p = parsePlayer(articles[d.who.title]?.text ?? null);
+    const h = p?.honors ?? { allStar: 0, allNba: 0, hof: false };
+    const seasons = (p?.seasons ?? []).filter((s) => s.y >= y);
+    const games = seasons.reduce((n, s) => n + s.g, 0);
+    const starts = seasons.reduce((n, s) => n + s.gs, 0);
+    if (d.pick > 5 && !h.allStar && !h.allNba && !(h.hof && games) && games < LONG_CAREER && starts < REGULAR_STARTER) return [];
+    // Rookies have no line in the table until the season ends: their team is in the infobox.
+    const stay = p?.teams.find((t) => t.y >= y && codeOf(t.team, t.y));
+    const first = seasons[0] ?? (stay && { y: stay.y, link: stay.team });
+    const pos = p?.pos ?? SHORT_POS[d.pos.split('/')[0].toUpperCase()] ?? '';
+    return [[d.pick, d.round, d.team, shortName(appName(articles[d.who.title]?.title ?? d.who.name, articles[d.who.title]?.title ?? '', '')), pos, d.school, h.allStar, h.allNba, h.hof && games ? 1 : 0,
+      first ? first.y + 1 : 0, first ? codeOf(first.link ?? '', first.y) || d.team : '']];
+  });
+}
+
+writeFileSync(join(ROOT, 'src', 'data', 'draftPicks.json'), JSON.stringify(out).replace(/\],\[/g, '],\n[').replace(/\]\],"/g, ']],\n"') + '\n');
 console.log(Object.entries(out).map(([y, l]) => `${y}:${l.length}`).join(' '));

@@ -82,6 +82,7 @@ for (const era of ERA_ORDER) {
     const games = new Map<string, number>();
     for (const team of Object.values(teams)) for (const [name, , g, , mpg] of team.players) {
       const k = canon(name);
+      if (!mpg) continue; // season in progress: no minutes yet
       if ((games.get(k) ?? 0) >= g) continue;
       games.set(k, g);
       if (!minutes.has(k)) minutes.set(k, new Map());
@@ -94,6 +95,19 @@ for (const era of ERA_ORDER) {
 const anchors = new Map<string, Map<number, number>>();
 for (const file of GAME_DAY) {
   const year = Number(file.match(/\d{4}/)![0]);
+  // Season in progress: the OVR and minutes of the last one each player played still stand,
+  // plus the rookies' estimate.
+  const { previous, rookies } = json(`src/data/gameDay/${file}.json`) as { previous: Record<string, [string, number]>; rookies?: Record<string, number> };
+  if (rookies) {
+    const set = (map: Map<string, Map<number, number>>, k: string, v: number) => (map.get(k) ?? map.set(k, new Map()).get(k)!).set(year, v);
+    for (const [name, [season, ovr]] of Object.entries(previous)) {
+      const k = canon(name);
+      const mpg = minutes.get(k)?.get(yearOf(season));
+      set(anchors, k, ovr);
+      if (mpg) set(minutes, k, mpg);
+    }
+    for (const [name, ovr] of Object.entries(rookies)) set(anchors, canon(name), ovr);
+  }
   for (const [name, row] of Object.entries(json(`src/data/gameDay/${file}.json`).players as Record<string, number[]>)) {
     const k = canon(name);
     if (!anchors.has(k)) anchors.set(k, new Map());

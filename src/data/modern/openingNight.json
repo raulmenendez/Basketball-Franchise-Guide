@@ -1,12 +1,12 @@
 {
- "source": "Wikipedia (CC BY-SA 4.0) team roster templates and 2026–27 transactions; starters by games started from Basketball-Reference",
+ "source": "Wikipedia (CC BY-SA 4.0) team roster templates and 2026–27 transactions; expected starters from last season and this season’s game logs",
  "openingNight": "2026-10-20",
  "teams": {
   "ATL": [
    [
-    "CJ McCollum",
+    "Dyson Daniels",
     "PG",
-    "3",
+    "5",
     1,
     "Starting Point Guard"
    ],
@@ -18,11 +18,11 @@
     "Starting Shooting Guard"
    ],
    [
-    "Dyson Daniels",
-    "SF",
-    "5",
+    "CJ McCollum",
+    "SG",
+    "3",
     1,
-    "Starting Small Forward"
+    "Starting Shooting Guard"
    ],
    [
     "Jalen Johnson",
@@ -39,18 +39,18 @@
     "Starting Center"
    ],
    [
-    "Kingston Flemings",
-    "PG",
-    "4",
-    0,
-    "Rotation Player"
-   ],
-   [
     "RayJ Dennis",
     "PG",
     "10",
     0,
     "Two-Way Contract"
+   ],
+   [
+    "Luguentz Dort",
+    "SG",
+    "0",
+    0,
+    "Rotation Player"
    ],
    [
     "Aaron Wiggins",
@@ -60,6 +60,13 @@
     "Rotation Player"
    ],
    [
+    "Kingston Flemings",
+    "SG",
+    "4",
+    0,
+    "2026 #8 Pick"
+   ],
+   [
     "Corey Kispert",
     "SF",
     "24",
@@ -67,25 +74,11 @@
     ""
    ],
    [
-    "Luguentz Dort",
-    "PF",
-    "0",
+    "Jalen Wilson",
+    "SF",
+    "22",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Zuby Ejiofor",
-    "PF",
-    "20",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Asa Newell",
-    "PF",
-    "14",
-    0,
-    ""
+    "Two-Way Contract"
    ],
    [
     "Dorian Finney-Smith",
@@ -102,34 +95,48 @@
     ""
    ],
    [
-    "Jalen Wilson",
+    "Zuby Ejiofor",
     "PF",
-    "22",
+    "20",
     0,
-    "Two-Way Contract"
+    "2026 #23 Pick"
+   ],
+   [
+    "Asa Newell",
+    "PF",
+    "14",
+    0,
+    ""
    ],
    [
     "Jock Landale",
     "C",
     "31",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Henri Veesaar",
     "C",
     "13",
     0,
-    ""
+    "2026 #52 Pick"
    ]
   ],
   "BOS": [
    [
-    "Derrick White",
+    "Payton Pritchard",
     "PG",
-    "9",
+    "11",
     1,
     "Starting Point Guard"
+   ],
+   [
+    "Derrick White",
+    "SG",
+    "9",
+    1,
+    "Starting Shooting Guard"
    ],
    [
     "Jayson Tatum",
@@ -140,17 +147,10 @@
    ],
    [
     "Paul George",
-    "PF",
+    "SF",
     "13",
     1,
-    "Starting Power Forward"
-   ],
-   [
-    "Jordan Walsh",
-    "PF",
-    "27",
-    1,
-    "Starting Power Forward"
+    "Starting Small Forward"
    ],
    [
     "Neemias Queta",
@@ -160,37 +160,44 @@
     "Starting Center"
    ],
    [
-    "Payton Pritchard",
-    "PG",
-    "11",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Mike Conley",
     "PG",
     "45",
     0,
-    ""
+    "Rotation Player"
    ],
    [
-    "Devin Carter",
-    "PG",
-    "99",
+    "Baylor Scheierman",
+    "SG",
+    "55",
     0,
-    "Two-Way Contract"
+    "Rotation Player"
+   ],
+   [
+    "Jordan Walsh",
+    "SG",
+    "27",
+    0,
+    ""
    ],
    [
     "Hugo González",
     "SG",
     "28",
     0,
-    "Rotation Player"
+    ""
    ],
    [
-    "Baylor Scheierman",
+    "Devin Carter",
+    "SG",
+    "99",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Sam Hauser",
     "SF",
-    "55",
+    "30",
     0,
     "Rotation Player"
    ],
@@ -202,32 +209,25 @@
     ""
    ],
    [
-    "Dillon Mitchell",
-    "SF",
-    "20",
-    0,
-    "Two-Way Contract"
-   ],
-   [
-    "Sam Hauser",
-    "PF",
-    "30",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Chris Cenac Jr.",
     "PF",
     "12",
     0,
-    ""
+    "2026 #27 Pick"
    ],
    [
-    "Amari Williams",
+    "Dillon Mitchell",
     "PF",
-    "77",
+    "20",
     0,
-    "Two-Way Contract"
+    "2026 #40 Pick"
+   ],
+   [
+    "Mitchell Robinson",
+    "C",
+    "4",
+    0,
+    "Rotation Player"
    ],
    [
     "Luka Garza",
@@ -237,18 +237,18 @@
     ""
    ],
    [
-    "Mitchell Robinson",
+    "Amari Williams",
     "C",
-    "4",
+    "77",
     0,
-    ""
+    "Two-Way Contract"
    ]
   ],
   "BKN": [
    [
-    "Nolan Traoré",
+    "Egor Dëmin",
     "PG",
-    "10",
+    "8",
     1,
     "Starting Point Guard"
    ],
@@ -267,6 +267,13 @@
     "Starting Power Forward"
    ],
    [
+    "Danny Wolf",
+    "PF",
+    "2",
+    1,
+    "Starting Power Forward"
+   ],
+   [
     "Day'Ron Sharpe",
     "C",
     "20",
@@ -274,39 +281,32 @@
     "Starting Center"
    ],
    [
-    "Danny Wolf",
-    "C",
-    "2",
-    1,
-    "Starting Center"
+    "Nolan Traoré",
+    "PG",
+    "10",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ben Saraf",
+    "PG",
+    "77",
+    0,
+    ""
    ],
    [
     "Mikel Brown Jr.",
-    "PG",
+    "SG",
     "0",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Egor Dëmin",
-    "PG",
-    "8",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Keon Ellis",
-    "SG",
-    "1",
-    0,
-    "Rotation Player"
+    "2026 #6 Pick"
    ],
    [
     "Terance Mann",
     "SG",
     "3",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Drake Powell",
@@ -316,9 +316,16 @@
     ""
    ],
    [
-    "Ben Saraf",
+    "Keon Ellis",
     "SG",
-    "77",
+    "1",
+    0,
+    ""
+   ],
+   [
+    "Josh Minott",
+    "SF",
+    "00",
     0,
     ""
    ],
@@ -328,20 +335,6 @@
     "31",
     0,
     "Two-Way Contract"
-   ],
-   [
-    "Grant Nelson",
-    "SF",
-    "16",
-    0,
-    "Two-Way Contract"
-   ],
-   [
-    "Josh Minott",
-    "SF",
-    "00",
-    0,
-    ""
    ],
    [
     "Noah Clowney",
@@ -355,12 +348,19 @@
     "PF",
     "9",
     0,
-    ""
+    "2026 #28 Pick"
    ],
    [
     "Tyler Bilodeau",
     "PF",
     "34",
+    0,
+    "2026 #43 Pick"
+   ],
+   [
+    "Grant Nelson",
+    "PF",
+    "16",
     0,
     "Two-Way Contract"
    ],
@@ -381,9 +381,9 @@
     "Starting Point Guard"
    ],
    [
-    "Sion James",
+    "Grayson Allen",
     "SG",
-    "4",
+    "8",
     1,
     "Starting Shooting Guard"
    ],
@@ -395,6 +395,13 @@
     "Starting Small Forward"
    ],
    [
+    "Moussa Diabaté",
+    "PF",
+    "14",
+    1,
+    "Starting Power Forward"
+   ],
+   [
     "Naz Reid",
     "C",
     "0",
@@ -402,32 +409,25 @@
     "Starting Center"
    ],
    [
-    "Moussa Diabaté",
-    "C",
-    "14",
-    1,
-    "Starting Center"
-   ],
-   [
-    "Christian Anderson Jr.",
-    "PG",
-    "5",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Dennis Schröder",
     "PG",
     "17",
     0,
+    "Rotation Player"
+   ],
+   [
+    "Sion James",
+    "SG",
+    "4",
+    0,
     ""
    ],
    [
-    "Grayson Allen",
+    "Christian Anderson Jr.",
     "SG",
-    "8",
+    "5",
     0,
-    "Rotation Player"
+    "2026 #18 Pick"
    ],
    [
     "Michael Ajayi",
@@ -444,6 +444,13 @@
     "Two-Way Contract"
    ],
    [
+    "Kon Knueppel",
+    "SF",
+    "7",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Royce O'Neale",
     "SF",
     "00",
@@ -458,18 +465,11 @@
     ""
    ],
    [
-    "Kon Knueppel",
-    "SF",
-    "7",
-    0,
-    ""
-   ],
-   [
-    "Tidjane Salaün",
+    "Hannes Steinbach",
     "PF",
-    "31",
+    "22",
     0,
-    ""
+    "2026 #14 Pick"
    ],
    [
     "Grant Williams",
@@ -479,9 +479,9 @@
     ""
    ],
    [
-    "Hannes Steinbach",
+    "Tidjane Salaün",
     "PF",
-    "22",
+    "31",
     0,
     ""
    ],
@@ -509,11 +509,11 @@
     "Starting Point Guard"
    ],
    [
-    "Isaac Okoro",
-    "SG",
-    "35",
+    "Tre Jones",
+    "PG",
+    "30",
     1,
-    "Starting Shooting Guard"
+    "Starting Point Guard"
    ],
    [
     "Norman Powell",
@@ -524,38 +524,24 @@
    ],
    [
     "Matas Buzelis",
-    "SF",
+    "PF",
     "14",
     1,
-    "Starting Small Forward"
+    "Starting Power Forward"
    ],
    [
     "Jalen Smith",
-    "C",
+    "PF",
     "25",
     1,
-    "Starting Center"
-   ],
-   [
-    "Tre Jones",
-    "PG",
-    "30",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Jaylin Sellers",
-    "PG",
-    "22",
-    0,
-    "Two-Way Contract"
+    "Starting Power Forward"
    ],
    [
     "Buddy Hield",
     "SG",
     "7",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Jordan Hawkins",
@@ -565,25 +551,25 @@
     "Two-Way Contract"
    ],
    [
-    "Dailyn Swain",
+    "Jaylin Sellers",
     "SG",
-    "5",
+    "22",
     0,
-    ""
+    "Two-Way Contract"
    ],
    [
-    "Leonard Miller",
+    "Isaac Okoro",
     "SF",
-    "11",
+    "35",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Caleb Wilson",
     "PF",
     "8",
     0,
-    "Rotation Player"
+    "2026 #4 Pick"
    ],
    [
     "Patrick Williams",
@@ -593,11 +579,18 @@
     "Rotation Player"
    ],
    [
-    "Noa Essengue",
+    "Leonard Miller",
     "PF",
-    "2",
+    "11",
     0,
     ""
+   ],
+   [
+    "Dailyn Swain",
+    "PF",
+    "5",
+    0,
+    "2026 #15 Pick"
    ],
    [
     "Tobe Awaka",
@@ -607,11 +600,18 @@
     "Two-Way Contract"
    ],
    [
+    "Noa Essengue",
+    "PF",
+    "2",
+    0,
+    ""
+   ],
+   [
     "Nic Claxton",
     "C",
     "9",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Zach Collins",
@@ -658,23 +658,16 @@
     "Starting Center"
    ],
    [
-    "Tyrese Proctor",
-    "PG",
-    "24",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Craig Porter Jr.",
     "PG",
     "9",
     0,
-    ""
+    "Rotation Player"
    ],
    [
-    "Meleek Thomas",
-    "SG",
-    "15",
+    "Tyrese Proctor",
+    "PG",
+    "24",
     0,
     "Rotation Player"
    ],
@@ -686,18 +679,25 @@
     "Rotation Player"
    ],
    [
+    "Meleek Thomas",
+    "SG",
+    "15",
+    0,
+    "2026 #34 Pick"
+   ],
+   [
     "Jaylon Tyson",
     "SF",
     "20",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Mario Hezonja",
-    "PF",
+    "SF",
     "33",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Nae'Qwan Tomlin",
@@ -737,16 +737,16 @@
     "Starting Point Guard"
    ],
    [
-    "Caleb Martin",
-    "SG",
-    "16",
-    1,
-    "Starting Shooting Guard"
-   ],
-   [
     "Cooper Flagg",
     "SF",
     "32",
+    1,
+    "Starting Small Forward"
+   ],
+   [
+    "Naji Marshall",
+    "SF",
+    "3",
     1,
     "Starting Small Forward"
    ],
@@ -765,25 +765,32 @@
     "Starting Center"
    ],
    [
-    "Marcus Sasser",
-    "PG",
-    "8",
-    0,
-    ""
-   ],
-   [
-    "Sergio de Larrea",
-    "PG",
-    "55",
-    0,
-    ""
-   ],
-   [
     "Max Christie",
     "SG",
     "0",
     0,
     "Rotation Player"
+   ],
+   [
+    "Sergio de Larrea",
+    "SG",
+    "55",
+    0,
+    "2026 #25 Pick"
+   ],
+   [
+    "Marcus Sasser",
+    "SG",
+    "8",
+    0,
+    ""
+   ],
+   [
+    "Jett Howard",
+    "SG",
+    "9",
+    0,
+    "Two-Way Contract"
    ],
    [
     "Zaccharie Risacher",
@@ -793,32 +800,32 @@
     "Rotation Player"
    ],
    [
-    "Naji Marshall",
+    "Caleb Martin",
     "SF",
-    "3",
+    "16",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Jett Howard",
-    "SF",
-    "9",
-    0,
-    "Two-Way Contract"
+    ""
    ],
    [
     "Santi Aldama",
     "PF",
     "34",
     0,
-    ""
+    "Rotation Player"
+   ],
+   [
+    "Morez Johnson Jr.",
+    "PF",
+    "14",
+    0,
+    "2026 #9 Pick"
    ],
    [
     "Tobi Lawal",
     "PF",
     "33",
     0,
-    "Two-Way Contract"
+    "2026 #48 Pick"
    ],
    [
     "Tarik Biberović",
@@ -828,23 +835,16 @@
     ""
    ],
    [
-    "Morez Johnson Jr.",
+    "Dereck Lively II",
     "C",
-    "14",
+    "2",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Moussa Cisse",
     "C",
     "30",
-    0,
-    ""
-   ],
-   [
-    "Dereck Lively II",
-    "C",
-    "2",
     0,
     ""
    ]
@@ -858,23 +858,23 @@
     "Starting Point Guard"
    ],
    [
-    "Christian Braun",
-    "SG",
-    "0",
+    "DeMar DeRozan",
+    "SF",
+    "10",
     1,
-    "Starting Shooting Guard"
+    "Starting Small Forward"
+   ],
+   [
+    "Cameron Johnson",
+    "SF",
+    "23",
+    1,
+    "Starting Small Forward"
    ],
    [
     "Aaron Gordon",
     "PF",
     "32",
-    1,
-    "Starting Power Forward"
-   ],
-   [
-    "Cameron Johnson",
-    "PF",
-    "23",
     1,
     "Starting Power Forward"
    ],
@@ -900,36 +900,22 @@
     "Two-Way Contract"
    ],
    [
+    "Christian Braun",
+    "SG",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Julian Strawther",
     "SG",
     "1",
     0,
-    ""
-   ],
-   [
-    "DeMar DeRozan",
-    "SF",
-    "10",
-    0,
     "Rotation Player"
-   ],
-   [
-    "Spencer Jones",
-    "SF",
-    "21",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Bryce Hopkins",
-    "SF",
-    "13",
-    0,
-    "Two-Way Contract"
    ],
    [
     "Alpha Diallo",
-    "SF",
+    "SG",
     "11",
     0,
     ""
@@ -942,9 +928,9 @@
     "Two-Way Contract"
    ],
    [
-    "Trevon Brazile",
+    "Spencer Jones",
     "PF",
-    "7",
+    "21",
     0,
     "Rotation Player"
    ],
@@ -956,6 +942,20 @@
     "Rotation Player"
    ],
    [
+    "Trevon Brazile",
+    "PF",
+    "7",
+    0,
+    "2026 #35 Pick"
+   ],
+   [
+    "Zeke Nnaji",
+    "PF",
+    "20",
+    0,
+    ""
+   ],
+   [
     "DaRon Holmes",
     "PF",
     "14",
@@ -963,25 +963,25 @@
     ""
    ],
    [
-    "Zeke Nnaji",
+    "Bryce Hopkins",
     "PF",
-    "22",
+    "13",
     0,
-    ""
+    "2026 #49 Pick"
    ]
   ],
   "DET": [
    [
-    "Daniss Jenkins",
+    "Cade Cunningham",
     "PG",
-    "24",
+    "2",
     1,
     "Starting Point Guard"
    ],
    [
-    "Cade Cunningham",
+    "Daniss Jenkins",
     "PG",
-    "2",
+    "24",
     1,
     "Starting Point Guard"
    ],
@@ -1007,11 +1007,11 @@
     "Starting Power Forward"
    ],
    [
-    "Ebuka Okorie",
-    "PG",
-    "23",
+    "Isaiah Joe",
+    "SG",
+    "17",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Kevin Huerter",
@@ -1025,21 +1025,14 @@
     "SG",
     "31",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Isaiah Joe",
-    "SG",
-    "17",
-    0,
     ""
    ],
    [
-    "Chaz Lanier",
+    "Ebuka Okorie",
     "SG",
-    "8",
+    "23",
     0,
-    ""
+    "2026 #17 Pick"
    ],
    [
     "Elijah Harkless",
@@ -1049,11 +1042,11 @@
     "Two-Way Contract"
    ],
    [
-    "Ron Holland",
-    "SF",
-    "5",
+    "Chaz Lanier",
+    "SG",
+    "8",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Taurean Prince",
@@ -1061,6 +1054,20 @@
     "12",
     0,
     ""
+   ],
+   [
+    "Ron Holland",
+    "SF",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Paul Reed",
+    "PF",
+    "7",
+    0,
+    "Rotation Player"
    ],
    [
     "Tolu Smith",
@@ -1077,25 +1084,18 @@
     "Two-Way Contract"
    ],
    [
-    "Paul Reed",
-    "C",
-    "7",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Jalen Duren",
     "C",
     "0",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Ugonna Onyenso",
     "C",
     "34",
     0,
-    "Two-Way Contract"
+    "2026 #53 Pick"
    ]
   ],
   "GSW": [
@@ -1121,16 +1121,16 @@
     "Starting Shooting Guard"
    ],
    [
-    "Yaxel Lendeborg",
-    "SF",
-    "1",
-    1,
-    "Starting Small Forward"
-   ],
-   [
     "Draymond Green",
     "PF",
     "23",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Yaxel Lendeborg",
+    "PF",
+    "1",
     1,
     "Starting Power Forward"
    ],
@@ -1149,11 +1149,18 @@
     "Two-Way Contract"
    ],
    [
+    "Moses Moody",
+    "SG",
+    "4",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Will Richard",
     "SG",
     "3",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Gary Payton II",
@@ -1163,46 +1170,46 @@
     ""
    ],
    [
-    "Moses Moody",
-    "SG",
-    "4",
+    "Jimmy Butler",
+    "SF",
+    "10",
     0,
-    ""
+    "Rotation Player"
    ],
    [
-    "Malevy Leons",
+    "Gui Santos",
     "SF",
-    "33",
+    "15",
     0,
-    "Two-Way Contract"
+    ""
    ],
    [
     "Georges Niang",
     "PF",
     "32",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Gui Santos",
-    "PF",
-    "15",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Jimmy Butler",
-    "PF",
-    "10",
-    0,
     ""
    ],
    [
-    "Kristaps Porziņģis",
+    "Malevy Leons",
     "PF",
-    "7",
+    "33",
     0,
-    ""
+    "Two-Way Contract"
+   ],
+   [
+    "Graham Ike",
+    "PF",
+    "45",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Al Horford",
+    "C",
+    "20",
+    0,
+    "Rotation Player"
    ],
    [
     "Charles Bassey",
@@ -1212,21 +1219,21 @@
     "Rotation Player"
    ],
    [
-    "Al Horford",
+    "Kristaps Porziņģis",
     "C",
-    "20",
+    "7",
     0,
     ""
-   ],
-   [
-    "Graham Ike",
-    "C",
-    "45",
-    0,
-    "Two-Way Contract"
    ]
   ],
   "HOU": [
+   [
+    "Amen Thompson",
+    "PG",
+    "1",
+    1,
+    "Starting Point Guard"
+   ],
    [
     "Fred VanVleet",
     "PG",
@@ -1238,13 +1245,6 @@
     "Kevin Durant",
     "SF",
     "7",
-    1,
-    "Starting Small Forward"
-   ],
-   [
-    "Amen Thompson",
-    "SF",
-    "1",
     1,
     "Starting Small Forward"
    ],
@@ -1263,13 +1263,6 @@
     "Starting Center"
    ],
    [
-    "Reed Sheppard",
-    "PG",
-    "15",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Marcus Smart",
     "PG",
     "36",
@@ -1277,18 +1270,25 @@
     "Rotation Player"
    ],
    [
-    "Bruce Thornton",
-    "PG",
-    "2",
+    "Reed Sheppard",
+    "SG",
+    "15",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Bogdan Bogdanović",
     "SG",
     "31",
     0,
-    "Rotation Player"
+    ""
+   ],
+   [
+    "Bruce Thornton",
+    "SG",
+    "2",
+    0,
+    "2026 #31 Pick"
    ],
    [
     "Quadir Copeland",
@@ -1312,6 +1312,13 @@
     ""
    ],
    [
+    "Julian Phillips",
+    "SF",
+    "3",
+    0,
+    "Two-Way Contract"
+   ],
+   [
     "Tari Eason",
     "PF",
     "17",
@@ -1319,11 +1326,11 @@
     "Rotation Player"
    ],
    [
-    "Julian Phillips",
-    "PF",
-    "3",
+    "Steven Adams",
+    "C",
+    "12",
     0,
-    "Two-Way Contract"
+    "Rotation Player"
    ],
    [
     "Clint Capela",
@@ -1338,34 +1345,27 @@
     "9",
     0,
     "Two-Way Contract"
-   ],
-   [
-    "Steven Adams",
-    "C",
-    "12",
-    0,
-    ""
    ]
   ],
   "IND": [
    [
     "Andrew Nembhard",
-    "SG",
+    "PG",
     "2",
     1,
-    "Starting Shooting Guard"
+    "Starting Point Guard"
+   ],
+   [
+    "Tyrese Haliburton",
+    "PG",
+    "0",
+    1,
+    "Starting Point Guard"
    ],
    [
     "Aaron Nesmith",
     "SF",
     "23",
-    1,
-    "Starting Small Forward"
-   ],
-   [
-    "Kelly Oubre Jr.",
-    "SF",
-    "10",
     1,
     "Starting Small Forward"
    ],
@@ -1391,25 +1391,18 @@
     "Rotation Player"
    ],
    [
-    "Braden Smith",
-    "PG",
-    "3",
-    0,
-    "Two-Way Contract"
-   ],
-   [
-    "Tyrese Haliburton",
-    "PG",
-    "0",
-    0,
-    ""
-   ],
-   [
     "T.J. McConnell",
     "PG",
     "9",
     0,
     ""
+   ],
+   [
+    "Kelly Oubre Jr.",
+    "SG",
+    "10",
+    0,
+    "Rotation Player"
    ],
    [
     "Ben Sheppard",
@@ -1426,6 +1419,13 @@
     ""
    ],
    [
+    "Braden Smith",
+    "SG",
+    "3",
+    0,
+    "2026 #38 Pick"
+   ],
+   [
     "Jalen Slawson",
     "SF",
     "18",
@@ -1433,11 +1433,11 @@
     "Two-Way Contract"
    ],
    [
-    "Obi Toppin",
-    "PF",
-    "1",
+    "Kobe Brown",
+    "SF",
+    "24",
     0,
-    "Rotation Player"
+    "Two-Way Contract"
    ],
    [
     "Jarace Walker",
@@ -1447,6 +1447,13 @@
     "Rotation Player"
    ],
    [
+    "Obi Toppin",
+    "PF",
+    "1",
+    0,
+    ""
+   ],
+   [
     "Larry Nance Jr.",
     "PF",
     "22",
@@ -1454,18 +1461,11 @@
     ""
    ],
    [
-    "Kobe Brown",
-    "PF",
-    "24",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Jay Huff",
     "C",
     "32",
     0,
-    ""
+    "Rotation Player"
    ]
   ],
   "LAC": [
@@ -1478,22 +1478,22 @@
    ],
    [
     "Kris Dunn",
-    "SG",
-    "8",
+    "PG",
+    "22",
     1,
-    "Starting Shooting Guard"
+    "Starting Point Guard"
    ],
    [
-    "Derrick Jones Jr.",
+    "Brandon Ingram",
     "SF",
-    "5",
+    "7",
     1,
     "Starting Small Forward"
    ],
    [
     "Rui Hachimura",
     "PF",
-    "28",
+    "8",
     1,
     "Starting Power Forward"
    ],
@@ -1505,44 +1505,23 @@
     "Starting Center"
    ],
    [
-    "Keaton Wagler",
-    "SG",
-    "1",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Kobe Sanders",
-    "SG",
-    "4",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Gradey Dick",
-    "SG",
-    "9",
-    0,
-    ""
-   ],
-   [
-    "Cam Christie",
-    "SG",
-    "24",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Jalen Pickett",
-    "SG",
+    "PG",
     "21",
     0,
     "Two-Way Contract"
    ],
    [
-    "Bradley Beal",
+    "Keaton Wagler",
     "SG",
-    "3",
+    "1",
+    0,
+    "2026 #5 Pick"
+   ],
+   [
+    "Kobe Sanders",
+    "SG",
+    "4",
     0,
     ""
    ],
@@ -1554,6 +1533,34 @@
     ""
    ],
    [
+    "Gradey Dick",
+    "SG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Bradley Beal",
+    "SG",
+    "3",
+    0,
+    ""
+   ],
+   [
+    "Cam Christie",
+    "SG",
+    "24",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Derrick Jones Jr.",
+    "SF",
+    "24",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Max Strus",
     "SF",
     "31",
@@ -1561,32 +1568,25 @@
     "Rotation Player"
    ],
    [
-    "Brandon Ingram",
-    "SF",
-    "7",
-    0,
-    ""
-   ],
-   [
-    "Baba Miller",
-    "SF",
-    "18",
-    0,
-    ""
-   ],
-   [
-    "Nick Martinelli",
-    "SF",
-    "12",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Isaiah Jackson",
-    "C",
+    "PF",
     "23",
     0,
     "Rotation Player"
+   ],
+   [
+    "Baba Miller",
+    "PF",
+    "18",
+    0,
+    "2026 #36 Pick"
+   ],
+   [
+    "Nick Martinelli",
+    "PF",
+    "12",
+    0,
+    "2026 #55 Pick"
    ],
    [
     "Yanic Konan Niederhäuser",
@@ -1612,18 +1612,18 @@
     "Starting Shooting Guard"
    ],
    [
-    "Matisse Thybulle",
-    "SF",
-    "4",
+    "Quentin Grimes",
+    "SG",
+    "5",
     1,
-    "Starting Small Forward"
+    "Starting Shooting Guard"
    ],
    [
     "Jake LaRavia",
-    "PF",
+    "SF",
     "12",
     1,
-    "Starting Power Forward"
+    "Starting Small Forward"
    ],
    [
     "Walker Kessler",
@@ -1633,23 +1633,16 @@
     "Starting Center"
    ],
    [
-    "Quentin Grimes",
-    "SG",
-    "5",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Collin Sexton",
-    "SG",
+    "PG",
     "10",
     0,
     "Rotation Player"
    ],
    [
-    "Cameron Carr",
-    "SG",
-    "43",
+    "Bronny James",
+    "PG",
+    "9",
     0,
     ""
    ],
@@ -1661,9 +1654,16 @@
     ""
    ],
    [
-    "Bronny James",
+    "Cameron Carr",
     "SG",
-    "9",
+    "43",
+    0,
+    "2026 #24 Pick"
+   ],
+   [
+    "Matisse Thybulle",
+    "SG",
+    "4",
     0,
     ""
    ],
@@ -1675,13 +1675,6 @@
     "Two-Way Contract"
    ],
    [
-    "Ziaire Williams",
-    "SF",
-    "11",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Adou Thiero",
     "SF",
     "1",
@@ -1689,9 +1682,30 @@
     ""
    ],
    [
+    "Sandro Mamukelashvili",
+    "PF",
+    "54",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Ziaire Williams",
+    "PF",
+    "11",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Jarred Vanderbilt",
     "PF",
     "2",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Kevon Looney",
+    "PF",
+    "55",
     0,
     ""
    ],
@@ -1701,23 +1715,16 @@
     "47",
     0,
     "Two-Way Contract"
-   ],
-   [
-    "Sandro Mamukelashvili",
-    "C",
-    "54",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Kevon Looney",
-    "C",
-    "55",
-    0,
-    ""
    ]
   ],
   "MEM": [
+   [
+    "Cam Spencer",
+    "PG",
+    "24",
+    1,
+    "Starting Point Guard"
+   ],
    [
     "Ty Jerome",
     "PG",
@@ -1734,10 +1741,10 @@
    ],
    [
     "Jaylen Wells",
-    "SG",
+    "SF",
     "0",
     1,
-    "Starting Shooting Guard"
+    "Starting Small Forward"
    ],
    [
     "Cameron Boozer",
@@ -1747,20 +1754,6 @@
     "Starting Power Forward"
    ],
    [
-    "Zach Edey",
-    "C",
-    "14",
-    1,
-    "Starting Center"
-   ],
-   [
-    "Javon Small",
-    "PG",
-    "10",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Scotty Pippen Jr.",
     "PG",
     "1",
@@ -1768,11 +1761,11 @@
     ""
    ],
    [
-    "Cam Spencer",
-    "SG",
-    "24",
+    "Javon Small",
+    "PG",
+    "10",
     0,
-    "Rotation Player"
+    "Two-Way Contract"
    ],
    [
     "Jahmai Mashack",
@@ -1786,12 +1779,12 @@
     "SF",
     "17",
     0,
-    ""
+    "Rotation Player"
    ],
    [
-    "Karim López",
+    "GG Jackson II",
     "SF",
-    "35",
+    "45",
     0,
     ""
    ],
@@ -1807,7 +1800,7 @@
     "PF",
     "22",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Olivier-Maxence Prosper",
@@ -1817,11 +1810,18 @@
     ""
    ],
    [
-    "GG Jackson II",
+    "Karim López",
     "PF",
-    "45",
+    "35",
     0,
-    ""
+    "2026 #21 Pick"
+   ],
+   [
+    "Zach Edey",
+    "C",
+    "14",
+    0,
+    "Rotation Player"
    ],
    [
     "Isaiah Stewart",
@@ -1847,16 +1847,16 @@
     "Starting Point Guard"
    ],
    [
+    "Pelle Larsson",
+    "SG",
+    "9",
+    1,
+    "Starting Shooting Guard"
+   ],
+   [
     "Andrew Wiggins",
     "SF",
     "22",
-    1,
-    "Starting Small Forward"
-   ],
-   [
-    "Klay Thompson",
-    "SF",
-    "11",
     1,
     "Starting Small Forward"
    ],
@@ -1875,23 +1875,9 @@
     "Starting Center"
    ],
    [
-    "Tre Donaldson",
-    "PG",
-    "24",
-    0,
-    "Two-Way Contract"
-   ],
-   [
-    "Pelle Larsson",
+    "Klay Thompson",
     "SG",
-    "9",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Ryan Conwell",
-    "SG",
-    "4",
+    "11",
     0,
     "Rotation Player"
    ],
@@ -1903,6 +1889,13 @@
     "Rotation Player"
    ],
    [
+    "Ryan Conwell",
+    "SG",
+    "4",
+    0,
+    "2026 #37 Pick"
+   ],
+   [
     "Dru Smith",
     "SG",
     "12",
@@ -1911,10 +1904,17 @@
    ],
    [
     "Myron Gardner",
-    "SF",
+    "SG",
     "15",
     0,
     ""
+   ],
+   [
+    "Tre Donaldson",
+    "SG",
+    "24",
+    0,
+    "Two-Way Contract"
    ],
    [
     "Simone Fontecchio",
@@ -1982,11 +1982,11 @@
     "Starting Small Forward"
    ],
    [
-    "Kyle Kuzma",
-    "PF",
-    "18",
+    "Kel'el Ware",
+    "C",
+    "9",
     1,
-    "Starting Power Forward"
+    "Starting Center"
    ],
    [
     "Myles Turner",
@@ -1996,25 +1996,32 @@
     "Starting Center"
    ],
    [
+    "Kasparas Jakučionis",
+    "PG",
+    "25",
+    0,
+    ""
+   ],
+   [
+    "Kam Jones",
+    "PG",
+    "19",
+    0,
+    "Two-Way Contract"
+   ],
+   [
     "Brayden Burries",
     "SG",
     "0",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Kasparas Jakučionis",
-    "SG",
-    "25",
-    0,
-    "Rotation Player"
+    "2026 #10 Pick"
    ],
    [
     "A.J. Green",
     "SG",
     "20",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Gary Trent Jr.",
@@ -2031,13 +2038,6 @@
     ""
    ],
    [
-    "Kam Jones",
-    "SG",
-    "19",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Cormac Ryan",
     "SG",
     "30",
@@ -2045,11 +2045,25 @@
     "Two-Way Contract"
    ],
    [
-    "Nate Ament",
+    "Ousmane Dieng",
     "SF",
-    "15",
+    "21",
     0,
     "Rotation Player"
+   ],
+   [
+    "Kyle Kuzma",
+    "PF",
+    "18",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Nate Ament",
+    "PF",
+    "15",
+    0,
+    "2026 #13 Pick"
    ],
    [
     "Pete Nance",
@@ -2062,20 +2076,6 @@
     "Bogoljub Markovic",
     "PF",
     "23",
-    0,
-    ""
-   ],
-   [
-    "Kel'el Ware",
-    "C",
-    "9",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Ousmane Dieng",
-    "C",
-    "21",
     0,
     ""
    ],
@@ -2103,18 +2103,18 @@
     "Starting Shooting Guard"
    ],
    [
-    "Jonathan Kuminga",
-    "SF",
-    "24",
+    "Anthony Edwards",
+    "SG",
+    "5",
     1,
-    "Starting Small Forward"
+    "Starting Shooting Guard"
    ],
    [
     "Jaden McDaniels",
-    "PF",
+    "SF",
     "3",
     1,
-    "Starting Power Forward"
+    "Starting Small Forward"
    ],
    [
     "Rudy Gobert",
@@ -2131,9 +2131,16 @@
     "Rotation Player"
    ],
    [
-    "Terrence Shannon Jr.",
+    "Zyon Pullin",
+    "PG",
+    "15",
+    0,
+    "Two-Way Contract"
+   ],
+   [
+    "Donte DiVincenzo",
     "SG",
-    "4",
+    "0",
     0,
     "Rotation Player"
    ],
@@ -2145,39 +2152,25 @@
     ""
    ],
    [
-    "Anthony Edwards",
-    "SG",
-    "5",
-    0,
-    ""
-   ],
-   [
     "Cody Williams",
-    "SG",
+    "SF",
     "9",
     0,
     ""
    ],
    [
-    "Zyon Pullin",
-    "SG",
-    "15",
-    0,
-    "Two-Way Contract"
-   ],
-   [
-    "Isaiah Evans",
-    "SG",
-    "33",
+    "Terrence Shannon Jr.",
+    "SF",
+    "4",
     0,
     ""
    ],
    [
-    "Donte DiVincenzo",
-    "SG",
-    "0",
+    "Jonathan Kuminga",
+    "PF",
+    "24",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Trey Lyles",
@@ -2188,10 +2181,17 @@
    ],
    [
     "Joan Beringer",
-    "C",
+    "PF",
     "19",
     0,
-    "Rotation Player"
+    ""
+   ],
+   [
+    "Isaiah Evans",
+    "PF",
+    "33",
+    0,
+    "2026 #33 Pick"
    ],
    [
     "Rocco Zikarsky",
@@ -2210,16 +2210,16 @@
     "Starting Point Guard"
    ],
    [
-    "Herbert Jones",
+    "Trey Murphy III",
     "SF",
-    "2",
+    "7",
     1,
     "Starting Small Forward"
    ],
    [
-    "Trey Murphy III",
+    "Saddiq Bey",
     "SF",
-    "7",
+    "41",
     1,
     "Starting Small Forward"
    ],
@@ -2231,9 +2231,9 @@
     "Starting Power Forward"
    ],
    [
-    "Yves Missi",
+    "Derik Queen",
     "C",
-    "21",
+    "22",
     1,
     "Starting Center"
    ],
@@ -2242,7 +2242,7 @@
     "PG",
     "4",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Jordan Poole",
@@ -2252,18 +2252,18 @@
     "Rotation Player"
    ],
    [
+    "Bennedict Mathurin",
+    "SG",
+    "24",
+    0,
+    ""
+   ],
+   [
     "Bryce McGowens",
     "SG",
     "11",
     0,
     ""
-   ],
-   [
-    "Jaron Pierre Jr.",
-    "SG",
-    "10",
-    0,
-    "Two-Way Contract"
    ],
    [
     "AJ Johnson",
@@ -2273,32 +2273,32 @@
     ""
    ],
    [
-    "Saddiq Bey",
-    "SF",
-    "41",
+    "Jaron Pierre Jr.",
+    "SG",
+    "10",
     0,
-    "Rotation Player"
+    "2026 #58 Pick"
    ],
    [
-    "Bennedict Mathurin",
+    "Herbert Jones",
     "SF",
-    "24",
-    0,
-    ""
-   ],
-   [
-    "Karlo Matković",
-    "PF",
-    "17",
+    "2",
     0,
     "Rotation Player"
    ],
    [
     "Trendon Watford",
-    "PF",
+    "SF",
     "9",
     0,
     ""
+   ],
+   [
+    "Julian Reese",
+    "PF",
+    "13",
+    0,
+    "Two-Way Contract"
    ],
    [
     "Malik Dia",
@@ -2308,9 +2308,9 @@
     "Two-Way Contract"
    ],
    [
-    "Derik Queen",
+    "Yves Missi",
     "C",
-    "22",
+    "21",
     0,
     "Rotation Player"
    ],
@@ -2322,11 +2322,11 @@
     ""
    ],
    [
-    "Julian Reese",
+    "Karlo Matković",
     "C",
-    "13",
+    "17",
     0,
-    "Two-Way Contract"
+    ""
    ]
   ],
   "NYK": [
@@ -2338,25 +2338,25 @@
     "Starting Point Guard"
    ],
    [
-    "Mikal Bridges",
-    "SF",
-    "25",
-    1,
-    "Starting Small Forward"
-   ],
-   [
     "Josh Hart",
-    "SF",
+    "SG",
     "3",
     1,
-    "Starting Small Forward"
+    "Starting Shooting Guard"
+   ],
+   [
+    "Mikal Bridges",
+    "SG",
+    "25",
+    1,
+    "Starting Shooting Guard"
    ],
    [
     "OG Anunoby",
-    "PF",
+    "SF",
     "8",
     1,
-    "Starting Power Forward"
+    "Starting Small Forward"
    ],
    [
     "Karl-Anthony Towns",
@@ -2366,9 +2366,9 @@
     "Starting Center"
    ],
    [
-    "Tyler Kolek",
+    "Miles McBride",
     "PG",
-    "13",
+    "2",
     0,
     "Rotation Player"
    ],
@@ -2376,6 +2376,13 @@
     "Jose Alvarado",
     "PG",
     "5",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Tyler Kolek",
+    "PG",
+    "13",
     0,
     ""
    ],
@@ -2387,23 +2394,9 @@
     "Rotation Player"
    ],
    [
-    "Miles McBride",
-    "SG",
-    "2",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Jordan Clarkson",
     "SG",
     "00",
-    0,
-    ""
-   ],
-   [
-    "Pacome Dadiet",
-    "SG",
-    "4",
     0,
     ""
    ],
@@ -2415,18 +2408,25 @@
     "Two-Way Contract"
    ],
    [
-    "Mohamed Diawara",
+    "Pacome Dadiet",
     "SF",
+    "4",
+    0,
+    ""
+   ],
+   [
+    "Mohamed Diawara",
+    "PF",
     "51",
     0,
     ""
    ],
    [
     "Tyler Nickel",
-    "SF",
+    "PF",
     "55",
     0,
-    "Two-Way Contract"
+    "2026 #47 Pick"
    ],
    [
     "Andre Drummond",
@@ -2452,13 +2452,6 @@
     "Starting Point Guard"
    ],
    [
-    "Jared McCain",
-    "SG",
-    "3",
-    1,
-    "Starting Shooting Guard"
-   ],
-   [
     "Ajay Mitchell",
     "SG",
     "25",
@@ -2466,11 +2459,11 @@
     "Starting Shooting Guard"
    ],
    [
-    "Kenrich Williams",
-    "PF",
-    "34",
+    "Jalen Williams",
+    "SG",
+    "8",
     1,
-    "Starting Power Forward"
+    "Starting Shooting Guard"
    ],
    [
     "Isaiah Hartenstein",
@@ -2480,11 +2473,11 @@
     "Starting Center"
    ],
    [
-    "Bennett Stirtz",
-    "PG",
-    "14",
-    0,
-    "Rotation Player"
+    "Chet Holmgren",
+    "C",
+    "7",
+    1,
+    "Starting Center"
    ],
    [
     "Nikola Topić",
@@ -2494,18 +2487,32 @@
     ""
    ],
    [
-    "Alex Caruso",
+    "Cason Wallace",
     "SG",
-    "9",
+    "22",
     0,
     "Rotation Player"
    ],
    [
-    "Josh Dix",
+    "Jared McCain",
     "SG",
-    "21",
+    "3",
     0,
-    "Two-Way Contract"
+    "Rotation Player"
+   ],
+   [
+    "Alex Caruso",
+    "SG",
+    "9",
+    0,
+    ""
+   ],
+   [
+    "Bennett Stirtz",
+    "SG",
+    "14",
+    0,
+    "2026 #16 Pick"
    ],
    [
     "Brooks Barnhizer",
@@ -2515,39 +2522,32 @@
     "Two-Way Contract"
    ],
    [
-    "Cason Wallace",
+    "Josh Dix",
     "SG",
-    "22",
+    "21",
     0,
-    ""
+    "Two-Way Contract"
    ],
    [
-    "Jalen Williams",
+    "Kenrich Williams",
     "SF",
-    "8",
+    "34",
     0,
     ""
    ],
    [
-    "Chet Holmgren",
+    "Jaylin Williams",
     "PF",
-    "7",
+    "6",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Aday Mara",
     "C",
     "15",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Jaylin Williams",
-    "C",
-    "6",
-    0,
-    ""
+    "2026 #12 Pick"
    ],
    [
     "Thomas Sorber",
@@ -2558,13 +2558,6 @@
    ]
   ],
   "ORL": [
-   [
-    "Anthony Black",
-    "PG",
-    "0",
-    1,
-    "Starting Point Guard"
-   ],
    [
     "Jalen Suggs",
     "PG",
@@ -2587,11 +2580,25 @@
     "Starting Small Forward"
    ],
    [
+    "Paolo Banchero",
+    "PF",
+    "5",
+    1,
+    "Starting Power Forward"
+   ],
+   [
     "Wendell Carter Jr.",
     "C",
     "34",
     1,
     "Starting Center"
+   ],
+   [
+    "Anthony Black",
+    "PG",
+    "0",
+    0,
+    "Rotation Player"
    ],
    [
     "Jevon Carter",
@@ -2601,18 +2608,18 @@
     ""
    ],
    [
-    "Alex Morales",
-    "PG",
-    "30",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Jase Richardson",
     "SG",
     "11",
     0,
-    "Rotation Player"
+    ""
+   ],
+   [
+    "Alex Morales",
+    "SG",
+    "30",
+    0,
+    "Two-Way Contract"
    ],
    [
     "Tristan Da Silva",
@@ -2626,19 +2633,12 @@
     "SF",
     "8",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Noah Penda",
     "SF",
     "93",
-    0,
-    ""
-   ],
-   [
-    "Paolo Banchero",
-    "PF",
-    "5",
     0,
     ""
    ],
@@ -2654,7 +2654,14 @@
     "PF",
     "25",
     0,
-    "Two-Way Contract"
+    "2026 #51 Pick"
+   ],
+   [
+    "Nikola Vučević",
+    "C",
+    "9",
+    0,
+    "Rotation Player"
    ],
    [
     "Goga Bitadze",
@@ -2662,13 +2669,6 @@
     "35",
     0,
     "Rotation Player"
-   ],
-   [
-    "Nikola Vučević",
-    "C",
-    "9",
-    0,
-    ""
    ],
    [
     "Colin Castleton",
@@ -2694,18 +2694,18 @@
     "Starting Shooting Guard"
    ],
    [
+    "LeBron James",
+    "SF",
+    "23",
+    1,
+    "Starting Small Forward"
+   ],
+   [
     "Jaylen Brown",
     "SF",
     "7",
     1,
     "Starting Small Forward"
-   ],
-   [
-    "LeBron James",
-    "PF",
-    "23",
-    1,
-    "Starting Power Forward"
    ],
    [
     "Joel Embiid",
@@ -2715,32 +2715,39 @@
     "Starting Center"
    ],
    [
-    "Labaron Philon Jr.",
-    "PG",
-    "00",
-    0,
-    ""
-   ],
-   [
-    "Anfernee Simons",
-    "SG",
-    "5",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Caleb Love",
-    "SG",
+    "PG",
     "8",
     0,
     "Two-Way Contract"
    ],
    [
     "Kentavious Caldwell-Pope",
-    "SF",
+    "SG",
     "1",
     0,
     "Rotation Player"
+   ],
+   [
+    "Anfernee Simons",
+    "SG",
+    "5",
+    0,
+    ""
+   ],
+   [
+    "Labaron Philon Jr.",
+    "SG",
+    "00",
+    0,
+    "2026 #22 Pick"
+   ],
+   [
+    "Rayan Rupert",
+    "SG",
+    "12",
+    0,
+    "Two-Way Contract"
    ],
    [
     "Justin Edwards",
@@ -2750,16 +2757,23 @@
     ""
    ],
    [
-    "Rayan Rupert",
-    "SF",
-    "12",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Dean Wade",
     "PF",
     "45",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Dominick Barlow",
+    "PF",
+    "25",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Adem Bona",
+    "PF",
+    "30",
     0,
     "Rotation Player"
    ],
@@ -2768,19 +2782,12 @@
     "PF",
     "33",
     0,
-    "Rotation Player"
-   ],
-   [
-    "Adem Bona",
-    "C",
-    "30",
-    0,
     ""
    ],
    [
-    "Dominick Barlow",
+    "Ariel Hukporti",
     "C",
-    "25",
+    "55",
     0,
     ""
    ],
@@ -2790,16 +2797,16 @@
     "99",
     0,
     "Two-Way Contract"
-   ],
-   [
-    "Ariel Hukporti",
-    "C",
-    "55",
-    0,
-    ""
    ]
   ],
   "PHX": [
+   [
+    "Collin Gillespie",
+    "PG",
+    "12",
+    1,
+    "Starting Point Guard"
+   ],
    [
     "Devin Booker",
     "SG",
@@ -2829,27 +2836,6 @@
     "Starting Power Forward"
    ],
    [
-    "Oso Ighodaro",
-    "C",
-    "11",
-    1,
-    "Starting Center"
-   ],
-   [
-    "Collin Gillespie",
-    "PG",
-    "12",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Jordan Goodwin",
-    "PG",
-    "23",
-    0,
-    "Rotation Player"
-   ],
-   [
     "Jamaree Bouyea",
     "PG",
     "17",
@@ -2864,25 +2850,25 @@
     "Two-Way Contract"
    ],
    [
+    "Jordan Goodwin",
+    "SG",
+    "23",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Luke Kennard",
     "SG",
     "8",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Ryan Dunn",
     "SF",
     "0",
     0,
-    ""
-   ],
-   [
-    "Koa Peat",
-    "PF",
-    "18",
-    0,
-    ""
+    "Rotation Player"
    ],
    [
     "Rasheer Fleming",
@@ -2892,6 +2878,13 @@
     ""
    ],
    [
+    "Koa Peat",
+    "PF",
+    "18",
+    0,
+    "2026 #30 Pick"
+   ],
+   [
     "Drew Timme",
     "PF",
     "2",
@@ -2899,11 +2892,25 @@
     "Two-Way Contract"
    ],
    [
+    "Oso Ighodaro",
+    "C",
+    "11",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Mark Williams",
+    "C",
+    "25",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Khaman Maluach",
     "C",
     "10",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Duop Reath",
@@ -2911,13 +2918,6 @@
     "26",
     0,
     "Two-Way Contract"
-   ],
-   [
-    "Mark Williams",
-    "C",
-    "25",
-    0,
-    ""
    ]
   ],
   "POR": [
@@ -2929,16 +2929,16 @@
     "Starting Point Guard"
    ],
    [
+    "Jrue Holiday",
+    "PG",
+    "5",
+    1,
+    "Starting Point Guard"
+   ],
+   [
     "Deni Avdija",
     "SF",
     "8",
-    1,
-    "Starting Small Forward"
-   ],
-   [
-    "Sidy Cissoko",
-    "SF",
-    "91",
     1,
     "Starting Small Forward"
    ],
@@ -2957,9 +2957,9 @@
     "Starting Center"
    ],
    [
-    "Jrue Holiday",
+    "Ja Morant",
     "PG",
-    "5",
+    "1",
     0,
     "Rotation Player"
    ],
@@ -2971,15 +2971,15 @@
     "Rotation Player"
    ],
    [
-    "Ja Morant",
-    "PG",
-    "1",
+    "Shaedon Sharpe",
+    "SG",
+    "17",
     0,
     "Rotation Player"
    ],
    [
     "Vit Krejci",
-    "PG",
+    "SG",
     "27",
     0,
     ""
@@ -2999,9 +2999,9 @@
     "Two-Way Contract"
    ],
    [
-    "Shaedon Sharpe",
-    "SG",
-    "17",
+    "Sidy Cissoko",
+    "SF",
+    "91",
     0,
     ""
    ],
@@ -3020,9 +3020,9 @@
     "Rotation Player"
    ],
    [
-    "Branden Carlson",
+    "Micah Potter",
     "C",
-    "10",
+    "9",
     0,
     ""
    ],
@@ -3034,9 +3034,9 @@
     ""
    ],
    [
-    "Micah Potter",
+    "Branden Carlson",
     "C",
-    "9",
+    "10",
     0,
     ""
    ]
@@ -3044,10 +3044,10 @@
   "SAC": [
    [
     "Darius Acuff Jr.",
-    "PG",
+    "SG",
     "5",
     1,
-    "Starting Point Guard"
+    "Starting Shooting Guard"
    ],
    [
     "Zach LaVine",
@@ -3064,9 +3064,9 @@
     "Starting Small Forward"
    ],
    [
-    "Keegan Murray",
+    "Precious Achiuwa",
     "PF",
-    "13",
+    "9",
     1,
     "Starting Power Forward"
    ],
@@ -3078,11 +3078,11 @@
     "Starting Center"
    ],
    [
-    "Emanuel Sharp",
-    "SG",
-    "34",
+    "Ben Simmons",
+    "PG",
+    "25",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Malik Monk",
@@ -3106,6 +3106,13 @@
     ""
    ],
    [
+    "Emanuel Sharp",
+    "SG",
+    "34",
+    0,
+    "2026 #45 Pick"
+   ],
+   [
     "Leaky Black",
     "SF",
     "19",
@@ -3113,18 +3120,18 @@
     "Two-Way Contract"
    ],
    [
-    "Alex Karaban",
-    "SF",
-    "33",
+    "Keegan Murray",
+    "PF",
+    "13",
     0,
-    ""
+    "Rotation Player"
    ],
    [
-    "Ben Simmons",
-    "SF",
-    "25",
+    "Alex Karaban",
+    "PF",
+    "33",
     0,
-    ""
+    "2026 #29 Pick"
    ],
    [
     "Jonathan Mogbo",
@@ -3134,9 +3141,9 @@
     "Two-Way Contract"
    ],
    [
-    "Precious Achiuwa",
+    "Maxime Raynaud",
     "C",
-    "9",
+    "42",
     0,
     "Rotation Player"
    ],
@@ -3145,30 +3152,23 @@
     "C",
     "32",
     0,
-    ""
-   ],
-   [
-    "Maxime Raynaud",
-    "C",
-    "42",
-    0,
-    ""
+    "Rotation Player"
    ]
   ],
   "SAS": [
+   [
+    "Stephon Castle",
+    "PG",
+    "5",
+    1,
+    "Starting Point Guard"
+   ],
    [
     "De'Aaron Fox",
     "PG",
     "4",
     1,
     "Starting Point Guard"
-   ],
-   [
-    "Stephon Castle",
-    "SG",
-    "5",
-    1,
-    "Starting Shooting Guard"
    ],
    [
     "Devin Vassell",
@@ -3178,11 +3178,11 @@
     "Starting Shooting Guard"
    ],
    [
-    "Dylan Harper",
-    "SG",
-    "2",
+    "Julian Champagnie",
+    "PF",
+    "30",
     1,
-    "Starting Shooting Guard"
+    "Starting Power Forward"
    ],
    [
     "Victor Wembanyama",
@@ -3190,6 +3190,13 @@
     "1",
     1,
     "Starting Center"
+   ],
+   [
+    "Dylan Harper",
+    "PG",
+    "2",
+    0,
+    "Rotation Player"
    ],
    [
     "Jordan McLaughlin",
@@ -3200,17 +3207,31 @@
    ],
    [
     "Ja'Kobi Gillespie",
-    "PG",
+    "SG",
     "17",
     0,
-    "Two-Way Contract"
+    "2026 #42 Pick"
    ],
    [
-    "Julian Champagnie",
+    "Keldon Johnson",
     "SF",
-    "30",
+    "3",
     0,
     "Rotation Player"
+   ],
+   [
+    "Harrison Barnes",
+    "SF",
+    "40",
+    0,
+    "Rotation Player"
+   ],
+   [
+    "Carter Bryant",
+    "SF",
+    "11",
+    0,
+    ""
    ],
    [
     "David Jones García",
@@ -3220,60 +3241,39 @@
     "Two-Way Contract"
    ],
    [
-    "Keldon Johnson",
-    "PF",
-    "3",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Harrison Barnes",
-    "PF",
-    "40",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Carter Bryant",
-    "PF",
-    "11",
-    0,
-    ""
-   ],
-   [
-    "Maliq Brown",
-    "PF",
-    "15",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Tobias Harris",
     "PF",
     "23",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Jayden Quaintance",
     "PF",
     "22",
     0,
-    ""
+    "2026 #20 Pick"
+   ],
+   [
+    "Maliq Brown",
+    "PF",
+    "15",
+    0,
+    "2026 #44 Pick"
    ],
    [
     "Luke Kornet",
     "C",
     "7",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Tarris Reed Jr.",
     "C",
     "10",
     0,
-    ""
+    "2026 #26 Pick"
    ]
   ],
   "TOR": [
@@ -3285,16 +3285,16 @@
     "Starting Point Guard"
    ],
    [
-    "Ja'Kobe Walter",
+    "RJ Barrett",
     "SG",
-    "14",
+    "9",
     1,
     "Starting Shooting Guard"
    ],
    [
-    "RJ Barrett",
+    "Kawhi Leonard",
     "SF",
-    "9",
+    "2",
     1,
     "Starting Small Forward"
    ],
@@ -3320,11 +3320,18 @@
     "Rotation Player"
    ],
    [
-    "Jaden Bradley",
+    "Malachi Smith",
     "PG",
-    "8",
+    "18",
     0,
-    ""
+    "Two-Way Contract"
+   ],
+   [
+    "Ja'Kobe Walter",
+    "SG",
+    "14",
+    0,
+    "Rotation Player"
    ],
    [
     "Alijah Martin",
@@ -3334,30 +3341,16 @@
     ""
    ],
    [
-    "Malachi Smith",
+    "Jaden Bradley",
     "SG",
-    "18",
+    "8",
     0,
-    "Two-Way Contract"
+    "2026 #50 Pick"
    ],
    [
     "Jamison Battle",
     "SF",
     "77",
-    0,
-    "Rotation Player"
-   ],
-   [
-    "Kyle Anderson",
-    "SF",
-    "13",
-    0,
-    ""
-   ],
-   [
-    "Kawhi Leonard",
-    "SF",
-    "2",
     0,
     ""
    ],
@@ -3373,11 +3366,18 @@
     "PF",
     "22",
     0,
-    "Rotation Player"
+    "2026 #19 Pick"
+   ],
+   [
+    "Kyle Anderson",
+    "PF",
+    "13",
+    0,
+    ""
    ],
    [
     "Trayce Jackson-Davis",
-    "C",
+    "PF",
     "32",
     0,
     ""
@@ -3406,13 +3406,6 @@
     "Starting Shooting Guard"
    ],
    [
-    "Josh Green",
-    "SG",
-    "5",
-    1,
-    "Starting Shooting Guard"
-   ],
-   [
     "Ace Bailey",
     "SF",
     "19",
@@ -3420,9 +3413,16 @@
     "Starting Small Forward"
    ],
    [
-    "Jaxson Hayes",
+    "Lauri Markkanen",
+    "PF",
+    "23",
+    1,
+    "Starting Power Forward"
+   ],
+   [
+    "Jusuf Nurkić",
     "C",
-    "11",
+    "30",
     1,
     "Starting Center"
    ],
@@ -3431,21 +3431,21 @@
     "PG",
     "8",
     0,
-    ""
+    "Rotation Player"
    ],
    [
     "Josh Okogie",
     "SG",
     "21",
     0,
-    "Rotation Player"
+    ""
    ],
    [
-    "Svi Mykhailiuk",
-    "SF",
-    "10",
+    "Josh Green",
+    "SG",
+    "5",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Brice Sensabaugh",
@@ -3455,6 +3455,13 @@
     "Rotation Player"
    ],
    [
+    "Svi Mykhailiuk",
+    "SF",
+    "10",
+    0,
+    ""
+   ],
+   [
     "Harrison Ingram",
     "SF",
     "00",
@@ -3462,16 +3469,9 @@
     "Two-Way Contract"
    ],
    [
-    "Lauri Markkanen",
+    "Jaren Jackson Jr.",
     "PF",
-    "23",
-    0,
-    ""
-   ],
-   [
-    "Mo Bamba",
-    "C",
-    "44",
+    "20",
     0,
     "Rotation Player"
    ],
@@ -3480,19 +3480,19 @@
     "C",
     "2",
     0,
-    ""
+    "Rotation Player"
    ],
    [
-    "Jaren Jackson Jr.",
+    "Jaxson Hayes",
     "C",
-    "20",
+    "11",
     0,
     ""
    ],
    [
-    "Jusuf Nurkić",
+    "Mo Bamba",
     "C",
-    "30",
+    "44",
     0,
     ""
    ]
@@ -3507,24 +3507,24 @@
    ],
    [
     "Kyshawn George",
-    "SG",
-    "18",
-    1,
-    "Starting Shooting Guard"
-   ],
-   [
-    "AJ Dybantsa",
     "SF",
-    "4",
+    "18",
     1,
     "Starting Small Forward"
    ],
    [
-    "Anthony Davis",
+    "AJ Dybantsa",
     "PF",
-    "23",
+    "4",
     1,
     "Starting Power Forward"
+   ],
+   [
+    "Anthony Davis",
+    "C",
+    "23",
+    1,
+    "Starting Center"
    ],
    [
     "Alex Sarr",
@@ -3548,6 +3548,13 @@
     ""
    ],
    [
+    "Bilal Coulibaly",
+    "SG",
+    "0",
+    0,
+    "Rotation Player"
+   ],
+   [
     "Tre Johnson",
     "SG",
     "12",
@@ -3555,11 +3562,11 @@
     "Rotation Player"
    ],
    [
-    "Bilal Coulibaly",
-    "SF",
-    "0",
+    "Justin Champagnie",
+    "SG",
+    "9",
     0,
-    "Rotation Player"
+    ""
    ],
    [
     "Khris Middleton",
@@ -3576,11 +3583,11 @@
     ""
    ],
    [
-    "Justin Champagnie",
+    "Jamir Watkins",
     "SF",
-    "9",
+    "5",
     0,
-    ""
+    "Two-Way Contract"
    ],
    [
     "Anthony Gill",
@@ -3597,13 +3604,6 @@
     ""
    ],
    [
-    "Jamir Watkins",
-    "PF",
-    "5",
-    0,
-    "Two-Way Contract"
-   ],
-   [
     "Deandre Ayton",
     "C",
     "8",
@@ -3615,9 +3615,71 @@
     "C",
     "34",
     0,
-    "Two-Way Contract"
+    "2026 #46 Pick"
    ]
   ]
+ },
+ "picks": {
+  "AJ Dybantsa": 1,
+  "Darryn Peterson": 2,
+  "Cameron Boozer": 3,
+  "Caleb Wilson": 4,
+  "Keaton Wagler": 5,
+  "Mikel Brown Jr.": 6,
+  "Darius Acuff Jr.": 7,
+  "Kingston Flemings": 8,
+  "Morez Johnson Jr.": 9,
+  "Brayden Burries": 10,
+  "Yaxel Lendeborg": 11,
+  "Aday Mara": 12,
+  "Nate Ament": 13,
+  "Hannes Steinbach": 14,
+  "Dailyn Swain": 15,
+  "Bennett Stirtz": 16,
+  "Ebuka Okorie": 17,
+  "Christian Anderson Jr.": 18,
+  "Allen Graves": 19,
+  "Jayden Quaintance": 20,
+  "Karim López": 21,
+  "Labaron Philon Jr.": 22,
+  "Zuby Ejiofor": 23,
+  "Cameron Carr": 24,
+  "Sergio de Larrea": 25,
+  "Tarris Reed Jr.": 26,
+  "Chris Cenac Jr.": 27,
+  "Joshua Jefferson": 28,
+  "Alex Karaban": 29,
+  "Koa Peat": 30,
+  "Bruce Thornton": 31,
+  "Richie Saunders": 32,
+  "Isaiah Evans": 33,
+  "Meleek Thomas": 34,
+  "Trevon Brazile": 35,
+  "Baba Miller": 36,
+  "Ryan Conwell": 37,
+  "Braden Smith": 38,
+  "Jack Kayil": 39,
+  "Dillon Mitchell": 40,
+  "Otega Oweh": 41,
+  "Ja'Kobi Gillespie": 42,
+  "Tyler Bilodeau": 43,
+  "Maliq Brown": 44,
+  "Emanuel Sharp": 45,
+  "Felix Okpara": 46,
+  "Tyler Nickel": 47,
+  "Tobi Lawal": 48,
+  "Bryce Hopkins": 49,
+  "Jaden Bradley": 50,
+  "Izaiyah Nelson": 51,
+  "Henri Veesaar": 52,
+  "Ugonna Onyenso": 53,
+  "Lajae Jones": 54,
+  "Nick Martinelli": 55,
+  "Vsevolod Ishchenko": 56,
+  "Narcisse Ngoy": 57,
+  "Jaron Pierre Jr.": 58,
+  "Trey Kaufman-Renn": 59,
+  "Malique Lewis": 60
  },
  "signings": [
   {
