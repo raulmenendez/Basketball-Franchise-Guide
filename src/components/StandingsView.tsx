@@ -1,5 +1,5 @@
 import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Gamepad2, Globe, Loader2, PenLine, Trophy, X } from 'lucide-react';
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -8,8 +8,9 @@ import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
 import { lineupFor, startingFive, useInjuries, useLineups, useRealSchedule } from '../utils/gameDay';
 import { postseasonStart } from '../utils/agenda';
-import { lastPlayedDay, placesOf, realPower, realTable, simPower } from '../utils/realLeague';
+import { lastPlayedDay, placesOf, realPower, RealResult, realTable, simPower } from '../utils/realLeague';
 import { useMatchup } from './GameDay';
+import { RealGamePage } from './RealGamePage';
 import { BracketPhotoSheet } from './BracketPhoto';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
@@ -286,6 +287,18 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
   const [bracketFiles, setBracketFiles] = useState<File[] | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
   const fileInput = useRef<HTMLInputElement>(null);
+  // A real game opens in place of this screen; going back returns to its day, where you were.
+  const [realGame, setRealGame] = useState<RealResult | null>(null);
+  const [lastOpened, setLastOpened] = useState<RealResult | null>(null);
+  const listScroll = useRef(0);
+  const openGame = (g: RealResult) => {
+    listScroll.current = window.scrollY;
+    setLastOpened(g);
+    setRealGame(g);
+  };
+  useLayoutEffect(() => {
+    if (lastOpened) window.scrollTo(0, realGame ? 0 : listScroll.current);
+  }, [realGame, lastOpened]);
 
   const rowsOf = (list: SeasonTeam[]): Row[] =>
     sortStandings(
@@ -425,7 +438,16 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
   const realRecords = Object.fromEntries((latestLines ?? realLines ?? []).map((l) => [l.id, l.wl]));
   const resultsPanel = real && (
     <section className={`${card} py-3`}>
-      <RealResultsPanel schedule={real} season={season} myTeam={myTeam} initialDay={realDay} myGames={m.allGames} records={realRecords} />
+      <RealResultsPanel
+        schedule={real}
+        season={season}
+        myTeam={myTeam}
+        initialDay={realDay}
+        myGames={m.allGames}
+        records={realRecords}
+        startDay={lastOpened?.day}
+        onOpen={openGame}
+      />
     </section>
   );
   const playoffProps = {
@@ -481,6 +503,21 @@ export function StandingsView({ state, onSetDay }: { state: LeagueLedgerState; o
       {t('Source: Wikipedia game logs (CC BY-SA 4.0)')}
     </p>
   );
+
+  if (realGame && real) {
+    return (
+      <RealGamePage
+        game={realGame}
+        schedule={real}
+        season={season}
+        myTeam={myTeam}
+        games={m.games}
+        allGames={m.allGames}
+        onSave={m.setGame}
+        onBack={() => setRealGame(null)}
+      />
+    );
+  }
 
   return (
     <div className={inBracket ? 'max-w-5xl' : 'max-w-3xl'}>

@@ -92,7 +92,14 @@ export type BestOfNight = [string, number, number?, number?];
  * A game of the real schedule: day, rival, away (1|0), points, rival's points, best player. Games
  * not played yet (the Modern Era season is in progress) have no points.
  */
-export type RealGame = [string, string, number, number?, number?, BestOfNight?];
+export type RealGame = [string, string, number, number?, number?, (BestOfNight | null)?, GameDetail?];
+/** For the page of a game: top rebounder and passer ("A / B" when tied) and, on the home row, arena and attendance. */
+export interface GameDetail {
+  r?: [string, number];
+  a?: [string, number];
+  v?: string;
+  n?: number;
+}
 const isPlayed = (g: RealGame): g is [string, string, number, number, number] => g[3] !== undefined && g[4] !== undefined;
 
 const realCache: Record<string, Record<string, RealGame[]>> = {};
@@ -104,12 +111,12 @@ function withLive(key: string, bundled: Record<string, RealGame[]>): Record<stri
   if (!live) return bundled;
   const liveN = playedCount(live.teams);
   const bundledN = playedCount(bundled);
-  // Same games: keep the one that knows the best players of each night (older live files do not).
+  // Same games: keep the one that knows more about each game (older live files do not).
   if (liveN === bundledN) return bestCount(live.teams) >= bestCount(bundled) ? (live.teams as Record<string, RealGame[]>) : bundled;
   return liveN > bundledN ? (live.teams as Record<string, RealGame[]>) : bundled;
 }
 const bestCount = (teams: Record<string, RealGame[]>) =>
-  Object.values(teams).reduce((n, list) => n + list.filter((g) => g[5]).length, 0);
+  Object.values(teams).reduce((n, list) => n + list.reduce((k, g) => k + (g[5] ? 1 : 0) + (g[6] ? 1 : 0), 0), 0);
 const bundledCache: Record<string, Record<string, RealGame[]>> = {};
 
 /** The real schedule (with real results) of that season, by team; null when there is none. */

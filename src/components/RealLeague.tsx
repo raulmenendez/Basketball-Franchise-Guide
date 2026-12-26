@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, BellRing, ChevronLeft, ChevronRight, PlayCircle, Star } from 'lucide-react';
-import { ReactNode, useEffect, useMemo, useState } from 'react';
+import { ReactNode, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
@@ -331,7 +331,7 @@ export function RealStandingsTable({
 }
 
 /** "W3" → "G3" in Spanish (ganados / perdidos). */
-function streakLabel(streak: string, t: (s: string) => string) {
+export function streakLabel(streak: string, t: (s: string) => string) {
   if (!streak) return '–';
   return `${t(streak[0] === 'W' ? 'W' : 'L')}${streak.slice(1)}`;
 }
@@ -430,6 +430,8 @@ export function RealResultsPanel({
   initialDay,
   myGames,
   records,
+  startDay,
+  onOpen,
 }: {
   schedule: Record<string, RealGame[]>;
   season: SeasonId;
@@ -440,13 +442,20 @@ export function RealResultsPanel({
   myGames?: Record<string, Game>;
   /** Real W-L of each team, for the games still to play. */
   records?: Record<string, WL>;
+  /** Day to come back to after looking at one of its games. */
+  startDay?: string;
+  onOpen: (game: RealResult) => void;
 }) {
   const { t } = usePrefs();
   const label = useDayLabel();
   const days = useMemo(() => gameDays(schedule), [schedule]);
   const playedDays = useMemo(() => new Set(Object.values(schedule).flatMap((l) => l.filter((g) => g[3] !== undefined).map((g) => g[0]))), [schedule]);
-  const [picked, setDay] = useState<string | null>(initialDay);
-  useEffect(() => setDay(initialDay), [initialDay]);
+  const [picked, setDay] = useState<string | null>(startDay ?? initialDay);
+  const [base, setBase] = useState(initialDay);
+  if (base !== initialDay) {
+    setBase(initialDay);
+    setDay(initialDay);
+  }
   const day = picked ?? days[0];
   if (!day) return <p className="text-[13px] text-slate-500 px-1 py-2">{t('No real games played yet.')}</p>;
   const mineFirst = <T extends Fixture>(list: T[]) => [...list].sort((a, b) => Number(isMine(b, myTeam)) - Number(isMine(a, myTeam)));
@@ -462,7 +471,7 @@ export function RealResultsPanel({
       />
       <div className="grid gap-2 sm:grid-cols-2">
         {results.map((g) => (
-          <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} mine={myGames?.[g.day]} />
+          <ResultCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} mine={myGames?.[g.day]} onOpen={() => onOpen(g)} />
         ))}
         {fixtures.map((g) => (
           <FixtureCard key={g.away + g.home} game={g} season={season} myTeam={myTeam} records={records} />
@@ -495,13 +504,19 @@ const isMine = (g: Fixture, team: string | null) => Boolean(team && (g.away === 
  * A YouTube search for the game's highlights, worded like the league channel's titles
  * («Magic at Hawks full game highlights December 19, 2026»). Only a link: nothing is embedded.
  */
-function highlightsUrl(away: string, home: string, day: string) {
+export function highlightsUrl(away: string, home: string, day: string) {
   const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
   const q = `${away} at ${home} full game highlights ${date}`;
   return `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
 }
 
-function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: SeasonId; myTeam: string | null; mine?: Game }) {
+/** A web search for the full box score, which Wikipedia does not have. Only a link: nothing is embedded. */
+export function boxScoreUrl(away: string, home: string, day: string) {
+  const date = new Date(`${day}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+  return `https://www.google.com/search?q=${encodeURIComponent(`${away} at ${home} box score ${date}`)}`;
+}
+
+function ResultCard({ game, season, myTeam, mine, onOpen }: { game: RealResult; season: SeasonId; myTeam: string | null; mine?: Game; onOpen: () => void }) {
   const { t } = usePrefs();
   const { getLook } = useTeamLook();
   const teamName = (id: string) => getLook(id, season)?.name ?? id;
@@ -522,7 +537,7 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
   const realWon = yours ? (game.away === myTeam ? game.awayPts > game.homePts : game.homePts > game.awayPts) : false;
   return (
     <div
-      className={`rounded-xl border px-3 py-2 text-[13.5px] ${
+      className={`relative rounded-xl border px-3 pt-2 pb-1 text-[13.5px] hover:border-slate-400 ${
         yours ? 'border-amber-300 bg-amber-50/60 dark:bg-amber-500/10' : 'border-slate-200 bg-white'
       }`}
     >
@@ -536,16 +551,30 @@ function ResultCard({ game, season, myTeam, mine }: { game: RealResult; season: 
           {game.homeBest && <BestLine best={game.homeBest} won={game.homePts > game.awayPts} />}
         </div>
       )}
-      <a
-        href={highlightsUrl(teamName(game.away), teamName(game.home), game.day)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-1 inline-flex items-center gap-1 text-[12px] font-medium text-red-700 dark:text-red-400 hover:underline"
-      >
-        <PlayCircle className="w-3.5 h-3.5" aria-hidden />
-        {t('Highlights')}
-        <span className="sr-only"> ({t('opens YouTube')})</span>
-      </a>
+      <div className="mt-0.5 flex items-center justify-between gap-2">
+        <a
+          href={highlightsUrl(teamName(game.away), teamName(game.home), game.day)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="relative z-10 inline-flex items-center gap-1 min-h-9 text-[12px] font-medium text-red-700 dark:text-red-400 hover:underline"
+        >
+          <PlayCircle className="w-3.5 h-3.5" aria-hidden />
+          {t('Highlights')}
+          <span className="sr-only"> ({t('opens YouTube')})</span>
+        </a>
+        {/* The whole card opens the game; the video link stays on top. */}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="inline-flex items-center gap-0.5 min-h-9 text-[12.5px] font-semibold text-slate-700 cursor-pointer after:absolute after:inset-0 after:rounded-xl"
+        >
+          {t('See game')}
+          <span className="sr-only">
+            : {teamName(game.away)} - {teamName(game.home)}
+          </span>
+          <ChevronRight className="w-3.5 h-3.5" aria-hidden />
+        </button>
+      </div>
       {noted && (
         <div className={`mt-1 text-[12px] ${(noted.result === 'W') === realWon ? 'text-emerald-700 dark:text-emerald-400' : 'text-slate-600'}`}>
           {t('In your league: {result}', {
