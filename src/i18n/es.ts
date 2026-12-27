@@ -934,6 +934,8 @@ export const ES: Record<string, string> = {
   "Fold": "Plegar",
   "Open": "Abrir",
   "{n} games": "{n} partidos",
+  "1 gm": "1 part.",
+  "{n} gms": "{n} part.",
   "Your W-L": "Tu balance",
   "Your team W-L in your save (if you have not noted every game):": "Balance de tu equipo en la partida (si no has apuntado todos los partidos):",
   "Use the noted games ({w}-{l})": "Usar los partidos apuntados ({w}-{l})",
