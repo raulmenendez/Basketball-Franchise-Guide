@@ -187,6 +187,9 @@ export function headToHead(realList: RealGame[] | undefined, games: [string, Gam
   };
 }
 
+/** Its opening day is not known, so games count from these days before the usual one. */
+export const OWN_CALENDAR_MARGIN = 14;
+
 /** Regular-season games of a team. */
 export const SEASON_GAMES = 82;
 

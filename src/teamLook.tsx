@@ -1,7 +1,7 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { ERA, SEASONS, TEAM_MAP } from './data/era';
 import { ERA_DATASETS } from './data/eras';
-import { loadHistoricLogos, saveHistoricLogos } from './logoStore';
+import { clearBigLogos, loadBigLogo, loadHistoricLogos, saveBigLogos, saveHistoricLogos } from './logoStore';
 import { SeasonId } from './types/nba';
 
 /**
@@ -99,10 +99,13 @@ export interface TeamLook {
   primary: string;
   secondary: string;
   logo?: string;
+  /** Where that logo is kept, when it came from a zip: the big one has the same key. */
+  logoKey?: string;
 }
 
 const LOGO_KEY = 'team-crest-images-v1';
 const MAX_LOGO_PX = 128;
+const BIG_LOGO_PX = 480;
 
 function loadLogos(): Record<string, string> {
   try {
@@ -284,50 +287,58 @@ function seasonEndYear(season: SeasonId): number {
   return Number.isFinite(start) ? start + 1 : 0;
 }
 
-/** Convert a Blob/File image to a crest-sized data URL. */
-async function blobToCrestDataUrl(blob: Blob): Promise<string> {
+/** The image centred in a square, at the size of the crests and at the one of the header. */
+function drawLogo(img: CanvasImageSource, width: number, height: number): ImportedLogo {
+  const at = (size: number, type: string) => {
+    // Small pictures are not enlarged in their box, except in the big one, where the header sizes the box.
+    const fit = size / Math.max(width || 1, height || 1);
+    const scale = size > MAX_LOGO_PX ? fit : Math.min(1, fit);
+    const w = Math.max(1, Math.round(width * scale));
+    const h = Math.max(1, Math.round(height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('canvas');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    return canvas.toDataURL(type, 0.92);
+  };
+  // A whole history is ~130 logos: the big ones go in WebP (PNG where the browser cannot write it).
+  return { small: at(MAX_LOGO_PX, 'image/png'), big: at(BIG_LOGO_PX, 'image/webp') };
+}
+
+interface ImportedLogo {
+  small: string;
+  big: string;
+}
+
+async function blobToLogo(blob: Blob): Promise<ImportedLogo> {
   // Fast path: decode straight from the bytes, without a base64 round trip.
   if (typeof createImageBitmap === 'function') {
     try {
       const bmp = await createImageBitmap(blob);
-      const scale = Math.min(1, MAX_LOGO_PX / Math.max(bmp.width, bmp.height));
-      const w = Math.max(1, Math.round(bmp.width * scale));
-      const h = Math.max(1, Math.round(bmp.height * scale));
-      const canvas = document.createElement('canvas');
-      canvas.width = MAX_LOGO_PX;
-      canvas.height = MAX_LOGO_PX;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(bmp, (MAX_LOGO_PX - w) / 2, (MAX_LOGO_PX - h) / 2, w, h);
-        bmp.close();
-        return canvas.toDataURL('image/png');
-      }
+      const out = drawLogo(bmp, bmp.width, bmp.height);
       bmp.close();
+      return out;
     } catch {
       /* SVG and some formats need the <img> path below */
     }
   }
-  return blobToCrestDataUrlViaImg(blob);
+  return blobToLogoViaImg(blob);
 }
 
-function blobToCrestDataUrlViaImg(blob: Blob): Promise<string> {
+function blobToLogoViaImg(blob: Blob): Promise<ImportedLogo> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const scale = Math.min(1, MAX_LOGO_PX / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = MAX_LOGO_PX;
-        canvas.height = MAX_LOGO_PX;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return reject(new Error('canvas'));
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, (MAX_LOGO_PX - w) / 2, (MAX_LOGO_PX - h) / 2, w, h);
-        resolve(canvas.toDataURL('image/png'));
+        try {
+          resolve(drawLogo(img, img.width, img.height));
+        } catch (e) {
+          reject(e);
+        }
       };
       img.onerror = () => reject(new Error('image'));
       img.src = reader.result as string;
@@ -351,12 +362,13 @@ export interface BulkImportResult {
 export async function importLogosFromZip(
   file: File,
   onProgress?: (done: number, total: number) => void
-): Promise<{ logos: Record<string, string>; result: BulkImportResult }> {
+): Promise<{ logos: Record<string, string>; big: Record<string, string>; result: BulkImportResult }> {
   const { BlobReader, ZipReader, BlobWriter } = await import('@zip.js/zip.js');
   const reader = new ZipReader(new BlobReader(file));
   const entries = await reader.getEntries();
   const known = knownTeamSlugs();
   const logos: Record<string, string> = {};
+  const big: Record<string, string> = {};
   const skipped: string[] = [];
 
   const todo: { read: () => Promise<Blob>; key: string; baseName: string }[] = [];
@@ -382,7 +394,9 @@ export async function importLogosFromZip(
       const { read, key, baseName } = todo[next++];
       try {
         const blob = await read();
-        logos[key] = await blobToCrestDataUrl(blob);
+        const logo = await blobToLogo(blob);
+        logos[key] = logo.small;
+        big[key] = logo.big;
       } catch {
         skipped.push(baseName);
       }
@@ -392,7 +406,7 @@ export async function importLogosFromZip(
   await Promise.all(Array.from({ length: 4 }, worker));
 
   await reader.close();
-  return { logos, result: { imported: Object.keys(logos).length, skipped } };
+  return { logos, big, result: { imported: Object.keys(logos).length, skipped } };
 }
 
 interface TeamLookValue {
@@ -404,7 +418,7 @@ interface TeamLookValue {
   setLogo: (teamId: string, dataUrl: string) => boolean;
   clearLogo: (teamId: string) => void;
   /** Adds logos read by importLogosFromZip (shared by every era). */
-  importHistoricLogos: (logos: Record<string, string>) => Promise<boolean>;
+  importHistoricLogos: (logos: Record<string, string>, big: Record<string, string>) => Promise<boolean>;
   /** Logos imported from a zip (all eras) plus ones set by hand in this era. */
   logoCount: number;
   /** Teams of this era that have a logo for the given season. */
@@ -464,11 +478,15 @@ export function TeamLookProvider({ season, children }: { season: SeasonId; child
       const identity = resolveIdentity(teamId, at, real);
       if (!identity) return null;
       let logo = logos[prefix + teamId];
+      let logoKey: string | undefined;
       if (!logo) {
         const key = pickLogoKey(historicIndex[canonicalTeamSlug(`${identity.city} ${identity.name}`)], seasonEndYear(at));
-        if (key) logo = historic[key];
+        if (key) {
+          logo = historic[key];
+          logoKey = key;
+        }
       }
-      return { id: teamId, ...identity, logo };
+      return { id: teamId, ...identity, logo, logoKey };
     },
     [season, logos, prefix, historic, historicIndex]
   );
@@ -491,11 +509,12 @@ export function TeamLookProvider({ season, children }: { season: SeasonId; child
         saveLogos(next);
         setLogos(next);
       },
-      importHistoricLogos: async (incoming) => {
+      importHistoricLogos: async (incoming, big) => {
         // A team in the new zip replaces all of that team's earlier logos, so renamed ranges don't linger.
         const slugs = new Set(Object.keys(incoming).map((k) => k.split('@')[0]));
         const next = { ...Object.fromEntries(Object.entries(historic).filter(([k]) => !slugs.has(k.split('@')[0]))), ...incoming };
         if (!(await saveHistoricLogos(next, true))) return false;
+        await saveBigLogos(big);
         setHistoric(next);
         return true;
       },
@@ -506,6 +525,7 @@ export function TeamLookProvider({ season, children }: { season: SeasonId; child
         saveLogos(next);
         setLogos(next);
         void saveHistoricLogos({}, true);
+        void clearBigLogos();
         setHistoric({});
       },
     }),
@@ -537,4 +557,23 @@ export function useTeamLook(): TeamLookValue {
     setLogo: () => false,
     clearLogo: () => undefined,
   };
+}
+
+/**
+ * A team's logo for the header: the big one, or the small one while there is no other. `small` says that it was
+ * imported before the app kept big ones, so importing the zip again makes it sharper.
+ */
+export function useBigLogo(look: TeamLook | null | undefined): { src?: string; small: boolean } {
+  const { logo, logoKey } = look ?? {};
+  const [big, setBig] = useState<{ of: string; src: string | null } | null>(null);
+  useEffect(() => {
+    if (!logo || !logoKey) return;
+    let alive = true;
+    void loadBigLogo(logoKey).then((src) => alive && setBig({ of: logo, src }));
+    return () => {
+      alive = false;
+    };
+  }, [logo, logoKey]);
+  const mine = logoKey && big?.of === logo ? big : null;
+  return { src: mine?.src ?? logo, small: Boolean(mine && !mine.src) };
 }

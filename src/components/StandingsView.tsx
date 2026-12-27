@@ -8,7 +8,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
-import { useRealSchedule } from '../utils/gameDay';
+import { realScheduleAvailable, useRealSchedule } from '../utils/gameDay';
 import { agendaDateOf, postseasonStart } from '../utils/agenda';
 import { lastPlayedDay, placesOf, realPower, RealResult, realTable, simPower } from '../utils/realLeague';
 import { useMatchup } from './GameDay';
@@ -35,7 +35,8 @@ import {
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { LeagueStories } from './LeagueStories';
-import { SimPowerPanel, SimResultsPanel } from './SimulatedLeague';
+import { LeagueDay } from './LeagueDay';
+import { SimPowerPanel } from './SimulatedLeague';
 import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
 import { SyncSheet } from './SyncPhotos';
 import { TeamCrest } from './TeamCrest';
@@ -46,7 +47,7 @@ const MODE_KEY = 'ui-standings-mode';
 /** Your save (home, or its own section on wide screens) or the real NBA (behind the cup). */
 export type World = 'mine' | 'real';
 type Tab = 'stories' | 'table' | 'results' | 'playoffs';
-const TABS: Record<World, Tab[]> = { mine: ['stories', 'table', 'results', 'playoffs'], real: ['table', 'results', 'playoffs'] };
+const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'playoffs'] };
 const TAB_LABEL: Record<Tab, string> = { stories: 'Stories', table: 'Standings', results: 'Results', playoffs: 'Playoffs' };
 const stored = (key: string) => {
   try {
@@ -225,6 +226,7 @@ export function StandingsView({
   world,
   inHome = false,
   landed = false,
+  shown,
 }: {
   state: LeagueLedgerState;
   onSetDay: (day: string) => void;
@@ -233,6 +235,8 @@ export function StandingsView({
   inHome?: boolean;
   /** The app opened here on its own: on the results of your save, whatever you looked at last. */
   landed?: boolean;
+  /** Your league on a wide screen: the day picked in the week above, whose games are the first tab. On a phone they are in the Agenda. */
+  shown?: string | null;
 }) {
   const { t, lang } = usePrefs();
   const season = state.activeSeason;
@@ -272,8 +276,9 @@ export function StandingsView({
   const hasRealLeague = Boolean(realLines);
   const news = hasRealNews(ERA.id, season);
   // Seasons with no real games loaded still have their real bracket.
-  const tabs = inReal && !hasRealLeague ? (['playoffs'] as Tab[]) : TABS[world];
-  const shownTab = tabs.includes(tab) ? tab : tabs[0];
+  const hasDay = inReal || Boolean(shown && realScheduleAvailable(ERA.id, season));
+  const tabs = inReal && !hasRealLeague ? (['playoffs'] as Tab[]) : TABS[world].filter((x) => x !== 'results' || hasDay);
+  const shownTab = tabs.includes(tab) ? tab : tabs.includes('table') ? 'table' : tabs[0];
   // Real news since your last look: what you had seen when this screen opened; opening it marks
   // everything as seen (the cup's counter clears), the strip and the arrows stay for this visit.
   const [seenBefore] = useState(readRealSeen);
@@ -390,7 +395,7 @@ export function StandingsView({
                 : 'border-brand-orange text-slate-900'
           }`}
         >
-          {t(TAB_LABEL[v])}
+          {t(!inReal && v === 'results' ? 'Games of the day' : TAB_LABEL[v])}
           {inReal && v === 'results' && shownTab !== 'results' && newBadge && <span className="ml-1">{newBadge}</span>}
         </button>
       ))}
@@ -557,18 +562,12 @@ export function StandingsView({
       {!inReal && shownTab === 'playoffs' && <MyPlayoffs {...playoffProps} />}
       {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={() => { pick('Power'); pickTab('table'); window.scrollTo({ top: 0 }); }} />}
       {!inReal && shownTab === 'results' && (
-        <section className={`${card} py-3`}>
-          <SimResultsPanel
-            games={m.games}
-            allGames={m.allGames}
-            season={season}
-            myTeam={myTeam}
-            agendaDay={agendaDay}
-            schedule={real}
-            records={saved?.rows}
-            onSave={m.setGame}
-          />
-        </section>
+        <LeagueDay
+          state={state}
+          day={shown!}
+          note
+          whenEmpty={<p className="px-1 text-[13px] text-slate-500">{t('No games of other teams that day.')}</p>}
+        />
       )}
       {!inReal && shownTab === 'table' && modeTabs}
       {!inReal && shownTab === 'table' && (mode === 'Power' ? (

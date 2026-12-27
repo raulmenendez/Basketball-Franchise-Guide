@@ -22,6 +22,7 @@ import {
   Skill,
   gameDayAvailable,
   ownCalendar,
+  OWN_CALENDAR_MARGIN,
   gameKeys,
   parseSchedule,
   starDuel,
@@ -86,7 +87,7 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const start = milestones.find((m) => m.key === 'season')!.date;
   const own = ownCalendar(ERA.id, season);
   // The opening day of the calendar 2K makes up is not known: a few days of margin.
-  const from = own ? addDays(start, -14) : start;
+  const from = own ? addDays(start, -OWN_CALENDAR_MARGIN) : start;
   const to = postseasonEnd(season);
   const games = useMemo(() => seasonGames(saved.games, from, to), [saved.games, from, to]);
   const day = state.agendaDates?.[season] ?? (own && games[0] && games[0][0] < start ? games[0][0] : start);
@@ -1332,7 +1333,86 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
   );
 }
 
-export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSeasons }: { state: LeagueLedgerState; onOpen: () => void; onOpenCalendar?: () => void; onSetDay?: (day: string) => void; onOpenSeasons?: () => void }) {
+/** Your game on a day you are only looking at (Agenda): its headline, the score and what to read of it. */
+export function DayGameCard({ state, day, onOpen, onSetDay }: { state: LeagueLedgerState; day: string; onOpen: () => void; onSetDay?: (day: string) => void }) {
+  const { t } = usePrefs();
+  const m = useMatchup(state, day, onSetDay);
+  const special = useSpecialGame(m);
+  const [scoring, setScoring] = useState(false);
+  const [editing, setEditing] = useState(false);
+  if (!m.myTeam || day < m.from || day > m.to) return null;
+  if (!m.data || !m.rival || m.focus !== day || !m.game) {
+    // Only when your calendar is there to say so.
+    return m.games.length > 0 && day < postseasonStart(m.season) && !m.allGames[day] ? <p className="mt-2.5 px-1 text-[13.5px] text-slate-500">{t('You do not play that day.')}</p> : null;
+  }
+  const { run } = m.playoffs;
+  const next = run?.next?.day === day && run.series ? { n: run.next.n, wins: run.score, need: run.series.need, round: run.series.round } : undefined;
+  return (
+    <section className="gd-bare mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
+      <MatchHeader
+        season={m.season}
+        myTeam={m.myTeam}
+        rival={m.rival}
+        mine={m.mine}
+        theirs={m.theirs}
+        myRecord={m.record}
+        playoffRecordOf={m.playoffs.recordOf}
+        special={special}
+        h2h={m.h2h}
+        day={day}
+        game={m.game}
+        games={m.games}
+        series={next}
+      />
+      <div className="pb-2">
+        <CardActions
+          onPreview={onOpen}
+          played={Boolean(m.game.result)}
+          onNote={() => (m.allGames[day] ? setScoring(true) : setEditing(true))}
+          note={<><Pencil className="w-4 h-4 shrink-0" />{t(m.game.result ? 'Change' : 'Result')}</>}
+        />
+      </div>
+      {scoring && (
+        <ScoreSheet
+          day={day}
+          games={m.games}
+          myTeam={m.myTeam}
+          onSave={m.setGame}
+          onEditGame={() => {
+            setScoring(false);
+            setEditing(true);
+          }}
+          onClose={() => setScoring(false)}
+        />
+      )}
+      {editing && (
+        <GameEditor
+          day={day}
+          game={m.game}
+          season={m.season}
+          myTeam={m.myTeam}
+          onSave={(g) => {
+            m.setGame(day, g);
+            setEditing(false);
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
+    </section>
+  );
+}
+
+export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance, onOpenSeasons, between }: {
+  state: LeagueLedgerState;
+  onOpen: () => void;
+  onOpenCalendar?: () => void;
+  onSetDay?: (day: string) => void;
+  /** Moves your save to the day of the game. */
+  onAdvance?: (day: string) => void;
+  onOpenSeasons?: () => void;
+  /** The rest of the league that day (phones): after the game and before its details. */
+  between?: ReactNode;
+}) {
   const openCalendar = onOpenCalendar ?? onOpen;
   const { t } = usePrefs();
   const m = useMatchup(state, null, onSetDay);
@@ -1345,9 +1425,9 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
   if (run && !(run.stage === 'unknown' && m.data && m.rival && m.focus && m.focus >= postseasonStart(m.season))) {
     return <PlayoffCard m={m} onOpen={onOpen} onSetDay={onSetDay} onOpenSeasons={onOpenSeasons} />;
   }
-  if (!gameDayAvailable(ERA.id, m.season) || !m.data) return null;
+  if (!gameDayAvailable(ERA.id, m.season) || !m.data) return between;
   // With no games, the card that asks for your calendar says it all.
-  if (ownCalendar(ERA.id, m.season) && m.myTeam && !m.games.length) return null;
+  if (ownCalendar(ERA.id, m.season) && m.myTeam && !m.games.length) return between;
 
   const editDay = editing === true ? m.day : editing || null;
   const editor = m.myTeam && (
@@ -1384,6 +1464,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
   // Not ready yet: pick your team, then note your games.
   if (!m.myTeam || !m.rival || !m.focus || !m.game) {
     return (
+      <>
       <section className="mt-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5" aria-label="Game Day">
         <div className="flex items-center gap-2.5">
           <span className="w-8 h-8 rounded-full bg-brand-navy text-[15px] inline-flex items-center justify-center shrink-0" aria-hidden="true">🏀</span>
@@ -1416,9 +1497,24 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         </div>
         {editor}
       </section>
+      {between}
+      </>
     );
   }
 
+  const { focus } = m;
+  const details = (
+    <>
+      {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
+      <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={m.rival} onOpen={onOpen} />
+      {m.keys[0] && (
+        <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
+          <KeyLine k={m.keys[0]} />
+        </div>
+      )}
+      <Upcoming list={m.upcoming} />
+    </>
+  );
   return (
     <JerseySeason.Provider value={m.season}>
     <section className="gd-bare mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
@@ -1432,7 +1528,13 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         playoffRecordOf={m.playoffs.recordOf}
         special={special}
         h2h={m.h2h}
-        label={m.focus === m.day ? undefined : dayLabel(m.focus, m.day)}
+        label={focus === m.day ? undefined : dayLabel(focus, m.day)}
+        action={onAdvance && focus > m.day && (
+          <button type="button" onClick={() => onAdvance(focus)}>
+            {t('Advance to that day')}
+            <ChevronRight />
+          </button>
+        )}
         day={m.focus}
         game={m.game}
         games={m.games}
@@ -1443,16 +1545,15 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         onNote={() => setScoring(m.focus)}
         note={<><Pencil className="w-4 h-4 shrink-0" />{t(m.game.result ? 'Change' : 'Result')}</>}
       />
-      {m.duel && m.rival && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
-      <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={m.rival} onOpen={onOpen} />
-      {m.keys[0] && (
-        <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
-          <KeyLine k={m.keys[0]} />
-        </div>
-      )}
-      <Upcoming list={m.upcoming} />
+      {between ? <div className="pb-2" /> : details}
       {editor}
     </section>
+    {between}
+    {between && (
+      <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label={t('Game preview')}>
+        {details}
+      </section>
+    )}
     </JerseySeason.Provider>
   );
 }
@@ -1727,8 +1828,10 @@ function MatchupStrip({ mine, theirs, myTeam, rival, onOpen }: { mine: PlayerPro
   );
 }
 
-export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
+export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }: {
   state: LeagueLedgerState;
+  /** Opens on the game of that day instead of the next one. */
+  focusDay?: string;
   onBack: () => void;
   onSetDay: (day: string | null) => void;
   /** Release a player from his team and sign him with another (a move of your save the app missed). */
@@ -1736,7 +1839,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
 }) {
   const { t, seasonShort } = usePrefs();
   const { getLook } = useTeamLook();
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(focusDay ?? null);
   const m = useMatchup(state, selected, onSetDay);
   const special = useSpecialGame(m);
   const fmt = useDateFmt();
