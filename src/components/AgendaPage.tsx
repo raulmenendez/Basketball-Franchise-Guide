@@ -8,8 +8,9 @@ import { AgendaView } from './AgendaView';
 import type { MovePlayer } from './LineupPhoto';
 import { FranchiseView } from './FranchiseView';
 import { SeasonsView } from './SeasonsView';
+import { TeamPlayView } from './TeamPlayView';
 
-export type AgendaMode = 'date' | 'seasons' | 'franchise';
+export type AgendaMode = 'date' | 'play' | 'seasons' | 'franchise';
 
 interface AgendaPageProps {
   mode: AgendaMode;
@@ -79,11 +80,14 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
       )}
       <div role="tablist" aria-label={t('Season agenda')} className="flex p-[3px] rounded-xl bg-slate-100 mb-4">
         {tab('date', t('By date'))}
+        {tab('play', t('Your play'))}
         {tab('seasons', t('Seasons'))}
         {tab('franchise', t('Franchise'))}
       </div>
       {mode === 'date' ? (
         <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} onOpenSeasons={() => setMode('seasons')} />
+      ) : mode === 'play' ? (
+        <TeamPlayView state={state} onAdd={() => setMode('date')} />
       ) : mode === 'seasons' ? (
         <SeasonsView state={state} onOpenSeason={onOpenSeason} onAdvance={onAdvance} />
       ) : (
