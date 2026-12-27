@@ -1,5 +1,5 @@
-import { ChevronRight, ListOrdered, Minus, Plus, X } from 'lucide-react';
-import { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
+import { ChevronDown, ChevronRight, ListOrdered, Minus, Plus, X } from 'lucide-react';
+import { CSSProperties, ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -349,7 +349,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
         </div>
       )}
 
-      {hasPlayIn(season) && <PlayInCard season={season} seeds={seeds} playIn={saved.playIn} myTeam={myTeam} onPick={(p) => save({ ...noted, playIn: p })} />}
+      {hasPlayIn(season) && <PlayInCard key={season} season={season} seeds={seeds} playIn={saved.playIn} myTeam={myTeam} onPick={(p) => save({ ...noted, playIn: p })} />}
 
       <PlayoffResults bracket={bracket} season={season} saved={saved} games={games} myTeam={myTeam} onOpen={(s) => setOpen(s.key)} />
 
@@ -406,6 +406,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
 /* Play-in                                                              */
 /* ------------------------------------------------------------------ */
 
+/** The play-in games; once every place is won, folded to who got in until you tap it. */
 function PlayInCard({
   season,
   seeds,
@@ -419,43 +420,86 @@ function PlayInCard({
   myTeam: string | null;
   onPick: (p: Partial<Record<Conf, PlayIn>>) => void;
 }) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const text = useSeriesText(season);
+  const [open, setOpen] = useState(false);
+  const bodyId = useId();
+  const through = { W: finalSeeds(seeds.W, playIn?.W, season).slice(6), E: finalSeeds(seeds.E, playIn?.E, season).slice(6) };
+  const done = CONFS.every((c) => through[c].every(Boolean));
+  const shown = open || !done;
   const labels = { high: '7–8', low: '9–10', last: t('For the 8th') };
   return (
     <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5 sm:px-4">
-      <h2 className="text-[14.5px] font-bold text-slate-900">{t('Play-in')}</h2>
-      <p className="text-[12.5px] text-slate-500">{t('Tap the winner of each game.')}</p>
-      <div className="mt-1 grid gap-x-8 sm:grid-cols-2">
-        {CONFS.map((c) => (
-          <div key={c}>
-            <h3 className="pt-2 font-condensed text-[12px] font-bold uppercase tracking-wider text-slate-500">{t(conferenceOf(c))}</h3>
-            {playInGames(seeds[c], playIn?.[c]).map((g) => (
-              <div key={g.key} className="flex items-center gap-2 py-1">
-                <span className="w-[54px] shrink-0 text-[12.5px] text-slate-600">{labels[g.key]}</span>
-                {[g.a, g.b].map((id, k) => {
-                  const won = Boolean(id && g.winner === id);
-                  return (
-                    <button
-                      key={k}
-                      type="button"
-                      disabled={!g.a || !g.b}
-                      aria-pressed={won}
-                      aria-label={text.name(id)}
-                      onClick={() => onPick({ ...playIn, [c]: { ...playIn?.[c], [g.key]: won ? undefined : id } })}
-                      className={`flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 text-[13px] font-semibold ${
-                        won ? 'border-emerald-600 bg-emerald-50 text-slate-900' : 'border-slate-200 text-slate-700'
-                      } ${g.a && g.b ? 'cursor-pointer' : 'opacity-60'}`}
-                    >
-                      <Crest id={id} season={season} size={26} dim={Boolean(g.winner && !won)} />
-                      <span className={`truncate ${id && id === myTeam ? 'font-extrabold' : ''}`}>{id ? text.name(id) : '–'}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        ))}
+      <h2 className="text-[14.5px] font-bold text-slate-900">
+        {done ? (
+          <button
+            type="button"
+            onClick={() => setOpen(!open)}
+            aria-expanded={open}
+            aria-controls={bodyId}
+            className="-my-1.5 flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left"
+          >
+            {t('Play-in')}
+            <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+          </button>
+        ) : (
+          t('Play-in')
+        )}
+      </h2>
+      {!shown && (
+        <ul className="grid gap-x-8 gap-y-1 text-[13px] sm:grid-cols-2">
+          {CONFS.map((c) => (
+            <li key={c} className="flex min-w-0 items-center gap-2">
+              <span className="w-[46px] shrink-0 font-condensed text-[12px] font-bold uppercase tracking-wider text-slate-500">{t(conferenceOf(c))}</span>
+              {through[c].map((id, i) => (
+                <span key={id} className="flex min-w-0 flex-1 items-center gap-1.5 text-slate-700">
+                  <Crest id={id} season={season} size={22} />
+                  <span className={`truncate ${id === myTeam ? 'font-extrabold' : 'font-semibold'}`}>
+                    {i + 7}.{lang === 'es' && 'º'} {text.name(id)}
+                  </span>
+                </span>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div id={bodyId} hidden={!shown}>
+        <p className="text-[12.5px] text-slate-500">{t('Tap the winner of each game.')}</p>
+        <div className="mt-1 grid gap-x-8 sm:grid-cols-2">
+          {CONFS.map((c) => (
+            <div key={c}>
+              <h3 className="pt-2 font-condensed text-[12px] font-bold uppercase tracking-wider text-slate-500">{t(conferenceOf(c))}</h3>
+              {playInGames(seeds[c], playIn?.[c]).map((g) => (
+                <div key={g.key} className="flex items-center gap-2 py-1">
+                  <span className="w-[54px] shrink-0 text-[12.5px] text-slate-600">{labels[g.key]}</span>
+                  {[g.a, g.b].map((id, k) => {
+                    const won = Boolean(id && g.winner === id);
+                    return (
+                      <button
+                        key={k}
+                        type="button"
+                        disabled={!g.a || !g.b}
+                        aria-pressed={won}
+                        aria-label={text.name(id)}
+                        onClick={() => {
+                          // Noting the last winner does not fold it under your finger: you may want to correct it.
+                          setOpen(true);
+                          onPick({ ...playIn, [c]: { ...playIn?.[c], [g.key]: won ? undefined : id } });
+                        }}
+                        className={`flex h-10 min-w-0 flex-1 items-center gap-1.5 rounded-lg border px-1.5 text-[13px] font-semibold ${
+                          won ? 'border-emerald-600 bg-emerald-50 text-slate-900' : 'border-slate-200 text-slate-700'
+                        } ${g.a && g.b ? 'cursor-pointer' : 'opacity-60'}`}
+                      >
+                        <Crest id={id} season={season} size={26} dim={Boolean(g.winner && !won)} />
+                        <span className={`truncate ${id && id === myTeam ? 'font-extrabold' : ''}`}>{id ? text.name(id) : '–'}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
