@@ -41,6 +41,9 @@ const PAGE: RGB = hexToRgb('#faf6ee'); // light page background
 const PAGE_DARK: RGB = hexToRgb('#0e1828'); // dark page background
 const CARD_DARK: RGB = hexToRgb('#17243a'); // dark card background
 
+/** White or black, whichever reads better on that colour. */
+export const inkOn = (color: string) => (contrast(hexToRgb(color), WHITE) >= contrast(hexToRgb(color), hexToRgb('#111111')) ? '#ffffff' : '#111111');
+
 /** Moves `c` towards `to` in small steps until `ok` holds (or it gets there). */
 function shiftUntil(c: RGB, to: RGB, ok: (x: RGB) => boolean): RGB {
   for (let t = 0; t <= 1.0001; t += 0.04) {
