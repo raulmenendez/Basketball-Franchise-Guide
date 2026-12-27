@@ -14,13 +14,14 @@ export function LogoImporter() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const handleFile = async (file?: File) => {
     if (!file) return;
     setImporting(true);
     setResult(null);
     try {
-      const { logos, result: r } = await importLogosFromZip(file);
+      const { logos, result: r } = await importLogosFromZip(file, (done, total) => setProgress({ done, total }));
       if (r.imported > 0 && !(await importHistoricLogos(logos))) {
         setResult({ ...r, imported: 0, error: t('This browser could not save the images.') });
       } else {
@@ -30,6 +31,7 @@ export function LogoImporter() {
       setResult({ imported: 0, skipped: [], error: String(e) });
     } finally {
       setImporting(false);
+      setProgress(null);
     }
   };
 
@@ -58,7 +60,9 @@ export function LogoImporter() {
           ) : (
             <Upload className="w-3.5 h-3.5" />
           )}
-          {t('Import team logos (.zip)')}
+          {importing && progress
+            ? t('Importing logos… {done} of {total}', { done: progress.done, total: progress.total })
+            : t('Import team logos (.zip)')}
         </button>
 
         {logoCount > 0 && (

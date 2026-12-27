@@ -590,6 +590,7 @@ export const ES: Record<string, string> = {
   "{n} logos imported successfully.": "{n} logos importados correctamente.",
   "{n} files skipped (unrecognized team name).": "{n} archivos omitidos (nombre de equipo no reconocido).",
   "Upload a .zip with one image per logo, named team-name-from-to (years in which the season ends). One zip serves every era, including moved or renamed teams.": "Sube un .zip con una imagen por logo, llamada equipo-desde-hasta (años en que acaba la temporada). Un solo zip sirve para todas las eras, también para equipos que se mudaron o cambiaron de nombre.",
+  "Importing logos… {done} of {total}": "Importando logos… {done} de {total}",
   "(no years: every season)": "(sin años: todas las temporadas)",
   "The images are saved on this device only and never uploaded to the server.": "Las imágenes se guardan solo en este dispositivo y nunca se suben al servidor.",
   "{n} of {total} teams with logo in {season}": "{n} de {total} equipos con logo en {season}",
