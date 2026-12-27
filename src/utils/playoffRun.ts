@@ -28,6 +28,8 @@ export function usePlayoffRun(season: SeasonId, day: string | null) {
   return {
     run,
     bracket,
+    /** The bracket also outside the playoffs' days, to look back at a game. */
+    full,
     rows,
     /** W-L of a team in these playoffs, every round added up (undefined when the bracket does not have it). */
     recordOf: (id: string) => playoffRecord(full, id, id === myTeam ? games : undefined, season),

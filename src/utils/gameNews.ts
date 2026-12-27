@@ -3,6 +3,7 @@ import type { SeasonId } from '../types/nba';
 import { addDays, playoffsStart, postseasonStart } from './agenda';
 import { type Game, type PlayerProfile, type RealGame, realScheduleAvailable, SEASON_GAMES } from './gameDay';
 import type { EraId } from '../data/eras';
+import { type GameStats, shotOf, statPair } from './gameStats';
 import { gamesBehind, type TeamStanding, type WL } from './standings';
 
 /**
@@ -39,6 +40,8 @@ export interface GamePreview {
   rival: TeamStory;
   /** What happened between both, and since then. */
   history?: { title: string; text: string };
+  /** In the playoffs, who could come next when the series goes well. */
+  next?: { title: string; text: string };
   /** There are no standings of your save to say how the rival is doing in it. */
   missing: boolean;
 }
@@ -83,8 +86,8 @@ const wordIn = (lang: Lang) => (n: number) => WORDS[lang][n] ?? String(n);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Two numbers that never break in two lines. */
-const pair = (a: number, b: number) => `${a}\u2011${b}`;
-const wlText = (r: WL) => pair(r.w, r.l);
+export const pair = (a: number, b: number) => `${a}\u2011${b}`;
+export const wlText = (r: WL) => pair(r.w, r.l);
 
 function placeWord(lang: Lang, rank: number) {
   if (PLACES[lang][rank]) return PLACES[lang][rank];
@@ -118,8 +121,8 @@ function runs(list: DatedGame[]): [Run, Run] {
 }
 
 const wins = (list: DatedGame[]) => list.filter(([, g]) => g.result === 'W').length;
-const recordOf = (list: DatedGame[]): WL => ({ w: wins(list), l: list.length - wins(list) });
-const lastFive = (list: DatedGame[]) => list.slice(-5).map(([, g]) => g.result!);
+export const recordOf = (list: DatedGame[]): WL => ({ w: wins(list), l: list.length - wins(list) });
+export const lastFive = (list: DatedGame[]) => list.slice(-5).map(([, g]) => g.result!);
 
 /** The longest stretch (6 to 10 games) with a single win or a single loss. */
 function oddOne(list: DatedGame[]): { won: boolean; n: number } | null {
@@ -137,7 +140,7 @@ const realBefore = (list: RealGame[] | undefined, day: string): DatedGame[] =>
     .map(([d, rival, away, pts, opp]) => [d, { rival, away: away === 1, result: pts! > opp! ? 'W' : 'L', score: [pts!, opp!] }]);
 
 /** Whether the calendar has every game of the season, so what adds them all up can be said. */
-const isWhole = (era: EraId, season: SeasonId, regular: DatedGame[]) => realScheduleAvailable(era, season) || regular.length >= SEASON_GAMES;
+export const isWhole = (era: EraId, season: SeasonId, regular: DatedGame[]) => realScheduleAvailable(era, season) || regular.length >= SEASON_GAMES;
 
 const average = (list: number[]) => list.reduce((a, b) => a + b, 0) / list.length;
 const scoresOf = (list: DatedGame[]) => list.flatMap(([, g]) => (g.score ? [g.score] : []));
@@ -176,7 +179,7 @@ function trendLine({ t, lang }: Voice, list: DatedGame[]): string {
 
 /* The preview ---------------------------------------------------------- */
 
-function formTitle({ t, lang }: Voice, games: DatedGame[]): string {
+export function formTitle({ t, lang }: Voice, games: DatedGame[]): string {
   const word = wordIn(lang);
   const [run, prior] = runs(games);
   const odd = oddOne(games);
@@ -192,7 +195,7 @@ function formTitle({ t, lang }: Voice, games: DatedGame[]): string {
 
 const where = ({ t, nameOf }: Voice, g: Game) => t(g.away ? 'on the court of the {them}' : 'at home against the {them}', { them: nameOf(g.rival) });
 /** «at home against the Knicks (101-99)». */
-const whereAndScore = (v: Voice, g: Game) => `${where(v, g)}${g.score ? ` (${pair(...g.score)})` : ''}`;
+export const whereAndScore = (v: Voice, g: Game) => `${where(v, g)}${g.score ? ` (${pair(...g.score)})` : ''}`;
 
 /** Their last game, and whether they play two days in a row. */
 function lastGameLine(v: Voice, games: DatedGame[], real: boolean, day: string, eve: Game | undefined): string {
@@ -255,7 +258,8 @@ function venueLine({ t }: Voice, games: DatedGame[], home: boolean, real: boolea
 }
 
 /** Their last meeting told again (what its report said), how you have done since and how the season series goes. */
-function historyOf({ t, lang }: Voice, names: { me: string; them: string }, [day, game]: DatedGame, past: DatedGame[], met: DatedGame[], whole: boolean): GamePreview['history'] {
+function historyOf(v: Voice & { myTeam: string }, names: { me: string; them: string }, [day, game]: DatedGame, past: DatedGame[], met: DatedGame[], whole: boolean): GamePreview['history'] {
+  const { t, lang } = v;
   const word = wordIn(lang);
   const prior = past.filter(([d]) => d < day);
   const since = past.filter(([d]) => d > day);
@@ -272,10 +276,16 @@ function historyOf({ t, lang }: Voice, names: { me: string; them: string }, [day
     if (mark) text.push(t('For the {me} it was {mark}.', { ...names, mark: lower(t(mark)) }));
     else if (Math.abs(d) >= 5) text.push(t(d > 0 ? 'That day the {me} scored {pts}, {d} above their average until then.' : 'That day the {me} scored {pts}, {d} below their average until then.', { ...vars, d: Math.abs(d) }));
   }
+  if (game.stats) {
+    // The most telling number of that day.
+    const { shooting, ball } = factsOf(v, game, game.stats);
+    const top = [...shooting, ...ball].sort((a, b) => b.weight - a.weight)[0];
+    if (top?.weight >= 1) text.push(top.text);
+  }
   if (since.length >= 2 && since.every(([, g]) => g.result)) {
     const w = wins(since);
     const vars = { ...names, n: word(since.length), w: lang === 'es' && w === 1 ? 'uno' : word(w) };
-    text.push(w === since.length ? t('Since then the {me} have won all {n} of their games.', vars) : w === 0 ? t('Since then the {me} have lost all {n} of their games.', vars) : t('Since then the {me} have won {w} of {n} games.', vars));
+    text.push(w === since.length ? t(w === 2 ? 'Since then the {me} have won both of their games.' : 'Since then the {me} have won all {n} of their games.', vars) : w === 0 ? t(since.length === 2 ? 'Since then the {me} have lost both of their games.' : 'Since then the {me} have lost all {n} of their games.', vars) : t('Since then the {me} have won {w} of {n} games.', vars));
   }
   if (whole && met.length >= 2 && met.every(([, g]) => g.result)) {
     const { w, l } = recordOf(met);
@@ -284,7 +294,7 @@ function historyOf({ t, lang }: Voice, names: { me: string; them: string }, [day
   return text.length ? { title: t(game.result === 'W' ? 'The {me} know how to beat them' : 'The {me} have a score to settle', names), text: text.join(' ') } : undefined;
 }
 
-interface PreviewInput extends Voice {
+export interface PreviewInput extends Voice {
   era: EraId;
   season: SeasonId;
   day: string;
@@ -303,6 +313,12 @@ interface PreviewInput extends Voice {
   hurt: { mine: string[]; theirs: string[] };
 }
 
+/** The star of a team, and who is missing. */
+export const peopleLines = ({ t }: Voice, star: PlayerProfile | undefined, hurt: string[]) => [
+  star ? t('Their leading man is {name} ({pts} points a game in real life).', { name: star.player.name, pts: star.pts.toFixed(1) }) : '',
+  hurt.length ? t('Out injured: {names}.', { names: hurt.slice(0, 3).join(', ') }) : '',
+];
+
 export function gamePreview(x: PreviewInput): GamePreview {
   const { t, lang, nameOf, day, game, myTeam, standings, realSchedule } = x;
   const v: Voice = x;
@@ -318,11 +334,6 @@ export function gamePreview(x: PreviewInput): GamePreview {
   const theirEve = follows ? realSchedule?.[game.rival]?.find((g) => g[0] === addDays(day, -1)) : undefined;
   const placeOf = (id: string) => (x.ranked(id) && settled(standings[id]) ? standings[id] : undefined);
   const tableOf = (s: TeamStanding) => Object.values(standings).filter((o) => o.conference === s.conference);
-
-  const people = (star: PlayerProfile | undefined, hurt: string[]) => [
-    star ? t('Their leading man is {name} ({pts} points a game in real life).', { name: star.player.name, pts: star.pts.toFixed(1) }) : '',
-    hurt.length ? t('Out injured: {names}.', { names: hurt.slice(0, 3).join(', ') }) : '',
-  ];
 
   const myPlace = placeOf(myTeam);
   const theirPlace = placeOf(game.rival);
@@ -341,7 +352,7 @@ export function gamePreview(x: PreviewInput): GamePreview {
       myPlace ? placeLine(v, myPlace, tableOf(myPlace), false) : '',
       // Only every game of the season says how they do at home or away.
       whole && mine.length === past.length ? venueLine(v, mine, !game.away, false) : '',
-      ...people(x.stars.mine, x.hurt.mine),
+      ...peopleLines(x, x.stars.mine, x.hurt.mine),
     ].filter(Boolean).join(' '),
   };
 
@@ -363,7 +374,7 @@ export function gamePreview(x: PreviewInput): GamePreview {
       theirPlace ? placeLine(v, theirPlace, tableOf(theirPlace), true) : theirReal.length ? t('Their real record is {wl}.', { wl: wlText(recordOf(theirReal)) }) : '',
       lastGameLine(v, theirReal, true, day, theirEve && { rival: theirEve[1], away: theirEve[2] === 1 }),
       venueLine(v, theirReal, Boolean(game.away), true),
-      ...people(x.stars.theirs, x.hurt.theirs),
+      ...peopleLines(x, x.stars.theirs, x.hurt.theirs),
     ].filter(Boolean).join(' '),
   };
 
@@ -384,12 +395,12 @@ export function gamePreview(x: PreviewInput): GamePreview {
     lead.push(t('They are close in the {conf}: {a} and {b}.', { conf: t(myPlace.conference), a: `${names.me} ${wlText(myPlace.wl)}`, b: `${names.them} ${wlText(theirPlace.wl)}` }));
   }
   if (!lead.length) lead.push(t(game.away ? 'The {me} visit the {them}.' : 'The {me} host the {them}.', names));
-  return { lead: lead.join(' '), me, rival, history: last?.[1].result ? historyOf(v, names, last, past, met, whole) : undefined, missing: !wl };
+  return { lead: lead.join(' '), me, rival, history: last?.[1].result ? historyOf(x, names, last, past, met, whole) : undefined, missing: !wl };
 }
 
 /* The report ----------------------------------------------------------- */
 
-interface ReportInput extends Voice {
+export interface ReportInput extends Voice {
   era: EraId;
   season: SeasonId;
   day: string;
@@ -408,6 +419,74 @@ interface ReportInput extends Voice {
   ranked: (id: string) => boolean;
   /** The same game in real life, when it was played. */
   realGame?: RealGame;
+  /** A playoff game: what it leaves in the series, in place of the season. */
+  series?: { lead: string; parts: ReportPart[] };
+}
+
+interface Fact {
+  /** How much it says about the game: the most telling one gives the title. */
+  weight: number;
+  title: string;
+  text: string;
+}
+
+/** What the team stats say, in two groups: the shooting, and the rebounds and the ball. */
+export function factsOf({ t, nameOf, myTeam }: Voice & { myTeam: string }, game: Game, stats: GameStats): { shooting: Fact[]; ball: Fact[] } {
+  const names = [nameOf(myTeam), nameOf(game.rival)];
+  const winner = game.result === 'W' ? 0 : 1;
+  /** Both numbers, from the side that has more. */
+  const lead = (key: Parameters<typeof statPair>[1]) => {
+    const pair = statPair(stats, key);
+    if (!pair) return undefined;
+    const side = pair[0] >= pair[1] ? 0 : 1;
+    return { side, gap: pair[side] - pair[1 - side], vars: { a: names[side], b: names[1 - side], x: Math.round(pair[side]), y: Math.round(pair[1 - side]) } };
+  };
+  const shooting: Fact[] = [];
+  const ball: Fact[] = [];
+  const fg = lead('fg');
+  if (fg) {
+    shooting.push(fg.gap >= 2
+      ? { weight: fg.side === winner ? fg.gap / 5 : 0, title: t('The {a} shot better', fg.vars), text: t('The {a} made {x}% of their shots, to {y}% for the {b}.', fg.vars) }
+      : { weight: 0, title: t('The shooting'), text: t('Both teams shot about the same: {x}% the {a} and {y}% the {b}.', fg.vars) });
+  }
+  const shots = (key: 'three' | 'ft') => stats[key]?.map(shotOf);
+  const threes = shots('three');
+  if (threes?.[0] && threes[1]) {
+    const side = threes[0].made >= threes[1].made ? 0 : 1;
+    const [p, q] = [threes[side]!, threes[1 - side]!];
+    const vars = { a: names[side], b: names[1 - side], x: p.made, xt: p.tried, y: q.made, yt: q.tried };
+    shooting.push({ weight: side === winner ? (p.made - q.made) / 4 : 0, title: t('The three-pointer tipped the game'), text: t('From three, the {a} made {x} of {xt} and the {b} {y} of {yt}.', vars) });
+  }
+  const free = shots('ft');
+  if (free?.[0] && free[1] && Math.abs(free[0].made - free[1].made) >= 6) {
+    const side = free[0].made > free[1].made ? 0 : 1;
+    const vars = { a: names[side], b: names[1 - side], x: free[side]!.made, y: free[1 - side]!.made };
+    shooting.push({ weight: side === winner ? (free[side]!.made - free[1 - side]!.made) / 10 : 0, title: t('The free throws tipped the game'), text: t('The {a} scored {x} free throws, to {y} for the {b}.', vars) });
+  }
+  const more = (list: Fact[], key: Parameters<typeof statPair>[1], from: number, unit: number, title: string, text: string) => {
+    const x = lead(key);
+    if (x && x.gap >= from) list.push({ weight: x.side === winner || key === 'reb' || key === 'tov' ? x.gap / unit : 0, title: t(title, x.vars), text: t(text, x.vars) });
+  };
+  more(shooting, 'paint', 10, 14, 'The {a} ruled the paint', 'The {a} scored {x} points in the paint, to {y} for the {b}.');
+  more(ball, 'reb', 4, 8, 'The {a} ruled the boards', 'The {a} won the rebounds {x} to {y}.');
+  more(ball, 'oreb', 4, 8, 'The {a} got the second chances', 'The {a} took {x} offensive rebounds, to {y} for the {b}.');
+  more(ball, 'tov', 4, 5, 'The {a} did not look after the ball', 'The {a} lost the ball {x} times, to {y} for the {b}.');
+  more(ball, 'ast', 6, 12, 'The {a} moved the ball better', 'The {a} gave {x} assists, to {y} for the {b}.');
+  more(ball, 'fastBreak', 8, 12, 'The {a} won it on the run', 'On the break, the {a} scored {x} points, to {y} for the {b}.');
+  more(ball, 'bench', 12, 18, 'The bench of the {a} stood out', 'The bench of the {a} scored {x} points, to {y} for the bench of the {b}.');
+  return { shooting, ball };
+}
+
+/** The stats of the game as blocks of the report. */
+function statsParts(x: ReportInput): ReportPart[] {
+  if (!x.game.stats) return [];
+  const { shooting, ball } = factsOf(x, x.game, x.game.stats);
+  const part = (facts: Fact[], plain: string): ReportPart | null => {
+    if (!facts.length) return null;
+    const top = facts.reduce((a, b) => (b.weight > a.weight ? b : a));
+    return { title: top.weight >= 1 ? top.title : x.t(plain), text: facts.map((f) => f.text).join(' ') };
+  };
+  return [part(shooting, 'The shooting'), part(ball, 'Rebounds and the ball')].filter((p): p is ReportPart => p !== null);
 }
 
 /** What the score says next to your other games: highs and lows, and the averages. */
@@ -556,8 +635,9 @@ export function gameReport(x: ReportInput): GameReport {
     text: leaves.join(' '),
     last: postseason ? undefined : lastFive(list),
   };
+  if (x.series) return { lead: `${lead} ${x.series.lead}`, parts: [...x.series.parts, ...statsParts(x)] };
   return {
     lead,
-    parts: [postseason ? null : scorePart(x, game, before, whole), realPart(x), aftermath, !postseason && latest ? nextPart(x, after, whole) : null].filter((p): p is ReportPart => Boolean(p?.text)),
+    parts: [...statsParts(x), postseason ? null : scorePart(x, game, before, whole), realPart(x), aftermath, !postseason && latest ? nextPart(x, after, whole) : null].filter((p): p is ReportPart => Boolean(p?.text)),
   };
 }
