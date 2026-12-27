@@ -1946,7 +1946,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
 
       <GameNews m={m} state={state} />
 
-      {m.game.result && m.allGames[focus] && <GameStatsCard key={focus} game={m.game} myTeam={m.myTeam} onSave={(stats) => m.setStats(focus, stats)} />}
+      {m.game.result && m.allGames[focus] && <GameStatsCard key={focus} game={m.game} myTeam={m.myTeam} season={m.season} rosters={m.rosters} onSave={(stats, box) => m.setStats(focus, stats, box)} />}
 
       {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={statsSeason(m.data)} myHome={!m.game.away} />}
 

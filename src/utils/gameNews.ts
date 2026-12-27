@@ -3,7 +3,9 @@ import type { SeasonId } from '../types/nba';
 import { addDays, playoffsStart, postseasonStart } from './agenda';
 import { type Game, type PlayerProfile, type RealGame, realScheduleAvailable, SEASON_GAMES } from './gameDay';
 import type { EraId } from '../data/eras';
+import { doubles, quartersOf } from './gameBox';
 import { type GameStats, shotOf, statPair } from './gameStats';
+import type { BoxPlayer } from './playerBoxOcr';
 import type { Progress } from './progress';
 import { gamesBehind, type TeamStanding, type WL } from './standings';
 
@@ -290,6 +292,7 @@ function historyOf(v: Voice & { myTeam: string }, names: { me: string; them: str
     const top = [...shooting, ...ball].sort((a, b) => b.weight - a.weight)[0];
     if (top?.weight >= 1) text.push(top.text);
   }
+  text.push(...rivalStar(v, game));
   if (since.length >= 2 && since.every(([, g]) => g.result)) {
     const w = wins(since);
     const vars = { ...names, n: word(since.length), w: lang === 'es' && w === 1 ? 'uno' : word(w) };
@@ -497,7 +500,91 @@ export function factsOf({ t, nameOf, myTeam }: Voice & { myTeam: string }, game:
 }
 
 /** The stats of the game as blocks of the report. */
+/** «23 points, 10 rebounds and 6 assists»: only what stands out besides the points. */
+function lineOf({ t }: Voice, p: BoxPlayer): string {
+  const more = [
+    (p.reb ?? 0) >= 5 ? t('{n} rebounds', { n: p.reb! }) : '',
+    (p.ast ?? 0) >= 5 ? t('{n} assists', { n: p.ast! }) : '',
+  ].filter(Boolean);
+  const all = [t('{n} points', { n: p.pts }), ...more];
+  return all.length === 1 ? all[0] : t('{a} and {b}', { a: all.slice(0, -1).join(', '), b: all[all.length - 1] });
+}
+
+/** Whoever scored the most in a team; undefined when a name is missing or too many share it. */
+function topOf(list: BoxPlayer[] | undefined): BoxPlayer[] | undefined {
+  const top = list?.filter((p) => p.pts === list[0].pts);
+  return top?.length && top.length <= 2 && top[0].pts >= 10 && top.every((p) => p.name) ? top : undefined;
+}
+
+/** The rival's best scorer the last time, to keep an eye on. */
+export function rivalStar({ t, nameOf }: Voice, game: Game): string[] {
+  const top = topOf(game.box?.players?.[1]);
+  return top?.length === 1 ? [t('The top scorer of the {them} that day was {name}, with {n} points.', { them: nameOf(game.rival), name: top[0].name, n: top[0].pts })] : [];
+}
+
+/** How the score moved from quarter to quarter. */
+function quartersPart({ t, nameOf, myTeam, game }: ReportInput): ReportPart | null {
+  const quarters = quartersOf(game.box, game.score);
+  if (!quarters || !game.score) return null;
+  // From the side of the winner.
+  const [ours, theirs] = game.result === 'W' ? quarters : [quarters[1], quarters[0]];
+  const names = { w: nameOf(game.result === 'W' ? myTeam : game.rival), l: nameOf(game.result === 'W' ? game.rival : myTeam) };
+  const upTo = (list: number[], n: number) => list.slice(0, n).reduce((a, b) => a + b, 0);
+  /** The winner's lead after each quarter. */
+  const leads = [1, 2, 3, 4].map((n) => upTo(ours, n) - upTo(theirs, n));
+  const half = { ...names, x: upTo(ours, 2), y: upTo(theirs, 2), score: pair(Math.max(upTo(ours, 2), upTo(theirs, 2)), Math.min(upTo(ours, 2), upTo(theirs, 2))) };
+  const after = ['after the first quarter', 'at half-time', 'after the third quarter'];
+  const worst = [0, 1, 2].reduce((a, b) => (leads[b] <= leads[a] ? b : a));
+  const extra = ours.length - 4;
+  const text: string[] = [];
+  let title = t('Quarter by quarter');
+  if (leads[worst] <= -5) {
+    title = t('The {w} came from behind', names);
+    text.push(t('The {w} were {n} points down {when} and turned it around.', { ...names, n: -leads[worst], when: t(after[worst]) }));
+  } else if (leads.slice(0, 3).every((n) => n > 0)) {
+    if (!extra) title = t('The {w} were ahead from the first quarter', names);
+    text.push(t('The {w} finished every quarter in the lead, with {score} at half-time.', half));
+  } else if (leads[1] === 0) text.push(t('At half-time they were level at {x}.', half));
+  else text.push(t(leads[1] > 0 ? 'At half-time the {w} led {score}.' : 'At half-time the {l} led {score}.', half));
+  if (extra > 0) {
+    title = t('It took overtime');
+    text.push(t(extra === 1 ? 'They were level at {x} after four quarters, and overtime decided it.' : 'They were level at {x} after four quarters, and it took {n} overtimes.', { x: upTo(ours, 4), n: extra }));
+  }
+  const best = [0, 1, 2, 3].reduce((a, b) => (ours[b] - theirs[b] > ours[a] - theirs[a] ? b : a));
+  if (ours[best] - theirs[best] >= 8) text.push(t('The best quarter of the {w} was {q}, {score}.', { ...names, q: t(['the first', 'the second', 'the third', 'the fourth'][best]), score: pair(ours[best], theirs[best]) }));
+  return { title, text: text.join(' ') };
+}
+
+/** Who stood out in each team. */
+function playersPart(x: ReportInput): ReportPart | null {
+  const { t, nameOf, myTeam, game } = x;
+  const sides = game.box?.players;
+  if (!sides) return null;
+  const tops = sides.map(topOf);
+  const text: string[] = [];
+  // The winners first.
+  for (const i of game.result === 'W' ? [0, 1] : [1, 0]) {
+    const top = tops[i];
+    const team = nameOf(i ? game.rival : myTeam);
+    if (top?.length === 2) text.push(t('{a} and {b} led the {team} with {n} points each.', { a: top[0].name, b: top[1].name, team, n: top[0].pts }));
+    else if (top) text.push(t('{name} led the {team} with {line}.', { name: top[0].name, team, line: lineOf(x, top[0]) }));
+    const others = sides[i].filter((p) => p.name && !top?.includes(p));
+    for (const p of others.filter((o) => doubles(o) >= 2).slice(0, 2)) text.push(t(doubles(p) === 3 ? '{name} had a triple-double: {line}.' : '{name} had a double-double: {line}.', { name: p.name, line: lineOf(x, p) }));
+    const boards = Math.max(...sides[i].map((p) => p.reb ?? 0));
+    const rebounder = others.find((p) => p.reb === boards && doubles(p) < 2);
+    if (rebounder && boards >= 12) text.push(t('{name} took {n} rebounds.', { name: rebounder.name, n: boards }));
+  }
+  if (!text.length) return null;
+  const star = tops.flatMap((top) => (top?.length === 1 ? top : [])).sort((a, b) => b.pts - a.pts)[0];
+  const best = star && sides.every((list) => !list.length || list[0].pts <= star.pts) ? star : undefined;
+  return { title: best && best.pts >= 20 ? t('{name} went for {n}', { name: best.name, n: best.pts }) : t('Who stood out'), text: text.join(' ') };
+}
+
 function statsParts(x: ReportInput): ReportPart[] {
+  return [quartersPart(x), playersPart(x), ...numbersParts(x)].filter((p): p is ReportPart => Boolean(p));
+}
+
+function numbersParts(x: ReportInput): ReportPart[] {
   if (!x.game.stats) return [];
   const { shooting, ball } = factsOf(x, x.game, x.game.stats);
   const part = (facts: Fact[], plain: string): ReportPart | null => {
