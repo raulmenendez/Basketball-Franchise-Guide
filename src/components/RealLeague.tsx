@@ -367,7 +367,7 @@ export function RealResultsPanel({
   );
 }
 
-const wlText = (wl?: WL) => (wl ? `${wl.w}-${wl.l}` : undefined);
+export const wlText = (wl?: WL) => (wl ? `${wl.w}-${wl.l}` : undefined);
 const isMine = (g: Fixture, team: string | null) => Boolean(team && (g.away === team || g.home === team));
 
 /**
