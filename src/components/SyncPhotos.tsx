@@ -8,6 +8,7 @@ import { useTouch } from '../hooks/useTouch';
 import { readLineupsPhoto } from '../utils/lineupOcr';
 import { bracketClues } from '../utils/bracketOcr';
 import { guessKind, photoClues, PhotoKind, readCalendarPhoto, readPhoto, readStandingsPhoto } from '../utils/photoOcr';
+import { agendaDateOf } from '../utils/agenda';
 import { saveStandings, useStandings } from '../utils/standings';
 import { BracketRows, useBracketReview } from './BracketPhoto';
 import { CalendarRows, useCalendarReview } from './CalendarPhoto';
@@ -246,7 +247,7 @@ function SyncSheet({
 
   const apply = () => {
     if (use.standings && standingsToSave.length)
-      saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])), photoLists(standingsToSave));
+      saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])), photoLists(standingsToSave), agendaDateOf(state, season));
     if (use.playoffs && bracket.has) bracket.apply();
     if (use.calendar && calendar.toSave.length) calendar.save();
     if (use.lineups && lineups.sides.length) lineups.apply();

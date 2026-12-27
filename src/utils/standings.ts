@@ -3,7 +3,7 @@ import type { EraId } from '../data/eras';
 import { TEAMS } from '../data/era';
 import { useMyTeam } from '../myTeam';
 import { Conference, SeasonId } from '../types/nba';
-import { postseasonStart, seasonMilestones } from './agenda';
+import { addDays, postseasonStart, seasonMilestones } from './agenda';
 import { teamAlignment } from './rosterEngine';
 import { Game, notedGamesOf, RealGame, useGameDaySaved } from './gameDay';
 
@@ -31,6 +31,16 @@ export interface SeasonStandings {
    * results you note later are added on top (to your team and the rival), so the table follows your games.
    */
   base?: { team: string; results: NotedResults };
+  /** Day your save was on when they were read (missing in the ones saved before this was noted). */
+  day?: string;
+  /** The ones read on other days of the season, oldest first: how each team has moved. */
+  before?: Snapshot[];
+}
+
+/** The standings of a day, from best to worst, with the level teams in their order. */
+export interface Snapshot {
+  day: string;
+  rows: [id: string, w: number, l: number][];
 }
 
 /** Results of your team by day: [rival, W or L]. */
@@ -41,6 +51,11 @@ type Stored = Record<string, SeasonStandings>;
 /** What Clasificación shows: your save or the real NBA ('mine' | 'real'), and the tab. */
 export const STANDINGS_WORLD_KEY = 'ui-standings-world';
 export const STANDINGS_TAB_KEY = 'ui-standings-tab';
+
+/** Standings kept for a season: with more, the ones closest to another are dropped first. */
+const MAX_SNAPSHOTS = 40;
+
+const isDay = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
 
 const storeKey = (era: EraId) => `ui-standings-${era}`;
 const listeners = new Set<() => void>();
@@ -63,6 +78,10 @@ function clean(input: unknown): Stored {
       rows,
       updated: typeof s.updated === 'string' ? s.updated : new Date().toISOString(),
     };
+    if (isDay(s.day)) out[season].day = s.day;
+    const older = (Array.isArray(s.before) ? s.before : []).filter((x) => x && isDay(x.day) && Array.isArray(x.rows));
+    if (older.length)
+      out[season].before = older.map((x) => ({ day: x.day, rows: x.rows.filter((r) => Array.isArray(r) && typeof r[0] === 'string' && isWL({ w: r[1], l: r[2] })) }));
     const base = s.base;
     if (base && typeof base.team === 'string' && base.results && typeof base.results === 'object') {
       const results: NotedResults = {};
@@ -287,18 +306,56 @@ function placed(rows: Record<string, WL>, season: SeasonId, lists: string[][]): 
   return out;
 }
 
+const snapshotOf = (day: string, rows: Record<string, WL>, season: SeasonId): Snapshot => ({
+  day,
+  rows: Object.values(conferenceOrder(rows, season)).flat().map(({ id, wl }) => [id, wl.w, wl.l]),
+});
+
+/** The standings of the season before new ones, of this day, take their place: the ones there were join the older ones. */
+function olderStandings(s: SeasonStandings | undefined, season: SeasonId, day: string | undefined): Snapshot[] | undefined {
+  if (!s) return undefined;
+  const byDay = new Map((s.before ?? []).map((x) => [x.day, x]));
+  if (s.day) byDay.set(s.day, snapshotOf(s.day, s.rows, season));
+  // Read twice on the same day, only the last ones count.
+  if (day) byDay.delete(day);
+  const list = [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+  while (list.length > MAX_SNAPSHOTS) {
+    const gap = (i: number) => Date.parse(list[i + 1].day) - Date.parse(list[i - 1].day);
+    let drop = 1;
+    for (let i = 2; i < list.length - 1; i++) if (gap(i) < gap(drop)) drop = i;
+    list.splice(drop, 1);
+  }
+  return list.length ? list : undefined;
+}
+
+/** A week is far enough to compare places. */
+const WEEK = 6;
+/** Your standings of about a week before the last ones, if you had read them. */
+export const weekBefore = (s: SeasonStandings | null): Snapshot | undefined =>
+  s?.day ? (s.before ?? []).filter((x) => x.day <= addDays(s.day!, -WEEK)).pop() : undefined;
+
+/** W-L by team of older standings, with the order of the level ones. */
+export const rowsOf = (s: Snapshot): Record<string, WL> => Object.fromEntries(s.rows.map(([id, w, l], tie) => [id, { w, l, tie }]));
+
 /**
  * Merges these W-L into the season (teams not given keep what they had, with your results so far).
- * `lists` give the order of the level teams: see `placed`.
+ * `lists` give the order of the level teams: see `placed`. `day`: the one your save is on.
  */
-export function saveStandings(era: EraId, season: SeasonId, rows: Record<string, WL>, lists: string[][] = []) {
+export function saveStandings(era: EraId, season: SeasonId, rows: Record<string, WL>, lists: string[][] = [], day?: string) {
   const all = read(era);
   const { rows: before, base } = current(era, season);
   const next = { ...before };
   for (const [id, wl] of Object.entries(rows)) next[id] = { ...before[id], ...wl };
+  const older = olderStandings(all[season], season, day);
   write(era, {
     ...all,
-    [season]: { rows: placed(next, season, lists), updated: new Date().toISOString(), ...(base ? { base } : {}) },
+    [season]: {
+      rows: placed(next, season, lists),
+      updated: new Date().toISOString(),
+      ...(base ? { base } : {}),
+      ...(day ? { day } : {}),
+      ...(older ? { before: older } : {}),
+    },
   });
 }
 
@@ -310,7 +367,7 @@ export function removeStandingsTeam(era: EraId, season: SeasonId, teamId: string
   const rows = { ...before };
   delete rows[teamId];
   const next = { ...all };
-  if (Object.keys(rows).length) next[season] = { rows, updated: new Date().toISOString(), ...(base ? { base } : {}) };
+  if (Object.keys(rows).length) next[season] = { ...all[season], rows, updated: new Date().toISOString(), base };
   else delete next[season];
   write(era, next);
 }

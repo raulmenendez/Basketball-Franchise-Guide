@@ -4,6 +4,7 @@ import { addDays, playoffsStart, postseasonStart } from './agenda';
 import { type Game, type PlayerProfile, type RealGame, realScheduleAvailable, SEASON_GAMES } from './gameDay';
 import type { EraId } from '../data/eras';
 import { type GameStats, shotOf, statPair } from './gameStats';
+import type { Progress } from './progress';
 import { gamesBehind, type TeamStanding, type WL } from './standings';
 
 /**
@@ -17,7 +18,7 @@ type T = (text: string, vars?: Record<string, string | number>) => string;
 export type DatedGame = [day: string, game: Game];
 
 /** What the sentences need to be written. */
-interface Voice {
+export interface Voice {
   t: T;
   lang: Lang;
   /** Nickname of a team that season ("Bulls"). */
@@ -79,17 +80,17 @@ const WORDS: Record<Lang, string[]> = {
   en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'],
 };
 const PLACES: Record<Lang, string[]> = {
-  es: ['', 'líderes', 'segundos', 'terceros', 'cuartos', 'quintos', 'sextos', 'séptimos', 'octavos', 'novenos', 'décimos'],
-  en: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'],
+  es: ['', 'líderes', 'segundos', 'terceros', 'cuartos', 'quintos', 'sextos', 'séptimos', 'octavos', 'novenos', 'décimos', 'undécimos', 'duodécimos', 'decimoterceros', 'decimocuartos', 'decimoquintos'],
+  en: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth', 'fifteenth'],
 };
 export const wordIn = (lang: Lang) => (n: number) => WORDS[lang][n] ?? String(n);
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Two numbers that never break in two lines. */
 export const pair = (a: number, b: number) => `${a}\u2011${b}`;
 export const wlText = (r: WL) => pair(r.w, r.l);
 
-function placeWord(lang: Lang, rank: number) {
+export function placeWord(lang: Lang, rank: number) {
   if (PLACES[lang][rank]) return PLACES[lang][rank];
   if (lang === 'es') return `${rank}.º`;
   return `${rank}th`;
@@ -98,7 +99,7 @@ function placeWord(lang: Lang, rank: number) {
 /* Form ----------------------------------------------------------------- */
 
 /** The last games in a row whose result is known, oldest first. */
-function lastOnes(games: DatedGame[]): DatedGame[] {
+export function lastOnes(games: DatedGame[]): DatedGame[] {
   let i = games.length;
   while (i > 0 && games[i - 1][1].result) i--;
   return games.slice(i);
@@ -109,7 +110,7 @@ interface Run {
   n: number;
 }
 /** The results in a row at the end, and the ones just before them. */
-function runs(list: DatedGame[]): [Run, Run] {
+export function runs(list: DatedGame[]): [Run, Run] {
   const upTo = (end: number): Run => {
     const result = list[end]?.[1].result;
     let n = 0;
@@ -308,6 +309,8 @@ export interface PreviewInput extends Voice {
   /** The standings have enough teams for their places to mean something. */
   ranked: (id: string) => boolean;
   realSchedule: Record<string, RealGame[]> | null;
+  /** How the teams move through your standings. */
+  moves: Progress;
   stars: { mine?: PlayerProfile; theirs?: PlayerProfile };
   /** Names of the injured players of each side. */
   hurt: { mine: string[]; theirs: string[] };
@@ -318,6 +321,9 @@ export const peopleLines = ({ t }: Voice, star: PlayerProfile | undefined, hurt:
   star ? t('Their leading man is {name} ({pts} points a game in real life).', { name: star.player.name, pts: star.pts.toFixed(1) }) : '',
   hurt.length ? t('Out injured: {names}.', { names: hurt.slice(0, 3).join(', ') }) : '',
 ];
+
+/** Into or out of the playoff places, or a stretch unlike the rest of the season. */
+const movesLine = (moves: Progress, id: string) => (moves.playoffs(id) ?? moves.pace(id))?.text ?? '';
 
 export function gamePreview(x: PreviewInput): GamePreview {
   const { t, lang, nameOf, day, game, myTeam, standings, realSchedule } = x;
@@ -349,7 +355,8 @@ export function gamePreview(x: PreviewInput): GamePreview {
       lastGameLine(v, mine, false, day, myEve),
       mark ? t('It was {mark}.', { mark: lower(t(mark)) }) : '',
       trendLine(v, mine),
-      myPlace ? placeLine(v, myPlace, tableOf(myPlace), false) : '',
+      x.moves.climb(myTeam)?.text ?? (myPlace ? placeLine(v, myPlace, tableOf(myPlace), false) : ''),
+      movesLine(x.moves, myTeam),
       // Only every game of the season says how they do at home or away.
       whole && mine.length === past.length ? venueLine(v, mine, !game.away, false) : '',
       ...peopleLines(x, x.stars.mine, x.hurt.mine),
@@ -371,7 +378,8 @@ export function gamePreview(x: PreviewInput): GamePreview {
             ? t('With {name} at the front', { name: x.stars.theirs.player.name })
             : t('The rival'),
     text: [
-      theirPlace ? placeLine(v, theirPlace, tableOf(theirPlace), true) : theirReal.length ? t('Their real record is {wl}.', { wl: wlText(recordOf(theirReal)) }) : '',
+      theirPlace ? x.moves.climb(game.rival)?.text ?? placeLine(v, theirPlace, tableOf(theirPlace), true) : theirReal.length ? t('Their real record is {wl}.', { wl: wlText(recordOf(theirReal)) }) : '',
+      movesLine(x.moves, game.rival),
       lastGameLine(v, theirReal, true, day, theirEve && { rival: theirEve[1], away: theirEve[2] === 1 }),
       venueLine(v, theirReal, Boolean(game.away), true),
       ...peopleLines(x, x.stars.theirs, x.hurt.theirs),
@@ -412,6 +420,8 @@ export interface ReportInput extends Voice {
   /** Your W-L today, and your place when it means something. */
   record: WL;
   place?: TeamStanding;
+  /** How your team moves through your standings, up to those read right after this game. */
+  moves?: Progress;
   /** Teams in your conference. */
   size: number;
   standings: Record<string, TeamStanding>;
@@ -618,10 +628,15 @@ export function gameReport(x: ReportInput): GameReport {
     else if (run.n === 1 && prior.n >= 2) leaves.push(t(won ? 'The {me} end a run of {n} losses.' : 'The {me} see a run of {n} wins end.', { ...names, n: word(prior.n) }));
     // The standings are today's: they only go with your last game.
     const balance = latest ? x.record : whole && list.length === before.length + 1 ? recordOf(list) : undefined;
-    if (balance && balance.w + balance.l > 1) {
+    // How far they have come already says their record and place.
+    const climb = x.moves?.climb(myTeam);
+    if (climb) leaves.push(climb.text);
+    else if (balance && balance.w + balance.l > 1) {
       const wl = wlText(balance);
       leaves.push(latest && settled(x.place) ? t('Their record is now {wl} and they are {place}.', { wl, place: placeText(x, x.place, x.size) }) : t('Their record is now {wl}.', { wl }));
     }
+    const news = x.moves && movesLine(x.moves, myTeam);
+    if (news) leaves.push(news);
     if (x.seriesTold) {
       /* the special part of the news says it */
     } else if (whole && !met.length) leaves.push(t('It was their first meeting with the {them} this season.', names));
