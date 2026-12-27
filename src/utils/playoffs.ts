@@ -541,6 +541,14 @@ export function inPostseason(games: Record<string, Game>, season: SeasonId, day:
   return Boolean(last && last <= day && games[last].result);
 }
 
+export interface UpcomingGame {
+  n: number;
+  day: string;
+  game?: Game;
+  /** It is played whatever happens in the ones before; otherwise only if the series gets there. */
+  sure: boolean;
+}
+
 export interface PlayoffRun {
   /**
    * unknown: the standings do not say who plays whom yet · missed: out of the playoffs ·
@@ -562,12 +570,57 @@ export interface PlayoffRun {
   home: (boolean | undefined)[];
   /** Your next game: the one in your calendar, or else a proposed day. */
   next?: { n: number; day: string; game: Game; noted: boolean };
+  /**
+   * The games still to come of the current series, `next` included: the ones in your calendar and,
+   * after them, one every two days. No `game` until the rival is known.
+   */
+  upcoming: UpcomingGame[];
   /** Your play-in game. */
   playIn?: PlayInGame;
   /** Series still going on whose winner will be your next rival (or lead to it). */
   feeders: Series[];
   /** Play-in games still to be played that lead to your rival. */
   playInFeeders: PlayInGame[];
+}
+
+/** Games left without a result against a rival you no longer play: that series is over. */
+function leftovers(games: Record<string, Game>, path: (Series | undefined)[], myTeam: string, season: SeasonId): string[] {
+  const from = playoffsStart(season);
+  const to = postseasonEnd(season);
+  const done = new Set(path.flatMap((s) => (s?.winner ? [s.a === myTeam ? s.b : s.a] : [])));
+  return Object.keys(games).filter((d) => d >= from && d <= to && !games[d].result && done.has(games[d].rival));
+}
+
+/** The games left of a series, from the ones noted (in order) on: every two days, on free days. */
+function gamesToCome(s: Series, noted: [string, Game][], first: string, home: (boolean | undefined)[], rival: string | undefined, games: Record<string, Game>, season: SeasonId): UpcomingGame[] {
+  const end = postseasonEnd(season);
+  const list: UpcomingGame[] = [];
+  let day = first;
+  for (let i = s.x + s.y; i < home.length; i++) {
+    const mine = noted[list.length];
+    if (mine) day = mine[0];
+    else {
+      if (list.length) day = addDays(day, 2);
+      while (games[day] && day <= end) day = addDays(day, 1);
+    }
+    if (day > end) break;
+    list.push({
+      n: i + 1,
+      day,
+      game: mine?.[1] ?? (rival ? { rival, ...(home[i] === false ? { away: true } : {}) } : undefined),
+      sure: i < s.need + Math.min(s.x, s.y),
+    });
+  }
+  return list;
+}
+
+/** Your calendar with the playoff games to come, and without the ones a finished series left unplayed. */
+export function playoffCalendar(games: Record<string, Game>, run: PlayoffRun | null, myTeam: string | null, season: SeasonId): Record<string, Game> {
+  if (!run || !myTeam) return games;
+  const all = { ...games };
+  for (const d of leftovers(games, run.path, myTeam, season)) delete all[d];
+  for (const { day, game } of run.upcoming) if (game) all[day] = game;
+  return all;
 }
 
 /** Series going on that decide the teams of this one. */
@@ -585,13 +638,13 @@ const seriesAfter = (s: Series, b: Bracket): Series | undefined =>
   s.round === 4 ? undefined : s.round === 3 ? b.final : b.rounds[s.conf!][s.round][Number(s.key.slice(2)) >> 1];
 
 export function playoffRun(input: MyBracketInput & { myTeam: string; day: string }): PlayoffRun | null {
-  const { season, teams, rows, saved, games, myTeam, day } = input;
+  const { season, teams, rows, saved, myTeam, day } = input;
   const team = teams.find((x) => x.id === myTeam);
   if (!team) return null;
   const conf: Conf = team.conference === 'East' ? 'E' : 'W';
   const seeds = mySeeds(input)[conf];
   const count = hasPlayIn(season) ? 10 : 8;
-  const base = { conf, path: [], score: [0, 0] as [number, number], played: [], home: [], feeders: [], playInFeeders: [] };
+  const base = { conf, path: [], score: [0, 0] as [number, number], played: [], home: [], upcoming: [], feeders: [], playInFeeders: [] };
   if (seeds.slice(0, count).filter(Boolean).length < count) return { ...base, stage: 'unknown' };
   if (!seeds.slice(0, count).includes(myTeam)) return { ...base, stage: 'missed' };
 
@@ -607,12 +660,20 @@ export function playoffRun(input: MyBracketInput & { myTeam: string; day: string
   }
 
   const path = [1, 2, 3, 4].map((round) => allSeries(b).find((x) => x.round === round && (x.a === myTeam || x.b === myTeam)));
+  // The days a finished series left unplayed are free again.
+  const games = { ...input.games };
+  for (const d of leftovers(games, path, myTeam, season)) delete games[d];
   const rival = s.a === myTeam ? s.b : s.a;
   const score: [number, number] = s.a === myTeam ? [s.x, s.y] : [s.y, s.x];
   if (!rival) {
     const seedToCome = s.round === 1 ? (b.seedOf[myTeam] === 2 ? 'high' : 'last') : null;
     const before = pending.filter((g) => seedToCome === null || g.key === seedToCome || seedToCome === 'last');
-    return { ...base, stage: 'waiting', path, series: s, feeders: feedersOf(s, b).filter((f) => f.a && f.b), playInFeeders: s.round === 1 ? before : [] };
+    // A game you already noted, against the rival you expect, takes the place of the first ones.
+    const from = playoffsStart(season);
+    const noted = Object.entries(games).filter(([d, g]) => d >= from && d <= postseasonEnd(season) && !g.result).sort(([x], [y]) => x.localeCompare(y));
+    const unknown = homePattern(season, s.round).map(() => undefined);
+    const upcoming = gamesToCome(s, noted, nextGameDay(games, season, day), unknown, undefined, games, season);
+    return { ...base, stage: 'waiting', path, series: s, upcoming, feeders: feedersOf(s, b).filter((f) => f.a && f.b), playInFeeders: s.round === 1 ? before : [] };
   }
   const list = playoffGames(games, rival, season);
   const played = list.filter(([, g]) => g.result);
@@ -623,15 +684,15 @@ export function playoffRun(input: MyBracketInput & { myTeam: string; day: string
   if (s.winner) return { ...shared, stage: s.winner !== myTeam ? 'out' : 'champion' };
 
   const n = s.x + s.y + 1;
-  const planned = list.find(([, g]) => !g.result);
-  const away = home[n - 1] === false;
+  const planned = list.filter(([, g]) => !g.result);
+  const upcoming = gamesToCome(s, planned, nextGameDay(games, season, day), home, rival, games, season);
+  const first = upcoming[0];
   const after = seriesAfter(s, b);
   return {
     ...shared,
     stage: 'playing',
-    next: planned
-      ? { n, day: planned[0], game: planned[1], noted: true }
-      : { n, day: nextGameDay(games, season, day), game: { rival, ...(away ? { away: true } : {}) }, noted: false },
+    next: first?.game && { n, day: first.day, game: first.game, noted: planned.length > 0 },
+    upcoming,
     feeders: after ? feedersOf(after, b).filter((f) => f.key !== s.key && f.a && f.b) : [],
   };
 }
