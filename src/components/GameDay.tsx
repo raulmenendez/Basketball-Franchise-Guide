@@ -2,8 +2,10 @@ import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cross, Pencil, X 
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
+import { useFold } from '../hooks/useFold';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
+import { GameNews } from './GameNews';
 import NextGame from './NextGame';
 import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -161,6 +163,8 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
       if (g?.result && d > day) onSetDay?.(d);
     },
     h2h,
+    /** The real schedule of the season, with its results (null when there is none). */
+    realSchedule,
     importGames: (list: [string, Game][]) => {
       importGames(list);
       const last = list.filter(([d, g]) => g.result && d >= from && d <= to).map(([d]) => d).sort().pop();
@@ -287,7 +291,7 @@ function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
 }
 
 /** Teams of a conference with a W-L before its places mean something. */
-const MIN_RANKED = 8;
+export const MIN_RANKED = 8;
 
 /** Basketball in the same line style as the other icons. */
 function Basketball() {
@@ -806,27 +810,6 @@ export function RecordEditor({ record: rec, manual, fromGames, onSave }: {
   );
 }
 
-/** Open/folded state of a Game Day section, remembered on this device. */
-function useFold(key: string, initial = true) {
-  const [open, setOpen] = useState(() => {
-    try {
-      const v = localStorage.getItem(key);
-      return v === null ? initial : v !== '0';
-    } catch {
-      return initial;
-    }
-  });
-  const toggle = () => {
-    try {
-      localStorage.setItem(key, open ? '0' : '1');
-    } catch {
-      /* ignore */
-    }
-    setOpen(!open);
-  };
-  return [open, toggle] as const;
-}
-
 /** Paste many games at once (e.g. copied from the 2K calendar), one per line. */
 export function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>; onDone: () => void }) {
   const { t } = usePrefs();
@@ -1198,13 +1181,13 @@ function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: stri
 }
 
 /** Under the score of the Agenda card: the full preview, in your team's colour, and noting the result. */
-function CardActions({ onPreview, onNote, note }: { onPreview?: () => void; onNote: () => void; note: ReactNode }) {
+function CardActions({ onPreview, played, onNote, note }: { onPreview?: () => void; /** The game has its report to read. */ played?: boolean; onNote: () => void; note: ReactNode }) {
   const { t } = usePrefs();
   return (
     <div className="flex gap-2 px-3 pt-3 pb-1">
       {onPreview && (
         <button type="button" onClick={onPreview} className="flex-[1.2] min-w-0 min-h-[46px] rounded-lg bg-brand-orange px-1.5 text-[#fff] text-[14.5px] max-[359px]:text-[13.5px] font-bold leading-tight cursor-pointer inline-flex items-center justify-center gap-1">
-          {t('Full preview')}
+          {t(played ? 'Read the report' : 'Full preview')}
           <ChevronRight className="w-4 h-4 shrink-0 max-[359px]:hidden" />
         </button>
       )}
@@ -1416,6 +1399,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
       />
       <CardActions
         onPreview={onOpen}
+        played={Boolean(m.game.result)}
         onNote={() => setScoring(m.focus)}
         note={<><Pencil className="w-4 h-4 shrink-0" />{t(m.game.result ? 'Change' : 'Result')}</>}
       />
@@ -1920,6 +1904,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           }
         />
       </section>
+
+      <GameNews m={m} />
 
       {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={statsSeason(m.data)} myHome={!m.game.away} />}
 
