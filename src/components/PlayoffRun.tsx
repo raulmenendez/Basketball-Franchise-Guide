@@ -13,51 +13,17 @@ const HEAD = 'font-condensed text-[15px] font-bold leading-tight text-slate-900'
 const PRIMARY = 'w-full min-h-11 rounded-lg bg-brand-navy px-3 text-[13.5px] font-bold text-[#fff] cursor-pointer';
 const SECONDARY = 'w-full min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-[13.5px] font-semibold text-slate-900 cursor-pointer hover:border-slate-400';
 
-/** Your rounds on a line, on the dark card with the day: the score of each series and its rival. */
-export function PlayoffPath({ run, season }: { run: PlayoffRun; season: SeasonId }) {
-  const { t } = usePrefs();
-  const { getLook } = useTeamLook();
-  const labels = ['First round', 'Semifinal', run.conf === 'E' ? 'East Final' : 'West Final', 'Finals'];
+/** Your rounds, for the line over the week: which ones you have reached and the score of the current one. */
+export function playoffSteps(run: PlayoffRun) {
   const at = run.series!.round - 1;
-  const steps = labels.map((label, i) => {
-    const s = run.path[i];
-    const mine = s && (i === at ? run.score : s.winner === s.a ? [s.x, s.y] : [s.y, s.x]);
-    const lost = i === at && run.stage === 'out';
-    const rival = s && s.a && s.b ? (i === at ? run.rival : s.winner === s.a ? s.b : s.a) : undefined;
-    return {
-      label,
-      lost,
-      now: i === at && !lost,
-      reached: i <= at,
-      score: mine && rival ? `${mine[0]}-${mine[1]}` : run.stage === 'out' ? '–' : '?',
-      rival: rival ? (getLook(rival, season)?.name ?? rival) : i === at ? t('To be decided') : '',
-    };
-  });
-  return (
-    <div className="relative mt-4">
-      <div className="absolute left-[12.5%] right-[12.5%] top-[13px] h-[3px] rounded bg-[#fff]/20" aria-hidden="true" />
-      <div className="absolute left-[12.5%] top-[13px] h-[3px] rounded bg-brand-orange" style={{ width: `${at * 25}%` }} aria-hidden="true" />
-      <ol className="relative grid grid-cols-4">
-        {steps.map((s) => (
-          <li key={s.label} aria-current={s.now ? 'step' : undefined} className="min-w-0 text-center">
-            <span
-              className={`mx-auto flex h-[29px] w-max min-w-11 items-center justify-center rounded-full border-2 px-2 font-condensed text-[16px] font-bold leading-none tabular-nums ${
-                s.lost
-                  ? 'border-[#64748b] bg-[#475569] text-[#fff]'
-                  : s.reached
-                    ? 'border-brand-orange bg-brand-orange text-brand-navy'
-                    : 'border-[#fff]/40 bg-[#000]/40 text-[#fff]/85'
-              } ${s.now ? 'shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand-orange)_35%,transparent)]' : ''}`}
-            >
-              {s.score}
-            </span>
-            <span className={`mt-1.5 block truncate text-[11.5px] font-semibold leading-tight ${s.reached ? 'text-[#fff]' : 'text-[#fff]/85'}`}>{t(s.label)}</span>
-            <span className="block truncate text-[11px] leading-tight text-[#fff]/85">{s.rival || '\u00a0'}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
+  return ['First round', 'Semifinal', run.conf === 'E' ? 'East Final' : 'West Final', 'Finals'].map((label, i) => ({
+    label,
+    current: i === at,
+    reached: i <= at,
+    lost: i === at && run.stage === 'out',
+    // Without a rival yet there is no series to count.
+    score: run.rival ? `${run.score[0]}-${run.score[1]}` : '?',
+  }));
 }
 
 /**
