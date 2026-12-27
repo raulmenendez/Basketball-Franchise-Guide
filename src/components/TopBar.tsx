@@ -398,7 +398,8 @@ export function TopBar({
                 : 'bar-solid text-brand-cream'
             }`}
           >
-            {leagueLogo ? <img src={leagueLogo} alt="" className="lgh-cup" /> : <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />}
+            {leagueLogo && <img src={leagueLogo} alt="" className="lgh-cup" />}
+            <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />
             {badges.standings && 'count' in badges.standings && (
               <span
                 aria-hidden="true"
