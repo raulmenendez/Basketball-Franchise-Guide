@@ -8,7 +8,8 @@ import { Fixture, fixturesOn, gameDays, RealResult, RealTeamLine, realPower, rea
 import type { Spot } from '../utils/playoffs';
 import { gamesBehind, sortStandings, WL } from '../utils/standings';
 import { PowerFoldButton, usePowerFold } from './PowerFold';
-import { DivisionTag, SpotPlace } from './SpotMark';
+import { useCutLine, useSpotRow } from './SpotMark';
+import TableArt, { TableDiff, type TableTeam } from './TableArt';
 import { TeamCrest } from './TeamCrest';
 
 /**
@@ -42,25 +43,13 @@ export function useDayLabel() {
     });
 }
 
-const th = 'py-1.5 px-1 text-right font-semibold';
-
-function Place({ place }: { place: number }) {
-  return <td className="py-1.5 text-center text-slate-500 font-medium">{place}</td>;
-}
-
-function TeamCell({ id, season, mine, full, move, spot }: { id: string; season: SeasonId; mine: boolean; full?: boolean; move?: number; spot?: Spot }) {
-  return (
-    <td className="py-1.5 pl-2">
-      <span className="flex items-center gap-2 min-w-0">
-        <TeamCrest teamId={id} size="sm" season={season} />
-        <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
-          <TeamName id={id} season={season} full={full} />
-        </span>
-        <DivisionTag spot={spot} />
-        {move ? <MoveTag move={move} /> : null}
-      </span>
-    </td>
-  );
+/** How the tables paint a team that season. */
+export function useTableTeam(season: SeasonId) {
+  const { getLook } = useTeamLook();
+  return (id: string): TableTeam => {
+    const look = getLook(id, season);
+    return { id, abbr: look?.abbr ?? id, name: look?.name ?? id, logo: look?.logo ?? undefined, color: look?.primary, color2: look?.secondary };
+  };
 }
 
 /** «▲2» green / «▼1» red: places moved since your last look. */
@@ -280,11 +269,9 @@ export function FixtureCard({
   );
 }
 
-const rowClass = (mine: boolean, line = 'border-t border-slate-100 dark:border-slate-200') =>
-  `${line} ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`;
-
 /** Real standings of a conference or division, with your league's W-L next to them. */
 export function RealStandingsTable({
+  title,
   lines,
   season,
   myTeam,
@@ -293,6 +280,7 @@ export function RealStandingsTable({
   moves,
   spots,
 }: {
+  title?: string;
   lines: RealTeamLine[];
   season: SeasonId;
   myTeam: string | null;
@@ -307,62 +295,55 @@ export function RealStandingsTable({
   const rows = sortStandings(lines);
   const leader = rows[0]?.wl;
   const showMine = Boolean(mineRows && Object.keys(mineRows).length);
+  const team = useTableTeam(season);
+  const spotRow = useSpotRow(spots);
+  const cutLine = useCutLine(cuts);
   return (
-    <table className="w-full text-[12px] min-[360px]:text-[13px] sm:text-sm tabular-nums">
-      <thead>
-        <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
-          <th className="w-6 py-1.5 text-center font-semibold">#</th>
-          <th className="py-1.5 pl-1 text-left font-semibold">{t('Team')}</th>
-          <th className={th}>{t('W-L')}</th>
-          <th className={`${th} hidden min-[400px]:table-cell`}>{t('GB')}</th>
-          <th className={`${th} ${showMine ? 'max-[359px]:hidden' : ''}`} title={t('Last 10 games')}>
-            {t('L10')}
-          </th>
-          <th className={`${th} hidden min-[400px]:table-cell`}>{t('Streak')}</th>
-          {showMine && <th className={`${th} pr-0.5`}>{t('Your league')}</th>}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => {
-          const mine = r.id === myTeam;
-          const gb = leader ? gamesBehind(leader, r.wl) : 0;
-          const line =
-            cuts && (i === cuts.direct || i === cuts.playIn)
-              ? i === cuts.direct && cuts.playIn
-                ? 'border-t-2 border-dashed border-t-amber-400'
-                : 'border-t-2 border-t-slate-400'
-              : undefined;
-          const my = mineRows?.[r.id];
-          return (
-            <tr key={r.id} className={rowClass(mine, line)}>
-              <SpotPlace place={i + 1} spot={spots[r.id]} />
-              <TeamCell id={r.id} season={season} mine={mine} move={moves?.[r.id]} spot={spots[r.id]} />
-              <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
-                {r.wl.w}-{r.wl.l}
-              </td>
-              <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{gb ? gb.toFixed(1) : '–'}</td>
-              <td className={`py-1.5 px-1 text-right text-slate-600 whitespace-nowrap ${showMine ? 'max-[359px]:hidden' : ''}`}>
-                {r.last10.w}-{r.last10.l}
-              </td>
-              <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{streakLabel(r.streak, t)}</td>
-              {showMine && (
-                <td className="py-1.5 pl-1 pr-0.5 text-right text-slate-500 font-normal whitespace-nowrap">
-                  {my ? `${my.w}-${my.l}` : '–'}
-                </td>
-              )}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <TableArt
+      title={title}
+      teamHead={t('Team')}
+      me={myTeam}
+      cols={[
+        { head: t('GB'), wide: true },
+        { head: t('L10'), title: t('Last 10 games'), roomy: showMine },
+        { head: t('Streak'), wide: true },
+        ...(showMine ? [{ head: t('Your league') }] : []),
+        { head: t('W-L') },
+      ]}
+      rows={rows.map((r, i) => {
+        const gb = gbText(leader, r.wl);
+        const my = mineRows?.[r.id];
+        const spot = spotRow(r.id);
+        const move = moves?.[r.id];
+        return {
+          ...spot,
+          team: team(r.id),
+          place: i + 1,
+          sub: `${t('GB')} ${gb}`,
+          extra: (spot.extra || move) && (
+            <>
+              {spot.extra}
+              {move ? <MoveTag move={move} /> : null}
+            </>
+          ),
+          cut: cutLine(i, rows.length, r.wl),
+          cells: [gb, `${r.last10.w}-${r.last10.l}`, streakLabel(r.streak, t), ...(showMine ? [my ? `${my.w}-${my.l}` : '–'] : []), `${r.wl.w}-${r.wl.l}`],
+        };
+      })}
+    />
   );
 }
+
+/** Games behind the leader. */
+export const gbText = (leader: WL, wl: WL) => gamesBehind(leader, wl).toFixed(1).replace(/^0\.0$/, '–');
 
 /** "W3" → "G3" in Spanish (ganados / perdidos). */
 export function streakLabel(streak: string, t: (s: string) => string) {
   if (!streak) return '–';
   return `${t(streak[0] === 'W' ? 'W' : 'L')}${streak.slice(1)}`;
 }
+
+export const OTHER_PLACE = 'Places better (+) or worse (−) in your league than in the real power ranking';
 
 /** Power ranking of the real league, with each team's place in your league. */
 export function RealPowerPanel({
@@ -380,66 +361,37 @@ export function RealPowerPanel({
   const { t } = usePrefs();
   const ranked = useMemo(() => realPower(table), [table]);
   const showMine = Object.keys(places).length > 0;
+  const team = useTableTeam(season);
   const fold = usePowerFold(ranked.map((r) => r.id), myTeam);
   return (
     <>
-      <table className="w-full text-[13px] sm:text-sm tabular-nums">
-        <thead>
-          <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
-            <th className="w-6 py-1.5 text-center font-semibold">#</th>
-            <th className="py-1.5 pl-1 text-left font-semibold">{t('Real')}</th>
-            <th className={`${th} ${showMine ? 'max-[359px]:hidden' : ''}`}>{t('W-L')}</th>
-            <th className={th} title={t('Points of difference per game')}>
-              {t('Pt. diff.')}
-            </th>
-            <th className={`${th} hidden min-[440px]:table-cell`}>{t('L10')}</th>
-            {showMine && (
-              <>
-                <th className={th}>{t('Your league')}</th>
-                <th className={`${th} pr-0.5`}>±</th>
-              </>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {ranked.map((r, i) => {
-            if (!fold.shows(r.id, i)) return null;
-            const mine = r.id === myTeam;
-            const my = places[r.id];
-            const d = my ? i + 1 - my : 0;
-            return (
-              <tr key={r.id} className={rowClass(mine)}>
-                <Place place={i + 1} />
-                <TeamCell id={r.id} season={season} mine={mine} />
-                <td className={`py-1.5 px-1 text-right text-slate-600 whitespace-nowrap ${showMine ? 'max-[359px]:hidden' : ''}`}>
-                  {r.wl.w}-{r.wl.l}
-                </td>
-                <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap">
-                  {r.net > 0 ? '+' : r.net < 0 ? '−' : ''}
-                  {Math.abs(r.net).toFixed(1)}
-                </td>
-                <td className="py-1.5 px-1 text-right text-slate-600 whitespace-nowrap hidden min-[440px]:table-cell">
-                  {r.last10.w}-{r.last10.l}
-                </td>
-                {showMine && (
-                  <>
-                    <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">{my ? `${my}.º` : '–'}</td>
-                    <td
-                      className={`py-1.5 pl-1 pr-0.5 text-right font-bold ${
-                        !my ? '' : d > 0 ? 'text-emerald-700 dark:text-emerald-400' : d < 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-400 font-normal'
-                      }`}
-                      title={t('Places better (+) or worse (−) in your league than in the real power ranking')}
-                    >
-                      {!my ? '' : d > 0 ? `+${d}` : d < 0 ? `−${-d}` : '='}
-                    </td>
-                  </>
-                )}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-      <PowerFoldButton {...fold} />
+      <TableArt
+        teamHead={t('Team')}
+        me={myTeam}
+        foot={<PowerFoldButton {...fold} />}
+        cols={[
+          { head: t('W-L'), wide: true },
+          { head: t('L10'), wide: true },
+          ...(showMine ? [{ head: t('Your league') }, { head: '±', title: t(OTHER_PLACE) }] : []),
+          { head: t('Pt. diff.'), title: t('Points of difference per game') },
+        ]}
+        rows={ranked.flatMap((r, i) => {
+          if (!fold.shows(r.id, i)) return [];
+          const my = places[r.id];
+          const wl = `${r.wl.w}-${r.wl.l}`;
+          return {
+            team: team(r.id),
+            place: i + 1,
+            sub: wl,
+            cells: [
+              wl,
+              `${r.last10.w}-${r.last10.l}`,
+              ...(showMine ? [my ? `${my}.º` : '–', my ? <TableDiff d={i + 1 - my} /> : ''] : []),
+              `${r.net > 0 ? '+' : r.net < 0 ? '−' : ''}${Math.abs(r.net).toFixed(1)}`,
+            ],
+          };
+        })}
+      />
       <p className="mt-2 px-0.5 text-[12px] leading-snug text-slate-500">
         {t('The app’s own ranking: points of difference per game plus the form of the last 10 games.')}{' '}
         {showMine

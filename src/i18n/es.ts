@@ -1302,6 +1302,8 @@ export const ES: Record<string, string> = {
   "Up to {date}": "Hasta el {date}",
   "Play-in (7th to 10th)": "Play-in (7.º a 10.º)",
   "Division leader": "Líder de división",
+  "Playoff cut": "Corte de playoffs",
+  "Play-in cut": "Corte del play-in",
   "Division leader: top {n} seed for sure": "Líder de división: asegura estar entre los {n} primeros",
   "Show only the top 10": "Ver solo los 10 primeros",
   "See the other {n} teams": "Ver los otros {n} equipos",
