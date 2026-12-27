@@ -1,5 +1,5 @@
 import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Images, Loader2, PenLine, Trophy, X } from 'lucide-react';
-import { ChangeEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { useTeamOvrs } from '../hooks/useSeasonView';
@@ -15,7 +15,7 @@ import { lastPlayedDay, placesOf, realPower, RealResult, realTable, simPower } f
 import { useMatchup } from './GameDay';
 import { RealGamePage } from './RealGamePage';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
-import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
+import { gbText, RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel, useTableTeam } from './RealLeague';
 import { conferencePlaces, hasRealNews, markRealSeen, newGamesSince, placeChanges, readRealSeen, snapshotOf } from '../utils/realNews';
 import { Spot, spotsOf } from '../utils/playoffs';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
@@ -39,7 +39,8 @@ import { LeagueStories } from './LeagueStories';
 import { LeagueHead } from './LeagueHead';
 import { LeagueDay } from './LeagueDay';
 import { SimPowerPanel } from './SimulatedLeague';
-import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
+import { SpotLegend, useCutLine, useSpotRow } from './SpotMark';
+import TableArt, { TableDiff } from './TableArt';
 import { SyncSheet } from './SyncPhotos';
 import { TeamCrest } from './TeamCrest';
 
@@ -112,19 +113,6 @@ function TeamName({ id, season }: { id: string; season: SeasonId }) {
   );
 }
 
-function Diff({ cmp }: { cmp: RealCompare }) {
-  const { t } = usePrefs();
-  const d = cmp.diff;
-  return (
-    <span
-      className={`font-bold tabular-nums ${d > 0 ? 'text-emerald-700 dark:text-emerald-400' : d < 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-500'}`}
-      title={t('Wins compared with the real team after the same games')}
-    >
-      {d > 0 ? `+${d}` : d === 0 ? '=' : `−${-d}`}
-    </span>
-  );
-}
-
 interface Row {
   id: string;
   wl: WL;
@@ -132,6 +120,7 @@ interface Row {
 }
 
 function StandingsTable({
+  title,
   rows,
   season,
   myTeam,
@@ -140,6 +129,7 @@ function StandingsTable({
   spots,
   onEdit,
 }: {
+  title?: string;
   rows: Row[];
   season: SeasonId;
   myTeam: string | null;
@@ -152,68 +142,34 @@ function StandingsTable({
 }) {
   const { t } = usePrefs();
   const leader = rows[0]?.wl;
+  const team = useTableTeam(season);
+  const spotRow = useSpotRow(spots);
+  const cutLine = useCutLine(cuts);
   return (
-    <table className="w-full text-[12px] min-[360px]:text-[13px] sm:text-sm tabular-nums">
-      <thead>
-        <tr className="text-[10.5px] font-semibold uppercase tracking-wider text-slate-500">
-          <th className="w-6 py-1.5 text-center font-semibold">#</th>
-          <th className="py-1.5 pl-1 text-left font-semibold">{t('Team')}</th>
-          <th className="py-1.5 px-1 text-right font-semibold">{t('W-L')}</th>
-          <th className="py-1.5 px-1 text-right font-semibold hidden min-[400px]:table-cell">{t('PCT')}</th>
-          <th className={`py-1.5 px-1 text-right font-semibold ${hasReal ? 'max-[359px]:hidden' : ''}`}>{t('GB')}</th>
-          {hasReal && (
-            <>
-              <th className="py-1.5 px-1 text-right font-semibold">{t('Real')}</th>
-              <th className="py-1.5 pl-1 pr-0.5 text-right font-semibold">±</th>
-            </>
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => {
-          const mine = r.id === myTeam;
-          const gb = leader ? gamesBehind(leader, r.wl) : 0;
-          const line =
-            cuts && (i === cuts.direct || i === cuts.playIn)
-              ? i === cuts.direct && cuts.playIn
-                ? 'border-t-2 border-dashed border-t-amber-400'
-                : 'border-t-2 border-t-slate-400'
-              : 'border-t border-slate-100 dark:border-slate-200';
-          return (
-            <tr
-              key={r.id}
-              onClick={() => onEdit(r.id)}
-              title={t('Tap to correct')}
-              className={`${line} cursor-pointer hover:bg-slate-50 ${mine ? 'bg-amber-50 dark:bg-amber-500/10 font-bold' : ''}`}
-            >
-              <SpotPlace place={i + 1} spot={spots[r.id]} />
-              <td className="py-1.5 pl-2">
-                <span className="flex items-center gap-2 min-w-0">
-                  <TeamCrest teamId={r.id} size="sm" season={season} />
-                  <span className={`truncate ${mine ? 'text-slate-900' : 'text-slate-800'}`}>
-                    <TeamName id={r.id} season={season} />
-                  </span>
-                  <DivisionTag spot={spots[r.id]} />
-                </span>
-              </td>
-              <td className="py-1.5 px-1 text-right text-slate-900 whitespace-nowrap">
-                {r.wl.w}-{r.wl.l}
-              </td>
-              <td className="py-1.5 px-1 text-right text-slate-600 hidden min-[400px]:table-cell">{pct3(r.wl)}</td>
-              <td className={`py-1.5 px-1 text-right text-slate-600 ${hasReal ? 'max-[359px]:hidden' : ''}`}>{gb ? gb.toFixed(1) : '–'}</td>
-              {hasReal && (
-                <>
-                  <td className="py-1.5 px-1 text-right text-slate-500 font-normal whitespace-nowrap">
-                    {r.cmp ? `${r.cmp.real.w}-${r.cmp.real.l}` : '–'}
-                  </td>
-                  <td className="py-1.5 pl-1 pr-0.5 text-right">{r.cmp ? <Diff cmp={r.cmp} /> : ''}</td>
-                </>
-              )}
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <TableArt
+      title={title}
+      teamHead={t('Team')}
+      me={myTeam}
+      onOpen={onEdit}
+      openLabel={t('Tap to correct')}
+      cols={[
+        { head: t('PCT'), wide: true },
+        { head: t('GB'), wide: true },
+        ...(hasReal ? [{ head: t('Real') }, { head: '±', title: t('Wins compared with the real team after the same games') }] : []),
+        { head: t('W-L') },
+      ]}
+      rows={rows.map((r, i) => {
+        const gb = gbText(leader, r.wl);
+        return {
+          ...spotRow(r.id),
+          team: team(r.id),
+          place: i + 1,
+          sub: `${t('GB')} ${gb}`,
+          cut: cutLine(i, rows.length, r.wl),
+          cells: [pct3(r.wl), gb, ...(hasReal ? [r.cmp ? `${r.cmp.real.w}-${r.cmp.real.l}` : '–', r.cmp && <TableDiff d={r.cmp.diff} />] : []), `${r.wl.w}-${r.wl.l}`],
+        };
+      })}
+    />
   );
 }
 
@@ -406,11 +362,7 @@ export function StandingsView({
   );
 
   const card = 'rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2';
-  const powerPanel = realLines && (
-    <section className={card}>
-      <RealPowerPanel table={realLines} season={season} myTeam={myTeam} places={saved ? placesOf(ranked) : {}} />
-    </section>
-  );
+  const powerPanel = realLines && <RealPowerPanel table={realLines} season={season} myTeam={myTeam} places={saved ? placesOf(ranked) : {}} />;
   const realRecords = Object.fromEntries((latestLines ?? realLines ?? []).map((l) => [l.id, l.wl]));
   const resultsPanel = real && (
     <section className={`${card} py-3`}>
@@ -442,32 +394,27 @@ export function StandingsView({
       {mode === 'Power' ? (
         powerPanel
       ) : mode !== 'Division' ? (
-        <section className={card}>
+        <RealStandingsTable
+          lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === mode))}
+          season={season}
+          myTeam={myTeam}
+          mineRows={saved?.rows}
+          cuts={conferenceCuts(season)}
+          moves={moves}
+          spots={realSpots}
+        />
+      ) : (
+        divisions.map(({ division }) => (
           <RealStandingsTable
-            lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === mode))}
+            key={division}
+            title={t(division)}
+            lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.division === division))}
             season={season}
             myTeam={myTeam}
             mineRows={saved?.rows}
-            cuts={conferenceCuts(season)}
-            moves={moves}
             spots={realSpots}
           />
-        </section>
-      ) : (
-        <div className="space-y-3">
-          {divisions.map(({ division }) => (
-            <section key={division} className={card}>
-              <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">{t(division)}</h2>
-              <RealStandingsTable
-                lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.division === division))}
-                season={season}
-                myTeam={myTeam}
-                mineRows={saved?.rows}
-                spots={realSpots}
-              />
-            </section>
-          ))}
-        </div>
+        ))
       )}
       {mode !== 'Power' && <SpotLegend season={season} />}
     </>
@@ -580,9 +527,7 @@ export function StandingsView({
       )}
       {!inReal && shownTab === 'table' && modeTabs}
       {!inReal && shownTab === 'table' && (mode === 'Power' ? (
-        <section className={card}>
-          <SimPowerPanel ranked={ranked} season={season} myTeam={myTeam} realPlaces={realPlaces} />
-        </section>
+        <SimPowerPanel ranked={ranked} season={season} myTeam={myTeam} realPlaces={realPlaces} />
       ) : !saved ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
           <p className="font-semibold text-slate-900 mb-1.5">{t('Fill in the standings of your save from a photo')}</p>
@@ -605,54 +550,38 @@ export function StandingsView({
         </div>
       ) : (
         <>
-          {mode !== 'Division' ? (
-            <section className="rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2">
-              {(() => {
-                const list = teams.filter((x) => x.conference === mode);
-                const rows = rowsOf(list);
-                const gone = missing(list);
-                return (
-                  <>
-                    {rows.length > 0 && (
-                      <StandingsTable
-                        rows={rows}
-                        season={season}
-                        myTeam={myTeam}
-                        cuts={conferenceCuts(season)}
-                        hasReal={hasReal}
-                        spots={mySpots}
-                        onEdit={edit}
-                      />
-                    )}
-                    <MissingLine ids={gone} season={season} total={list.length} />
-                  </>
-                );
-              })()}
-            </section>
-          ) : (
-            <div className="space-y-3">
-              {[...divisions]
+          {(mode !== 'Division'
+            ? [{ title: undefined, list: teams.filter((x) => x.conference === mode) }]
+            : divisions
+                .map(({ division }) => ({ title: t(division), list: teams.filter((x) => x.division === division) }))
                 // Divisions you have read come first.
-                .sort(
-                  (x, y) =>
-                    Number(!teams.some((z) => z.division === x.division && saved.rows[z.id])) -
-                    Number(!teams.some((z) => z.division === y.division && saved.rows[z.id])),
-                )
-                .map(({ division }) => {
-                  const list = teams.filter((x) => x.division === division);
-                  const rows = rowsOf(list);
-                  return (
-                    <section key={division} className="rounded-2xl border border-slate-200 bg-white px-2.5 sm:px-4 py-2">
-                      <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">
-                        {t(division)}
-                      </h2>
-                      {rows.length > 0 && <StandingsTable rows={rows} season={season} myTeam={myTeam} hasReal={hasReal} spots={mySpots} onEdit={edit} />}
-                      <MissingLine ids={missing(list)} season={season} total={list.length} />
-                    </section>
-                  );
-                })}
-            </div>
-          )}
+                .sort((x, y) => Number(!x.list.some((z) => saved.rows[z.id])) - Number(!y.list.some((z) => saved.rows[z.id])))
+          ).map(({ title, list }) => {
+            const rows = rowsOf(list);
+            const gone = missing(list);
+            return (
+              <Fragment key={title ?? mode}>
+                {rows.length > 0 && (
+                  <StandingsTable
+                    title={title}
+                    rows={rows}
+                    season={season}
+                    myTeam={myTeam}
+                    cuts={title ? undefined : conferenceCuts(season)}
+                    hasReal={hasReal}
+                    spots={mySpots}
+                    onEdit={edit}
+                  />
+                )}
+                {gone.length > 0 && (
+                  <section className={`${card} mb-3`}>
+                    {!rows.length && title && <h2 className="font-condensed text-[13px] font-bold uppercase tracking-wider text-slate-500 px-0.5 pt-1">{title}</h2>}
+                    <MissingLine ids={gone} season={season} total={list.length} />
+                  </section>
+                )}
+              </Fragment>
+            );
+          })}
 
           <SpotLegend season={season} />
           <p className="mt-2 px-1 text-[12px] leading-snug text-slate-500">
