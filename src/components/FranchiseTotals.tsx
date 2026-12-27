@@ -3,10 +3,10 @@ import { ReactNode } from 'react';
 import { ERA, TEAM_MAP } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
-import { LeagueLedgerState, SeasonId } from '../types/nba';
+import { SeasonId } from '../types/nba';
 import { SeasonOutcome, titleStreak, Totals, totalsOf } from '../utils/seasonHistory';
 import { teamAlignment } from '../utils/rosterEngine';
-import { useOutcomeText, useSeasonRows } from './SeasonsView';
+import { type SeasonRow, useOutcomeText } from './SeasonsView';
 
 const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-white">
@@ -15,52 +15,17 @@ const Card = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
-/** Everything your franchise has added up in the seasons you closed, next to what the real team did in the same ones. */
-export function FranchiseView({ state, onOpenSeasons }: { state: LeagueLedgerState; onOpenSeasons: () => void }) {
+/** Part of Home → History: everything your franchise has added up in the seasons you closed, next to what the real team did in the same ones. */
+export function FranchiseTotals({ season, rows }: { /** The one you are playing */ season: SeasonId; rows: SeasonRow[] }) {
   const { t, seasonShort } = usePrefs();
-  const { teamId, openPicker } = useMyTeam();
+  const { teamId } = useMyTeam();
   const text = useOutcomeText();
-  const rows = useSeasonRows(state);
   const closed = rows.filter((r) => r.closed && r.closed.team === teamId);
   const others = rows.filter((r) => r.closed && r.closed.team !== teamId).length;
 
-  const button = 'mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff]';
-  const head = (sub: string) => (
-    <header className="mb-4">
-      <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
-        <Trophy className="h-3.5 w-3.5" />
-        {t(ERA.name)}
-      </div>
-      <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-        {teamId ? t('Your franchise: {team}', { team: text.name(teamId, state.activeSeason) }) : t('Your franchise')}
-      </h1>
-      <p className="mt-1 text-sm leading-snug text-slate-600">{sub}</p>
-    </header>
-  );
-
-  if (!teamId)
-    return (
-      <>
-        {head(t('Pick the team you play with to add up its seasons.'))}
-        <button type="button" onClick={openPicker} className={button.replace('mt-3 ', '')}>
-          {t('Choose your team')}
-        </button>
-      </>
-    );
+  if (!teamId) return null;
   const otherNote = others > 0 && <p className="mt-1 px-1 text-[12.5px] leading-snug text-slate-500">{others === 1 ? t('1 season closed with another team is not added here.') : t('{n} seasons closed with other teams are not added here.', { n: others })}</p>;
-  if (!closed.length)
-    return (
-      <>
-        {head(t('Your record, trophies and awards add up here as you close seasons.'))}
-        <div className="rounded-xl border border-slate-200 bg-white p-3.5 text-[13.5px] leading-snug text-slate-700">
-          {t('You have not closed any season yet. When you finish one, press «Close season» in Seasons.')}
-          <button type="button" onClick={onOpenSeasons} className={button}>
-            {t('Go to Seasons')}
-          </button>
-        </div>
-        {otherNote}
-      </>
-    );
+  if (!closed.length) return otherNote || null;
 
   const me = totalsOf(closed.map((r) => ({ season: r.season, team: teamId, o: r.closed as SeasonOutcome })));
   // Real life only counts the same seasons, and only once they are over.
@@ -85,7 +50,7 @@ export function FranchiseView({ state, onOpenSeasons }: { state: LeagueLedgerSta
     for (const x of won) by.set(x.name, [...(by.get(x.name) ?? []), x.season]);
     return [...by].map(([name, s]) => (s.length > 1 ? `${name} (${s.length})` : `${name}, ${seasonShort(s[0])}`)).join('; ');
   };
-  const east = TEAM_MAP[teamId] && teamAlignment(TEAM_MAP[teamId], state.activeSeason).conference === 'East';
+  const east = TEAM_MAP[teamId] && teamAlignment(TEAM_MAP[teamId], season).conference === 'East';
   const trophies: { icon: ReactNode; title: string; detail: string; n: number; real?: number }[] = [
     { icon: <Crown className="h-5 w-5" />, title: t('Championships'), detail: list(me.rings), n: me.rings.length, real: real?.rings.length },
     { icon: <Trophy className="h-5 w-5" />, title: t(east ? 'East titles' : 'West titles'), detail: list(me.conference), n: me.conference.length, real: real?.conference.length },
@@ -96,12 +61,9 @@ export function FranchiseView({ state, onOpenSeasons }: { state: LeagueLedgerSta
   const ranked = [...closed].filter((r) => r.closed!.w !== undefined).sort((a, b) => b.closed!.w! / (b.closed!.w! + b.closed!.l!) - a.closed!.w! / (a.closed!.w! + a.closed!.l!));
   const best = ranked[0];
   const streak = titleStreak(me.rings);
-  const span = closed.length === 1 ? seasonShort(closed[0].season) : t('{a} to {b}', { a: seasonShort(closed[0].season), b: seasonShort(closed[closed.length - 1].season) });
 
   return (
     <div>
-      {head(closed.length === 1 ? t('The season you have closed: {span}.', { span }) : t('The {n} seasons you have closed: {span}.', { n: closed.length, span }))}
-
       <Card title={t('Totals')}>
         <table className="w-full border-collapse text-[13.5px]">
           <thead>

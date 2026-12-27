@@ -1948,7 +1948,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
         />
       </section>
 
-      <GameNews m={m} />
+      <GameNews m={m} state={state} />
 
       {m.game.result && m.allGames[focus] && <GameStatsCard key={focus} game={m.game} myTeam={m.myTeam} onSave={(stats) => m.setStats(focus, stats)} />}
 

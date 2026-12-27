@@ -1,12 +1,13 @@
 import { ERA_DATASETS, EraId } from '../data/eras';
 import { clearGameDaySaved } from './gameDay';
+import { clearGoals } from './goals';
 import { clearPlayoffs } from './playoffs';
 import { clearHistory } from './seasonHistory';
 import { clearStandings } from './standings';
 
 /**
  * Starts the era's simulation over on this device: marked moves, Agenda day,
- * Game Day games/results/OVR, closed seasons and the team you play with. Other eras are untouched.
+ * Game Day games/results/OVR, closed seasons, goals and the team you play with. Other eras are untouched.
  */
 export function resetEraSave(eraId: EraId) {
   try {
@@ -21,4 +22,5 @@ export function resetEraSave(eraId: EraId) {
   clearStandings(eraId);
   clearPlayoffs(eraId);
   clearHistory(eraId);
+  clearGoals(eraId);
 }

@@ -10,7 +10,7 @@ import type { Voice } from '../utils/gameNews';
 import { frontPage, MIN_GAMES, playoffPage, type PowerRow, type Race, type Story } from '../utils/leagueStory';
 import { type LeagueTeam, type Track, tracks } from '../utils/progress';
 import { type SeasonStandings, useTeamStandings, winPct } from '../utils/standings';
-import { MIN_RANKED, useDateFmt, useSpecialGame, type useMatchup } from './GameDay';
+import { MIN_RANKED, useDateFmt, type useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
 
 /** Races shown before unfolding the rest. */
@@ -18,13 +18,13 @@ const RACES = 2;
 /** Teams named one by one in a note. */
 const NAMED = 6;
 
-const CARD = 'mb-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5';
-const HEAD = 'font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500';
-const TITLE = 'font-condensed text-[20px] font-bold leading-[1.15] text-slate-900 text-balance';
-const TEXT = 'text-[14.5px] leading-[1.5] text-slate-800 text-pretty';
-const FOLD = '-mb-2 mt-1 flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-slate-200 text-[13px] font-semibold text-slate-800';
+export const CARD = 'mb-3 rounded-2xl border border-slate-200 bg-white px-4 py-3.5';
+export const HEAD = 'font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500';
+export const TITLE = 'font-condensed text-[20px] font-bold leading-[1.15] text-slate-900 text-balance';
+export const TEXT = 'text-[14.5px] leading-[1.5] text-slate-800 text-pretty';
+export const FOLD = '-mb-2 mt-1 flex min-h-11 w-full cursor-pointer items-center justify-center gap-1.5 border-t border-slate-200 text-[13px] font-semibold text-slate-800';
 
-/** The front page of your league: its main story, yours, some more, the strongest teams, the closest races and how the teams have moved. */
+/** The front page of your league: its main story, some more, the strongest teams, the closest races and how the teams have moved. */
 export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: {
   season: SeasonId;
   teams: LeagueTeam[];
@@ -41,7 +41,6 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
   const fmt = useDateFmt();
   const standings = useTeamStandings(ERA.id, season);
   const [open, setOpen] = useState(false);
-  const special = useSpecialGame(m);
   const { myTeam, day } = m;
   const nameOf = (id: string) => getLook(id, season)?.name ?? id;
   const voice: Voice = { t, lang, nameOf, date: (d) => fmt(d, { day: 'numeric', month: 'short' }) };
@@ -75,9 +74,6 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
     );
 
   const { lead, more, power, races, since, missing } = page;
-  // Your next game goes with your story when it is special.
-  const next = special && m.focus && m.rival && !m.game?.result ? `${t('On {day} they play a special game against the {them}.', { day: voice.date(m.focus), them: nameOf(m.rival) })} ${special.text}` : '';
-  const mine = page.mine && { ...page.mine, text: `${page.mine.text} ${next}`.trim() };
   return (
     <div className="@container">
       {!saved && (
@@ -87,7 +83,6 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
         </section>
       )}
       {lead && <Lead story={lead} season={season} label={t('The story of the week')} />}
-      {mine && <section className={`${CARD} border-2 !border-brand-orange`}><h2 className={HEAD}>{t('Your team')}</h2><Item story={mine} season={season} /></section>}
       {more.length > 0 && <section className={CARD}><h2 className={HEAD}>{t('More stories')}</h2>{more.map((s) => <Item key={s.team} story={s} season={season} />)}</section>}
       {power.length > 0 && (
         <section className={CARD}>
@@ -170,7 +165,7 @@ function Lead({ story, season, label }: { story: Story; season: SeasonId; label:
   );
 }
 
-function Item({ story, season }: { story: Story; season: SeasonId }) {
+export function Item({ story, season }: { story: Story; season: SeasonId }) {
   return (
     <div className="flex gap-3 border-t border-slate-200 py-3 last:pb-0.5 [h2+&]:border-t-0 [h2+&]:pt-1.5">
       <div className="flex shrink-0 flex-col gap-1.5">

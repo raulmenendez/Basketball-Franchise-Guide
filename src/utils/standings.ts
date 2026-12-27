@@ -48,9 +48,8 @@ export type NotedResults = Record<string, [string, 'W' | 'L']>;
 
 type Stored = Record<string, SeasonStandings>;
 
-/** What Clasificación shows: your save or the real NBA ('mine' | 'real'), and the tab. */
-export const STANDINGS_WORLD_KEY = 'ui-standings-world';
-export const STANDINGS_TAB_KEY = 'ui-standings-tab';
+/** The tab you left open in your league, and in the real one. */
+export const STANDINGS_TAB_KEY = { mine: 'ui-standings-tab', real: 'ui-real-tab' };
 
 /** Standings kept for a season: with more, the ones closest to another are dropped first. */
 const MAX_SNAPSHOTS = 40;
@@ -184,6 +183,9 @@ function current(era: EraId, season: SeasonId) {
 
 /** W-L of every team you have that season, with your results so far, read outside React. */
 export const standingsNow = (era: EraId, season: SeasonId): Record<string, WL> => current(era, season).rows;
+
+/** The standings of that season as you saved them, without the results noted since. */
+export const savedStandings = (era: EraId, season: SeasonId): SeasonStandings | null => read(era)[season] ?? null;
 
 export const subscribeStandings = (l: () => void) => {
   listeners.add(l);
@@ -449,15 +451,14 @@ export function conferenceCuts(season: SeasonId): {
   return { direct: 8 };
 }
 
-/** Window event that takes the app to the Standings tab. */
+/** Window event that takes the app to your league. */
 export const OPEN_STANDINGS_EVENT = 'hoops:open-standings';
 export const openStandings = () => window.dispatchEvent(new Event(OPEN_STANDINGS_EVENT));
 
-/** Opens the bracket of your save, in the Standings tab. */
+/** Opens the bracket of your save, in your league. */
 export function openBracket() {
   try {
-    localStorage.setItem(STANDINGS_WORLD_KEY, 'mine');
-    localStorage.setItem(STANDINGS_TAB_KEY, 'playoffs');
+    localStorage.setItem(STANDINGS_TAB_KEY.mine, 'playoffs');
   } catch {
     /* ignore */
   }

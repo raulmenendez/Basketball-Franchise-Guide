@@ -2,9 +2,12 @@ import { ChevronDown, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { useFold } from '../hooks/useFold';
+import { useSeasonView } from '../hooks/useSeasonView';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
+import type { LeagueLedgerState } from '../types/nba';
 import { postseasonStart } from '../utils/agenda';
+import { boardAfter, boardBefore, type BoardNews } from '../utils/board';
 import { starOf, useInjuries } from '../utils/gameDay';
 import { gamePreview, gameReport, type NextGame, type TeamStory } from '../utils/gameNews';
 import { seriesOfGame, seriesPreview, seriesReport } from '../utils/seriesNews';
@@ -12,6 +15,8 @@ import { progress, rowsAfter } from '../utils/progress';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import type { SpecialGame } from '../utils/specialGame';
 import { useStandings, useTeamStandings } from '../utils/standings';
+import { storyAfter, storyBefore, type StoryNews } from '../utils/storylines';
+import { MoodBar } from './Board';
 import { MIN_RANKED, useDateFmt, useSpecialGame, type useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
 
@@ -90,8 +95,37 @@ function SpecialPart({ special }: { special?: SpecialGame }) {
   );
 }
 
+interface SeasonNews {
+  story?: StoryNews;
+  board?: BoardNews;
+}
+/** What the game means for your season: the story it belongs to and what the board has at stake. */
+function SeasonParts({ news }: { news?: SeasonNews }) {
+  if (!news?.story && !news?.board) return null;
+  const label = 'mb-0.5 text-[13px] text-slate-500';
+  return (
+    <>
+      {news.story && (
+        <div className="mt-4 border-t border-slate-200 pt-4">
+          <p className={label}>{news.story.label}</p>
+          <h3 className={TITLE}>{news.story.title}</h3>
+          <p className={`mt-1 ${TEXT}`}>{news.story.text}</p>
+        </div>
+      )}
+      {news.board && (
+        <div className="mt-4 border-t border-slate-200 pt-4">
+          <p className={label}>{news.board.label}</p>
+          <h3 className={TITLE}>{news.board.title}</h3>
+          {news.board.mood && <MoodBar mood={news.board.mood} />}
+          <p className={`mt-1 ${TEXT}`}>{news.board.text}</p>
+        </div>
+      )}
+    </>
+  );
+}
+
 /** A piece of news about a game. It stays folded on this device if you fold it. */
-function NewsCard({ title, foldKey, lead, special, children, note }: { special?: SpecialGame; title: string; foldKey: string; lead: string; children: ReactNode; note?: string }) {
+function NewsCard({ title, foldKey, lead, special, news, children, note }: { special?: SpecialGame; news?: SeasonNews; title: string; foldKey: string; lead: string; children: ReactNode; note?: string }) {
   const { t } = usePrefs();
   const [open, toggle] = useFold(foldKey);
   return (
@@ -107,6 +141,7 @@ function NewsCard({ title, foldKey, lead, special, children, note }: { special?:
         <>
           <p className="text-[17px] font-semibold leading-[1.45] text-slate-900 text-pretty">{lead}</p>
           <SpecialPart special={special} />
+          <SeasonParts news={news} />
           <div className="@min-[600px]:grid @min-[600px]:grid-cols-2 @min-[600px]:gap-x-6">{children}</div>
           {note && <p className="mt-3.5 text-[12.5px] leading-snug text-slate-500">{note}</p>}
         </>
@@ -116,7 +151,7 @@ function NewsCard({ title, foldKey, lead, special, children, note }: { special?:
 }
 
 /** The game in focus told as news: the preview until it is played, then the report. */
-export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
+export function GameNews({ m, state }: { m: ReturnType<typeof useMatchup>; state: LeagueLedgerState }) {
   const { t, lang } = usePrefs();
   const { getLook } = useTeamLook();
   const fmt = useDateFmt();
@@ -124,8 +159,16 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
   const standings = useTeamStandings(ERA.id, m.season);
   const saved = useStandings(ERA.id, m.season);
   const special = useSpecialGame(m);
+  const view = useSeasonView(m, state);
   const { myTeam, rival, focus: day, game, season } = m;
   if (!myTeam || !rival || !day || !game) return null;
+  // Its number in your regular season: the playoffs have their own news.
+  const n = view ? view.games.findIndex(([d]) => d === day) : -1;
+  const goal = view?.goal && n >= view.goal.from ? view.goal : undefined;
+  const news: SeasonNews | undefined = !view || n < 0 ? undefined
+    : game.result ? { story: storyAfter(view, n + 1), board: goal && boardAfter(view, goal, n + 1) }
+    // Of a game further ahead nothing can be said yet.
+    : n <= view.done ? { story: storyBefore(view, n), board: goal && boardBefore(view, goal, n) } : undefined;
 
   /** Teams of its conference with a W-L (0 when it has none itself). */
   const sizeOf = (id: string) => (standings[id] ? Object.values(standings).filter((s) => s.conference === standings[id].conference).length : 0);
@@ -160,7 +203,7 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
     const report = gameReport({ ...input, series: series && seriesReport(input, full, series, rows) });
     const narrow = report.parts.filter((p) => !p.last && !p.next);
     return (
-      <NewsCard title={t('The report')} foldKey="ui-game-day-report-open" lead={report.lead} special={special}>
+      <NewsCard title={t('The report')} foldKey="ui-game-day-report-open" lead={report.lead} special={special} news={news}>
         {report.parts.map((p) => (
           <Block key={p.title} wide={Boolean(p.last || p.next) || (narrow.length % 2 === 1 && p === narrow[narrow.length - 1])} head={<h3 className={TITLE}>{p.title}</h3>}>
             {p.last && <Last list={p.last} />}
@@ -196,6 +239,7 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
       foldKey="ui-game-day-story-open"
       lead={preview.lead}
       special={special}
+      news={news}
       note={preview.missing ? t('With a photo of your standings, the preview tells how the rival is doing in your save.') : undefined}
     >
       <Side story={preview.me} />

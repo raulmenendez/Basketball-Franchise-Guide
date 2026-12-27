@@ -1,13 +1,14 @@
 import { MyTeamSetting } from '../myTeam';
 import { AArrowUp, CalendarDays, ClipboardList, Compass, Database, Menu, Moon, Settings, Sun, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { hasRealLeague } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { SeasonNav } from './SeasonSwitcher';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { badgeLabel, NavBadges } from '../utils/pendingBadges';
 
-export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'standings' | 'log' | 'timeline' | 'history' | 'gameDay' | 'data';
+export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'league' | 'standings' | 'log' | 'timeline' | 'history' | 'gameDay' | 'data';
 
 interface TopBarProps extends Omit<BackupActionsProps, 'onDone'> {
   activeTab: ActiveTab;
@@ -31,7 +32,8 @@ export const NAV_ITEMS: { id: ActiveTab; label: string; short: string; shortEs: 
   { id: 'rosters', label: 'Rosters', short: 'Rosters', shortEs: 'Plantillas' },
   { id: 'freeAgents', label: 'Free Agents', short: 'Free Agents', shortEs: 'Libres' },
   { id: 'draft', label: 'Draft', short: 'Draft', shortEs: 'Draft' },
-  { id: 'standings', label: 'League', short: 'League', shortEs: 'Liga' },
+  { id: 'league', label: 'Your league', short: 'League', shortEs: 'Liga' },
+  { id: 'standings', label: 'Real NBA', short: 'Real', shortEs: 'Real' },
 ];
 // Era Setup ('timeline'), the Transaction Log ('log') and Data and league ('data') have no tab: on tablet and PC they live in
 // the settings menu (⚙), on phones in the menu drawer.
@@ -294,7 +296,7 @@ export function TopBar({
 
         {/* Primary navigation (desktop) */}
         <nav className="hidden lg:flex items-center gap-4 xl:gap-6 h-full" aria-label={t('Primary sections')}>
-          {NAV_ITEMS.map((item) => {
+          {NAV_ITEMS.filter((item) => item.id !== 'standings' || hasRealLeague(state.activeSeason)).map((item) => {
             const isActive = activeTab === item.id;
             const badge = badges[item.id];
             return (
@@ -342,14 +344,14 @@ export function TopBar({
               onSelectTab={onSelectTab}
               onExportJson={onExportJson} onImportJson={onImportJson} onResetLedger={onResetLedger} />
           </div>
-          {/* Phones and tablets: the standings (your conference) behind the cup; it also keeps the season pill centred */}
+          {/* Phones and tablets: the real NBA behind the cup; where there is none, its place keeps the season pill centred */}
           <button
             type="button"
             onClick={() => onSelectTab('standings')}
             aria-pressed={activeTab === 'standings'}
-            aria-label={badges.standings ? `${t('League')}, ${badgeLabel(badges.standings, t)}` : t('League')}
-            title={badges.standings ? `${t('League')} · ${badgeLabel(badges.standings, t)}` : t('League')}
-            className={`relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+            aria-label={badges.standings ? `${t('Real NBA')}, ${badgeLabel(badges.standings, t)}` : t('Real NBA')}
+            title={badges.standings ? `${t('Real NBA')} · ${badgeLabel(badges.standings, t)}` : t('Real NBA')}
+            className={`relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${hasRealLeague(state.activeSeason) ? '' : 'invisible'} ${
               activeTab === 'standings'
                 ? 'bg-brand-orange text-brand-navy border-brand-orange'
                 : 'bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream border-brand-cream/20'

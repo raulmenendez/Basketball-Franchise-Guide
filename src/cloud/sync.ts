@@ -14,6 +14,7 @@ import { useSyncExternalStore } from 'react';
 import { ERA_DATASETS, ERA_ORDER, EraId } from '../data/eras';
 import { forgetGameDayCache } from '../utils/gameDay';
 import { forgetPlayoffsCache } from '../utils/playoffs';
+import { forgetGoalsCache, goalsKey } from '../utils/goals';
 import { forgetHistoryCache } from '../utils/seasonHistory';
 import { forgetStandingsCache } from '../utils/standings';
 import { FIREBASE_CONFIG } from './config';
@@ -42,7 +43,7 @@ const PUSH_DELAY = 1200;
 
 /* localStorage keys of each era's save ------------------------------------ */
 
-const eraKeys = (era: EraId) => [ERA_DATASETS[era].meta.storageKey, `ui-my-team-${era}`, `ui-game-day-${era}`, `ui-standings-${era}`, `ui-playoffs-${era}`, `ui-history-${era}`];
+const eraKeys = (era: EraId) => [ERA_DATASETS[era].meta.storageKey, `ui-my-team-${era}`, `ui-game-day-${era}`, `ui-standings-${era}`, `ui-playoffs-${era}`, `ui-history-${era}`, goalsKey(era)];
 const KEY_ERA = new Map<string, EraId>(ERA_ORDER.flatMap((era) => eraKeys(era).map((k) => [k, era] as const)));
 
 function get(key: string): string | null {
@@ -306,6 +307,7 @@ function apply(era: EraId, cloud: CloudSave) {
   forgetStandingsCache(era);
   forgetPlayoffsCache(era);
   forgetHistoryCache(era);
+  forgetGoalsCache(era);
   window.dispatchEvent(new CustomEvent(CLOUD_APPLIED_EVENT, { detail: { era } }));
 }
 
