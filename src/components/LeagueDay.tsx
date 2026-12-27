@@ -6,7 +6,7 @@ import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import type { LeagueLedgerState } from '../types/nba';
 import { agendaDateOf, postseasonStart } from '../utils/agenda';
-import { useGameDaySaved, useRealSchedule } from '../utils/gameDay';
+import { ownCalendar, useGameDaySaved, useRealSchedule } from '../utils/gameDay';
 import { fixturesOn } from '../utils/realLeague';
 import { useStandings } from '../utils/standings';
 import { TeamCrest } from './TeamCrest';
@@ -31,7 +31,7 @@ export function LeagueDay({ state, day, whenEmpty = null, note = false }: {
   const { games } = useGameDaySaved(ERA.id, myTeam ?? '').saved;
   const records = useStandings(ERA.id, season)?.rows;
   const fixtures = useMemo(() => {
-    if (!schedule || day >= postseasonStart(season)) return [];
+    if (!schedule || ownCalendar(ERA.id, season) || day >= postseasonStart(season)) return [];
     const all = fixturesOn(schedule, day, true);
     if (!myTeam) return all;
     const real = schedule[myTeam] ?? [];

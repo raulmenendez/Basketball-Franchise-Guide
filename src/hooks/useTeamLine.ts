@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { Conference, SeasonId } from '../types/nba';
 import { addDays, postseasonStart, seasonMilestones } from '../utils/agenda';
-import { ownCalendar, record, seasonGames, totalRecord, useGameDaySaved } from '../utils/gameDay';
+import { ownCalendar, OWN_CALENDAR_MARGIN, record, seasonGames, totalRecord, useGameDaySaved } from '../utils/gameDay';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
 import { conferenceOrder, gamesBehind, useStandings, WL } from '../utils/standings';
 
@@ -26,7 +26,7 @@ export function useTeamLine(teamId: string | null, season: SeasonId): TeamLine {
     const { conference } = teamAlignment(team, season);
     const start = seasonMilestones(season).find((m) => m.key === 'season')!.date;
     // The same days as in Game Day: the regular season only.
-    const games = seasonGames(saved.games, ownCalendar(ERA.id, season) ? addDays(start, -2) : start, addDays(postseasonStart(season), -1));
+    const games = seasonGames(saved.games, ownCalendar(ERA.id, season) ? addDays(start, -OWN_CALENDAR_MARGIN) : start, addDays(postseasonStart(season), -1));
     const wl = rows?.[team.id] ?? totalRecord(saved.records[season], record(games));
     if (wl.w + wl.l === 0) return { conference };
     const table = rows ? conferenceOrder(rows, season)[conference] : [];

@@ -22,6 +22,7 @@ import {
   Skill,
   gameDayAvailable,
   ownCalendar,
+  OWN_CALENDAR_MARGIN,
   gameKeys,
   parseSchedule,
   starDuel,
@@ -84,11 +85,12 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const { lineups } = useLineups(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const start = milestones.find((m) => m.key === 'season')!.date;
+  const own = ownCalendar(ERA.id, season);
   // The opening day of the calendar 2K makes up is not known: a few days of margin.
-  const from = ownCalendar(ERA.id, season) ? addDays(start, -2) : start;
+  const from = own ? addDays(start, -OWN_CALENDAR_MARGIN) : start;
   const to = postseasonEnd(season);
-  const day = state.agendaDates?.[season] ?? start;
   const games = useMemo(() => seasonGames(saved.games, from, to), [saved.games, from, to]);
+  const day = state.agendaDates?.[season] ?? (own && games[0] && games[0][0] < start ? games[0][0] : start);
   // Your W-L is the regular season's: the play-in and the playoffs do not count.
   const noted = useMemo(() => record(games.filter(([d]) => d < postseasonStart(season))), [games, season]);
   const nextDay = games.find(([d]) => d >= day)?.[0] ?? null;
@@ -106,6 +108,11 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   // First season of an era: 2K plays the real schedule, so it loads on its own (once).
   const empty = games.length === 0;
   const seededTeam = saved.seeded[season];
+  // Before, the Steph Era loaded the real one in some later seasons too: it is not the one you play.
+  useEffect(() => {
+    if (own && myTeam && seededTeam) loadSchedule(season, '', [], from, to);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own, myTeam, seededTeam, season, from, to]);
   useEffect(() => {
     if (!myTeam || !empty || seededTeam === myTeam || !realScheduleAvailable(ERA.id, season)) return;
     let alive = true;

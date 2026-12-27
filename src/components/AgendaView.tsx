@@ -313,7 +313,7 @@ export function AgendaView({ state, shown, onShow, onAdvanceDay, onOpenCalendar,
       {/* Game Day: your next game, during the regular season and the playoffs; on phones, with the rest of the league */}
       {inSeason && <GameDayCard state={state} onOpen={() => onOpenGameDay()} onOpenCalendar={() => onOpenCalendar()} onSetDay={onSetDay} onAdvance={onAdvanceDay} onOpenSeasons={onOpenSeasons} between={league} />}
 
-      {/* From the second season on (not in the Eras) 2K makes up the schedule: asks for yours */}
+      {/* From the second season on 2K makes up the schedule: asks for yours */}
       {!run && <UploadSchedule key={season} state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} onOpenCalendar={() => onOpenCalendar()} />}
 
       {savedDay && nextStop && nextStopDate && (
