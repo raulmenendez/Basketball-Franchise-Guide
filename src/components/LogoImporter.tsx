@@ -6,7 +6,7 @@ import { BulkImportResult, importLogosFromZip, useTeamLook } from '../teamLook';
 
 /**
  * Button + feedback for importing team logos from a zip file.
- * Lives in the Era Setup page.
+ * Lives in the Data and league page.
  */
 export function LogoImporter() {
   const { t } = usePrefs();
@@ -14,12 +14,14 @@ export function LogoImporter() {
   const inputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const handleFile = async (file?: File) => {
     if (!file) return;
     setImporting(true);
     setResult(null);
+    setRemoving(false);
     try {
       const { logos, result: r } = await importLogosFromZip(file, (done, total) => setProgress({ done, total }));
       if (r.imported > 0 && !(await importHistoricLogos(logos))) {
@@ -73,17 +75,44 @@ export function LogoImporter() {
               {' · '}
               {t('{n} of {total} teams with logo in {season}', { n: teamsWithLogo(), total: TEAMS.length, season: season ?? '' })}
             </span>
-            <button
-              type="button"
-              onClick={clearAllLogos}
-              className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-red-700 cursor-pointer"
-            >
-              <Trash2 className="w-3 h-3" />
-              {t('Remove all logos')}
-            </button>
+            {!removing && (
+              <button
+                type="button"
+                disabled={importing}
+                onClick={() => setRemoving(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 sm:min-h-9 rounded-md border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-700 cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                {t('Remove all logos')}
+              </button>
+            )}
           </>
         )}
       </div>
+
+      {removing && logoCount > 0 && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-slate-700">
+          <span className="basis-full sm:basis-auto">{t('Remove the logos from this device? They are gone from every era.')}</span>
+          <button
+            type="button"
+            onClick={() => {
+              clearAllLogos();
+              setResult(null);
+              setRemoving(false);
+            }}
+            className="px-3 min-h-10 sm:min-h-9 rounded-md border border-red-200 bg-white font-semibold text-red-700 cursor-pointer"
+          >
+            {t('Yes, remove')}
+          </button>
+          <button
+            type="button"
+            onClick={() => setRemoving(false)}
+            className="px-3 min-h-10 sm:min-h-9 rounded-md border border-slate-200 bg-white font-medium text-slate-700 cursor-pointer"
+          >
+            {t('Cancel')}
+          </button>
+        </div>
+      )}
 
       {result && (
         <div

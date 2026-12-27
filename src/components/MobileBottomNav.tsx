@@ -1,4 +1,4 @@
-import { ArrowLeftRight, CalendarDays, GraduationCap, History, ClipboardList, Compass, PenLine, Trophy, UserMinus, UserPlus, Users } from 'lucide-react';
+import { ArrowLeftRight, CalendarDays, GraduationCap, History, ClipboardList, Compass, Database, PenLine, Trophy, UserMinus, UserPlus, Users } from 'lucide-react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { ActiveTab, NAV_ITEMS } from './TopBar';
 import { badgeLabel, NavBadge, NavBadges } from '../utils/pendingBadges';
@@ -43,6 +43,7 @@ const ICONS: Record<ActiveTab, typeof ArrowLeftRight> = {
   timeline: Compass,
   history: History,
   gameDay: CalendarDays,
+  data: Database,
 };
 
 /** The Agenda, raised in the middle of the bar: the reference point the other sections hang from. */
