@@ -4,6 +4,7 @@ import { postseasonStart } from './agenda';
 import { type Game, type RealGame, SEASON_GAMES } from './gameDay';
 import { type DatedGame, isWhole, pair, wordIn } from './gameNews';
 import type { EraId } from '../data/eras';
+import { shortHeadline } from './gameHeadline';
 import { conferenceCuts, gamesBehind, sortStandings, type WL } from './standings';
 
 /**
@@ -151,7 +152,7 @@ function stakes(x: SpecialInput, before: Rows, ids: string[]): Reason[] {
   ];
   const out: Reason[] = [];
   const say = (label: string, title: string, text: string, headline?: string, more: Record<string, string> = {}) =>
-    out.push({ label, title: t(title, { ...vars, ...more }), text: t(text, { ...vars, ...more }), headline: headline && t(headline, { ...vars, ...more }), strong: true });
+    out.push({ label, title: t(title, { ...vars, ...more }), text: t(text, { ...vars, ...more }), headline: headline && t(shortHeadline(headline), { ...vars, ...more }), strong: true });
 
   if (!SHORT.includes(season)) {
     for (const { cut, label } of cuts) {
@@ -237,8 +238,8 @@ export function specialGame(x: SpecialInput): SpecialGame | undefined {
       const vars = { ...names, div: t(me.division), first: behind > 0 ? names.me : names.them, n: String(n).replace('.5', '½').replace(/^0½/, '½') };
       const apart = n === 0 ? t(game.result ? 'They came in level.' : 'They come in level.') : t(game.result ? (n <= 1 ? 'They came in {n} game apart, with the {first} ahead.' : 'They came in {n} games apart, with the {first} ahead.') : n <= 1 ? 'They come in {n} game apart, with the {first} ahead.' : 'They come in {n} games apart, with the {first} ahead.', vars);
       const cuts = Object.values(conferenceCuts(season));
-      if (n <= CLOSE && me.division === rival.division) reasons.push({ label: t('Direct rival'), title: t('A direct duel in the {div} Division', vars), text: `${t('They are direct rivals in the {div} Division.', vars)} ${apart}`, headline: t('{me} and {them}, face to face in the {div} Division', vars) });
-      else if (n <= CLOSE && cuts.some((c) => mine <= c !== theirs <= c)) reasons.push({ label: t('Direct rival'), title: t('After the same spot'), text: `${t('Both are after the same place in the table.')} ${apart}`, headline: t('{me} and {them} are after the same spot', vars) });
+      if (n <= CLOSE && me.division === rival.division) reasons.push({ label: t('Direct rival'), title: t('A direct duel in the {div} Division', vars), text: `${t('They are direct rivals in the {div} Division.', vars)} ${apart}`, headline: t(shortHeadline('{me} and {them}, face to face in the {div} Division'), vars) });
+      else if (n <= CLOSE && cuts.some((c) => mine <= c !== theirs <= c)) reasons.push({ label: t('Direct rival'), title: t('After the same spot'), text: `${t('Both are after the same place in the table.')} ${apart}`, headline: t(shortHeadline('{me} and {them} are after the same spot'), vars) });
     } else if (mine === 1 && ready(rival.conference) && rankOf(before, idsOf(rival.conference), game.rival).now === 1) {
       reasons.push({ label: t('Leaders meet'), title: t('The leaders meet'), text: t(game.result ? 'Both came in leading their conference.' : 'Both lead their conference.') });
     }
@@ -247,18 +248,18 @@ export function specialGame(x: SpecialInput): SpecialGame | undefined {
   if (x.lastPlayoffs) {
     const { winner, score } = x.lastPlayoffs;
     const w = nameOf(winner), l = winner === myTeam ? names.them : names.me;
-    reasons.push({ label: t('Playoff rematch'), title: t('They met in the last playoffs'), text: t('The {w} knocked the {l} out of the last playoffs ({score}).', { w, l, score: pair(...score) }), headline: t('{me} and {them} meet again after the last playoffs', names) });
+    reasons.push({ label: t('Playoff rematch'), title: t('They met in the last playoffs'), text: t('The {w} knocked the {l} out of the last playoffs ({score}).', { w, l, score: pair(...score) }), headline: t(shortHeadline('{me} and {them} meet again after the last playoffs'), names) });
   }
   if (RIVALRIES.some((r) => r.split('-').includes(myTeam) && r.split('-').includes(game.rival))) {
-    reasons.push({ label: t('Rivalry'), title: t('An old rivalry'), text: t('The {me} against the {them} is one of the rivalries of the league.', names), headline: t('{me} and {them} renew their rivalry', names) });
+    reasons.push({ label: t('Rivalry'), title: t('An old rivalry'), text: t('The {me} against the {them} is one of the rivalries of the league.', names), headline: t(shortHeadline('{me} and {them} renew their rivalry'), names) });
   }
   if (series.lost >= GRUDGE) {
     const vars = { ...names, n: wordIn(lang)(series.lost) };
-    reasons.push({ label: t('A score to settle'), title: t(game.result === 'W' ? 'The score is settled' : 'A score to settle'), text: t(game.result ? 'The {me} had lost their {n} earlier meetings with the {them} this season.' : 'The {me} have lost their {n} meetings with the {them} this season.', vars), headline: t('{me} have a score to settle with {them}', names) });
+    reasons.push({ label: t('A score to settle'), title: t(game.result === 'W' ? 'The score is settled' : 'A score to settle'), text: t(game.result ? 'The {me} had lost their {n} earlier meetings with the {them} this season.' : 'The {me} have lost their {n} meetings with the {them} this season.', vars), headline: t(shortHeadline('{me} have a score to settle with {them}'), names) });
   }
   if (series.level) reasons.push({ label: t('Series decider'), title: '', text: '', minor: true });
   const arena = otherArena(x);
-  if (arena) reasons.push({ label: t('Special venue'), title: t('A game at {arena}', { arena }), text: t('It is not at the usual arena but at {arena}.', { arena }), headline: t('{me} and {them} meet at {arena}', { ...names, arena }) });
+  if (arena) reasons.push({ label: t('Special venue'), title: t('A game at {arena}', { arena }), text: t('It is not at the usual arena but at {arena}.', { arena }), headline: t(shortHeadline('{me} and {them} meet at {arena}'), { ...names, arena }) });
 
   const first = reasons.find((r) => !r.minor);
   if (!first) return undefined;

@@ -53,49 +53,55 @@
 
 /* The week: in the header of your team, or on a card of its own */
 .th-day, .wk-card { --color-brand-navy: color-mix(in srgb, var(--hero-bg) 78%, #000); --color-brand-orange: #ffffff; background: var(--color-brand-navy); color: #fff; }
-.th-day { padding: 0.6rem 0.75rem 0.95rem; }
-.wk-card { overflow: hidden; margin-bottom: 0.75rem; padding: 0.8rem 0.9rem 0.95rem; border-radius: 1rem; }
+.th-day { padding: 2px 0.75rem 8px; }
+.wk-card { overflow: hidden; margin-bottom: 0.75rem; padding: 4px 0.75rem 10px; border-radius: 1rem; }
 .dark .wk-card { box-shadow: inset 0 0 0 1px var(--color-slate-200); }
 .wk { container: wk / inline-size; }
 .wk button, .wk-intro button { cursor: pointer; }
 .wk button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
-.wk-month { display: flex; align-items: center; gap: 0.5rem; }
-.wk-arrow { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); }
-.wk-arrow:hover { background: rgba(255, 255, 255, 0.24); }
-.wk .wk-arrow:disabled { opacity: 0.35; cursor: default; }
-.wk-date { flex: 1; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; border-radius: 10px; font-family: var(--font-condensed); font-size: 1.6rem; font-weight: 800; line-height: 1; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
-.wk-date:hover { background: rgba(255, 255, 255, 0.08); }
-.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 0.5rem; }
-.wk-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 92px; padding: 7px 0 6px; border-radius: 12px; }
+.wk-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.wk-month { flex: none; display: flex; align-items: center; }
+.wk-arrow { flex: none; display: grid; place-items: center; width: 36px; height: 40px; border-radius: 10px; }
+.wk-arrow:hover, .wk-date:hover, .wk-goal:hover { background: rgba(255, 255, 255, 0.12); }
+.wk .wk-arrow:disabled { opacity: 0.35; background: none; cursor: default; }
+.wk-date { min-height: 40px; display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 2px; border-radius: 10px; font-family: var(--font-condensed); font-size: 1.25rem; font-weight: 800; line-height: 1; letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+/* Your series in the playoffs, or else the next key date */
+.wk-goal { min-width: 0; min-height: 40px; display: inline-flex; align-items: center; gap: 6px; padding-left: 4px; border-radius: 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.wk-goal > span:not(.wk-rounds) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wk-goal b { flex: none; }
+.wk-goal svg { flex: none; margin-left: -3px; }
+.wk-series { padding: 3px 8px; border-radius: 99px; background: #fff; color: #14213d; font-family: var(--font-condensed); font-size: 15px; line-height: 1; font-variant-numeric: tabular-nums; }
+.wk-series.lost { background: #475569; color: #fff; }
+.wk-rounds { flex: none; display: inline-flex; gap: 3px; }
+.wk-rounds i { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75); }
+.wk-rounds i.on { background: #fff; }
+.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 2px; }
+/* Letter and number side by side, the rival under them and then the result */
+.wk-day { position: relative; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start; align-items: baseline; gap: 3px 4px; min-width: 0; min-height: 73px; padding: 5px 0; border-radius: 10px; }
 .wk-day:hover { background: rgba(255, 255, 255, 0.1); }
 .wk .wk-day:disabled { opacity: 0.35; background: none; cursor: default; }
-.wk-day small { font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, 0.88); text-transform: capitalize; }
-.wk-day b { font-family: var(--font-condensed); font-size: 1.4rem; font-weight: 800; line-height: 1; }
-.wk-rival { display: grid; place-items: center; height: 28px; }
-.wk-rival.logo { width: 34px; border-radius: 8px; background: #fff; }
-.wk-rival .crest-logo { --crest: 24px !important; }
+.wk-day small { font-size: 12px; line-height: 1; color: rgba(255, 255, 255, 0.88); text-transform: capitalize; }
+.wk-day b { font-family: var(--font-condensed); font-size: 1.15rem; font-weight: 800; line-height: 1; }
+.wk-word { display: none; }
+.wk-rival, .wk-note { grid-column: 1 / -1; justify-self: center; }
+.wk-rival { display: grid; place-items: center; height: 24px; }
+.wk-rival.logo { width: 32px; border-radius: 8px; background: #fff; }
+.wk-rival .crest-logo { --crest: 21px !important; }
 .wk-rival .crest-logo img { filter: none; }
-.wk-note { font-family: var(--font-condensed); font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.wk-note { font-family: var(--font-condensed); font-size: 13px; font-weight: 700; line-height: 1; white-space: nowrap; }
 .wk-note i { font-style: normal; }
 .wk-day.today { box-shadow: inset 0 0 0 2px #fff; }
 .wk .wk-day.on { background: #fff; color: #14213d; box-shadow: none; }
+.wk .wk-day.on.today { box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px var(--hero-bg); }
 .wk-day.on small { color: inherit; }
 .wk-day.on .wk-rival.logo { box-shadow: inset 0 0 0 1px #dfe2e8; }
-.wk-moves { position: absolute; top: 12px; left: calc(50% + 11px); width: 6px; height: 6px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
-.wk-day.today .wk-moves { left: calc(50% + 15px); }
-.wk .wk-key { display: flex; align-items: center; gap: 0.6rem; width: calc(100% + 1.8rem); min-height: 44px; margin: 0.6rem -0.9rem -0.95rem; padding: 0 0.9rem; background: rgba(0, 0, 0, 0.2); font-size: 14px; white-space: nowrap; }
-.wk .wk-key:hover { background: rgba(0, 0, 0, 0.3); }
-.wk-key > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.wk-key b { flex: none; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
-.wk-bar { flex: 1; min-width: 12px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
-.wk-bar i { display: block; height: 100%; background: #fff; }
-.th-day .wk .wk-key { width: calc(100% + 1.5rem); margin-inline: -0.75rem; padding: 0 1rem; }
-@container wk (max-width: 400px) { .wk .wk-key { gap: 0.4rem; font-size: 13.5px; letter-spacing: -0.01em; } .wk-bar { min-width: 0; } }
-@container wk (max-width: 364px) { .wk-key > span:first-child { display: none; } }
+.wk-moves { position: absolute; top: 4px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+@container wk (min-width: 560px) { .wk-word { display: inline; } .wk-word + .wk-letter { display: none; } .wk-moves { right: 10px; } }
+@container wk (max-width: 364px) { .wk-year, .wk-rounds { display: none; } .wk-day { column-gap: 2px; } }
 @container wk (max-width: 339px) { .wk-note { font-size: 12px; } }
 /* «W 104-98» does not fit in a seventh of a narrow screen */
 @container wk (max-width: 459px) { .wk-note { letter-spacing: -0.02em; } .wk-note i { font-size: 0.88em; } }
-.wk-intro { padding: 0.2rem 0.25rem 0.1rem; }
+.wk-intro { padding: 0.6rem 0.25rem; }
 .wk-intro small { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); }
 .wk-intro b { display: block; margin-top: 0.25rem; font-family: var(--font-display); font-size: 1.1rem; }
 .wk-intro p { margin-top: 0.25rem; font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.86); }
@@ -133,48 +139,12 @@
   .th-wide dl div { display: flex; flex-direction: column; }
   .th-wide dd { font-family: var(--font-condensed); font-size: 34px; font-weight: 800; line-height: 1; white-space: nowrap; }
   .th-wide dt { font-size: 13px; }
-  .th-wide .th-day { padding: 0.6rem 0 0; }
-  .th-wide .wk-top { display: grid; grid-template-columns: 215px minmax(0, 1fr); align-items: center; gap: 1.6rem; max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.6rem; }
+  .th-wide .th-day { padding: 0.5rem 0; }
+  .th-wide .wk { display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; gap: 1.6rem; max-width: 1440px; margin: 0 auto; padding: 0 2.5rem; }
+  .th-wide .wk-line { flex-direction: column; align-items: flex-start; gap: 0; }
+  .th-wide .wk-goal { max-width: 100%; min-height: 32px; padding-left: 10px; }
   .th-wide .wk-days { gap: 8px; margin: 0; }
-  .th-wide .wk-day { min-height: 88px; }
-  .th-wide .wk .wk-key { width: 100%; margin: 0; padding: 0 max(2.5rem, calc(50vw - 720px + 2.5rem)); }
-  .th-wide .wk-top + div { max-width: 1440px; margin-inline: auto; padding: 0 2.5rem 0.7rem; }
-  .th-wide .wk-intro { max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.9rem; }
+  .th-wide .wk-intro { max-width: 1440px; margin: 0 auto; padding: 0.2rem 2.5rem 0.4rem; }
   /* The column is as tall as the window under the bars: the band pushes its end out of sight */
-  #top:has(.th-wide) .agenda-scroll { padding-bottom: calc(2rem + 300px); }
+  #top:has(.th-wide) .agenda-scroll { padding-bottom: calc(2rem + 225px); }
 }
-
-/* proposals */
-.wx-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.wx-nav { display: flex; align-items: center; }
-.wx .wk-arrow { width: 36px; height: 36px; background: none; }
-.wx .wk-date { flex: none; min-height: 36px; padding: 0 2px; font-size: 1.25rem; gap: 2px; }
-.wx-goal { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
-.wx-goal svg { flex: none; margin-left: -3px; }
-.wx-score { padding: 3px 8px; border-radius: 99px; background: #fff; color: #14213d; font-family: var(--font-condensed); font-size: 15px; line-height: 1; }
-.wx-pips { display: inline-flex; gap: 3px; } .wx-pips i { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); } .wx-pips i.on { background: #fff; }
-.th-day:has(.wx-a) { padding: 2px 0.75rem 8px; }
-.wx .wk-days { margin-top: 2px; }
-.wx .wk-day { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start; align-items: baseline; gap: 3px 4px; min-height: 0; padding: 5px 0 5px; border-radius: 10px; }
-.wx .wk-day small { font-size: 12px; line-height: 1; } .wx .wk-day b { font-size: 1.15rem; }
-.wx .wk-day.today small { font-weight: 700; }
-.wx .wk-rival, .wx .wk-note { grid-column: 1 / -1; justify-self: center; }
-.wx .wk-rival { height: 24px; } .wx .wk-rival.logo { width: 32px; } .wx .wk-rival .crest-logo { --crest: 21px !important; }
-.wx .wk-note { font-size: 13px; }
-.wx .wk-moves { top: 3px; left: auto; right: 5px; }
-.th-day:has(.wx-b) { padding: 4px 0.5rem; }
-.wx-b .wk-arrow { width: 40px; height: 40px; }
-.wx-day { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; font-family: var(--font-condensed); white-space: nowrap; }
-.wx-day b { font-size: 1.25rem; font-weight: 800; text-transform: uppercase; } .wx-day em { font-style: normal; font-size: 1.1rem; font-weight: 700; }
-.wx-b.open .wx-day > svg { transform: rotate(180deg); }
-.wx-foot { display: flex; justify-content: space-between; padding: 4px 6px 0; }
-.wx-month { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13px; font-weight: 600; }
-html.vc .th-id { min-height: 78px; padding-bottom: 6px; } html.vc .th-id .hero-crest { height: 78px; width: 130px; right: 12px; top: -4px; } 
-html.vc .th-text small { display: none; } html.vc .th-text h1 { font-size: min(38px, 62vw / var(--len)); white-space: nowrap; margin: 0; } html.vc .th-text p { margin-top: 4px; font-size: 14px; }
-@media (min-width: 1024px) {
-  html .th-day:has(.wx) { padding: 0.5rem 0 0; }
-  .th-wide .wx .wk-top { grid-template-columns: 250px minmax(0, 1fr); padding-bottom: 0.5rem; }
-  .th-wide .wx-line { flex-direction: column; align-items: flex-start; gap: 0; } .th-wide .wx-goal { padding-left: 10px; }
-  .th-wide .wx .wk-day { min-height: 0; }
-}
-@container wk (max-width: 364px) { .wx-pips { display: none; } .wx .wk-arrow { width: 32px; } .wx .wk-date { font-size: 1.1rem; } .wx-goal { font-size: 12.5px; gap: 4px; } .wx-day { gap: 5px; } .wx .wk-day { gap: 3px 2px; } }

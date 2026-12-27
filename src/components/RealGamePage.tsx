@@ -8,6 +8,7 @@ import { Mark, RealGameInfo, realGameInfo, RealGameSide, realHeadline, SeasonLea
 import type { RealResult } from '../utils/realLeague';
 import { GameEditor, ScoreSheet } from './GameDay';
 import GameHeader, { GameHeaderSide } from './GameHeader';
+import { shortHeadline } from '../utils/gameHeadline';
 import { boxScoreUrl, highlightsUrl, streakLabel, useDayLabel } from './RealLeague';
 import { TeamCrest } from './TeamCrest';
 
@@ -158,7 +159,7 @@ export function RealGamePage({
         <GameHeader
           icon={null}
           when={`${t('Real NBA')} · ${label(game.day, true)}`}
-          headline={t(headline.text, headline.vars)}
+          headline={t(shortHeadline(headline.text), headline.vars)}
           me={side(away, false)}
           rival={side(home, true)}
           score={[game.awayPts, game.homePts]}

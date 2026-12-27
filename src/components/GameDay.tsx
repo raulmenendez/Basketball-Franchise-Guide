@@ -52,7 +52,7 @@ import {
 } from '../utils/gameDay';
 import { usePlayoffRun } from '../utils/playoffRun';
 import type { Series } from '../utils/playoffs';
-import { gameHeadline, seriesHeadline } from '../utils/gameHeadline';
+import { gameHeadline, seriesHeadline, shortHeadline } from '../utils/gameHeadline';
 import { playoffMeeting, teamsOf } from '../utils/seasonHistory';
 import { specialGame, type SpecialGame } from '../utils/specialGame';
 import { computeLeagueRosters } from '../utils/rosterEngine';
@@ -422,7 +422,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
     <GameHeader
       icon={<Basketball />}
       when={label ?? ''}
-      headline={t(headline.text, headlineVars)}
+      headline={t(shortHeadline(headline.text), headlineVars)}
       action={action}
       me={side(myTeam, me, !game.away, myWl, mine, standings[myTeam] !== undefined)}
       rival={side(rival, them, Boolean(game.away), wlOf(rival), theirs, true)}

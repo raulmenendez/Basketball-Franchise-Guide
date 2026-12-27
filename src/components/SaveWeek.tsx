@@ -9,8 +9,9 @@ import type { LeagueLedgerState } from '../types/nba';
 import { addDays, agendaDateOf, agendaItems, daysBetween, isDecided, Milestone, seasonMilestones, seasonWindow } from '../utils/agenda';
 import { type Game, useGameDaySaved } from '../utils/gameDay';
 import { usePlayoffRun } from '../utils/playoffRun';
+import { openBracket } from '../utils/standings';
 import { useDateFmt } from './GameDay';
-import { PlayoffPath } from './PlayoffRun';
+import { playoffSteps } from './PlayoffRun';
 import { TeamCrest } from './TeamCrest';
 
 const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
@@ -106,7 +107,11 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
         disabled={d < win.start || d > win.end}
         onClick={() => onShow(d)}
       >
-        <small>{d === today && !new URLSearchParams(location.search).get('v') ? t('Today') : fmt(d, { weekday: 'narrow' })}</small>
+        {/* The word only where it fits: on a phone, your day is the one with the ring */}
+        <small>
+          {d === today && <span className="wk-word">{t('Today')}</span>}
+          <span className="wk-letter">{fmt(d, { weekday: 'narrow' })}</span>
+        </small>
         <b>{Number(d.slice(8))}</b>
         {mine && (
           <span className={`wk-rival ${rival?.logo ? 'logo' : ''}`}>
@@ -120,99 +125,56 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
   };
 
   const dates = seasonMilestones(season);
-  const at = dates.findIndex((m) => m.date >= today);
-  const next = dates[at];
-  const from = dates[at - 1];
+  const next = dates.find((m) => m.date >= today);
   const left = next ? daysBetween(today, next.date) : 0;
   const name = next && t(NEXT_KEY[next.key]);
-  const v = new URLSearchParams(location.search).get('v');
-  if (v) {
-    const ROUNDS = ['First round', 'Semifinal', run?.conf === 'E' ? 'East Final' : 'West Final', 'Finals'];
-    const at4 = run?.series ? run.series.round - 1 : 0;
-    const goal = run?.path.length ? (
-      <button type="button" className="wx-goal">
-        <b className="wx-score">{run.score[0]}-{run.score[1]}</b>
-        <span>{t(ROUNDS[at4])}</span>
-        <span className="wx-pips">{ROUNDS.map((r, i) => <i key={r} className={i <= at4 ? 'on' : ''} />)}</span>
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    ) : next ? (
-      <button type="button" className="wx-goal">
-        <span>{name}</span>
-        <b>{left} d</b>
-        <ChevronRight className="w-4 h-4" />
-      </button>
-    ) : null;
-    const g = games[shown];
-    const r = g && getLook(g.rival, season);
-    const week = <div className="wk-days">{Array.from({ length: 7 }, (_, i) => cell(addDays(monday, i)))}</div>;
-    if (v[0] === 'b')
-      return (
-        <div className={`wk wx wx-b ${v === 'bo' ? 'open' : ''}`}>
-          <div className="wx-line">
-            <button type="button" className="wk-arrow"><ChevronLeft className="w-5 h-5" /></button>
-            <button type="button" className="wx-day">
-              <b>{shown === today ? t('Today') : fmt(shown, { weekday: 'short' })} {fmt(shown, { day: 'numeric', month: 'short' })}</b>
-              {g && <span className="wk-rival logo"><TeamCrest teamId={g.rival} size="sm" season={season} /></span>}
-              {g && <em>{g.result ? `${t(g.result)} ${g.score?.join('-') ?? ''}` : t(g.away ? 'Away' : 'Home')}</em>}
-              {!g && r}
-              <ChevronDown className="w-4 h-4" />
-            </button>
-            <button type="button" className="wk-arrow"><ChevronRight className="w-5 h-5" /></button>
-          </div>
-          {v === 'bo' && week}
-          {v === 'bo' && <div className="wx-foot"><button type="button" className="wx-month"><CalendarDays className="w-4 h-4" />{fmt(shown, { month: 'short' })} {shown.slice(0, 4)}</button>{goal}</div>}
-        </div>
-      );
-    return (
-      <div className="wk wx wx-a">
-        <div className="wk-top">
-          <div className="wx-line">
-            <div className="wx-nav">
-              {arrow(-7)}
-              <button type="button" className="wk-date">{fmt(shown, { month: 'short' })} {shown.slice(0, 4)}<ChevronDown className="w-4 h-4" /></button>
-              {arrow(7)}
-            </div>
-            {goal}
-          </div>
-          {week}
-        </div>
-      </div>
-    );
-  }
+  const steps = run?.path.length ? playoffSteps(run) : null;
+  const round = steps?.find((s) => s.current);
+  const rival = run?.rival && (getLook(run.rival, season)?.name ?? run.rival);
   return (
     <div className="wk">
-      <div className="wk-top">
+      <div className="wk-line">
         <div className="wk-month">
           {arrow(-7)}
           <button type="button" className="wk-date" onClick={() => onOpenCalendar(shown)} aria-label={`${t('Season calendar')}: ${fmt(shown, { day: 'numeric', month: 'long', year: 'numeric' })}`}>
-            {fmt(shown, { month: 'short' })} {shown.slice(0, 4)}
+            {fmt(shown, { month: 'short' })} <span className="wk-year">{shown.slice(0, 4)}</span>
             <ChevronDown className="w-4 h-4" />
           </button>
           {arrow(7)}
         </div>
-        <div className="wk-days">{Array.from({ length: 7 }, (_, i) => cell(addDays(monday, i)))}</div>
-      </div>
-      {run?.path.length ? (
-        <PlayoffPath run={run} season={season} />
-      ) : (
-        next && (
-          <button type="button" className="wk-key" onClick={() => onOpenCalendar(next.date)}>
-            <span>{t('Next key date')}</span>
-            <span className="wk-bar" aria-hidden="true">
-              <i style={{ width: `${from ? Math.round((100 * daysBetween(from.date, today)) / Math.max(1, daysBetween(from.date, next.date))) : 0}%` }} />
+        {steps && round ? (
+          <button type="button" className="wk-goal" onClick={openBracket} aria-label={[t(round.label), rival, round.score, t('Bracket')].filter(Boolean).join(' · ')}>
+            <b className={`wk-series ${round.lost ? 'lost' : ''}`}>{round.score}</b>
+            <span>{t(round.label)}</span>
+            <span className="wk-rounds">
+              {steps.map((s) => (
+                <i key={s.label} className={s.reached ? 'on' : ''} />
+              ))}
             </span>
-            <b>
-              {left === 0
-                ? t('{name}: today', { name: name! })
-                : left === 1
-                  ? t('{name} tomorrow', { name: name! })
-                  : t(next.approx ? '{name} in ~{n} days' : '{name} in {n} days', { name: name!, n: left })}
-              <ChevronRight className="w-4 h-4" />
-            </b>
+            <ChevronRight className="w-4 h-4" />
           </button>
-        )
-      )}
+        ) : (
+          next && (
+            <button
+              type="button"
+              className="wk-goal"
+              onClick={() => onOpenCalendar(next.date)}
+              aria-label={`${t('Next key date')}: ${
+                left === 0
+                  ? t('{name}: today', { name: name! })
+                  : left === 1
+                    ? t('{name} tomorrow', { name: name! })
+                    : t(next.approx ? '{name} in ~{n} days' : '{name} in {n} days', { name: name!, n: left })
+              }`}
+            >
+              <span>{name}</span>
+              <b>{left === 0 ? t('Today') : `${next.approx ? '~' : ''}${left} d`}</b>
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          )
+        )}
+      </div>
+      <div className="wk-days">{Array.from({ length: 7 }, (_, i) => cell(addDays(monday, i)))}</div>
     </div>
   );
 }

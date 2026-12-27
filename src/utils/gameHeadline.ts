@@ -7,6 +7,78 @@ export interface Headline {
   vars: Record<string, string | number>;
 }
 
+/**
+ * The same stories for the header of a game, where they go on a single line: the teams are named
+ * right under it, so the headline leaves them out.
+ */
+const SHORT: Record<string, string> = {
+  '{me} beat {them} and make it {n} wins in a row': '{n} wins in a row',
+  '{me} fall to {them} and make it {n} losses in a row': '{n} losses in a row',
+  '{them} end the {n}-game winning streak of {me}': 'A run of {n} wins is over',
+  '{me} beat {them} and end a run of {n} losses': 'A run of {n} losses is over',
+  '{me} win on the court of {them}': '{me} win on the road',
+  '{me} beat {them} at home': '{me} win at home',
+  '{me} fall on the court of {them}': '{me} fall on the road',
+  '{me} fall at home to {them}': '{me} fall at home',
+  'The playoffs begin: {me} host {them}': 'The playoffs begin',
+  'The playoffs begin: {me} visit {them}': 'The playoffs begin',
+  '{me} and {them} play for the title': 'The title is at stake',
+  '{me} open the series at home to {them}': 'The series opens at home',
+  '{me} open the series on the court of {them}': 'The series opens on the road',
+  '{me} and {them} play it all in one game': 'It all comes down to one game',
+  '{me}, one win away from the title': 'One win away from the title',
+  '{me}, one win away from knocking out {them}': 'One win away from the next round',
+  '{me} must win or go home against {them}': 'Win or go home',
+  '{me} and {them}, level at {w}-{l}': 'The series is level at {w}-{l}',
+  '{me} lead {w}-{l} and host {them}': '{me} lead {w}-{l}',
+  '{me} lead {w}-{l} and visit {them}': '{me} lead {w}-{l}',
+  '{me} trail {w}-{l} and host {them}': '{me} trail {w}-{l}',
+  '{me} trail {w}-{l} and visit {them}': '{me} trail {w}-{l}',
+  '{a} and {b}, face to face in the postseason': '{a} vs. {b}',
+  '{me} and {them}, face to face in the postseason': '{me} vs. {them}',
+  '{me} go for win number {n} in a row against {them}': 'Going for {n} wins in a row',
+  '{me} against {them}: the two conference leaders meet': 'The two conference leaders meet',
+  '{a} visits {b}: #{ra} against #{rb} in the {conf}': '#{ra} against #{rb} in the {conf}',
+  '{a} hosts {b}: #{ra} against #{rb} in the {conf}': '#{ra} against #{rb} in the {conf}',
+  '{me} look to end a run of {n} losses against {them}': 'Time to end a run of {n} losses',
+  '{me} look for revenge against {them}': '{me} look for revenge',
+  '{me} go for the {n}-0 against {them}': '{me} go for the {n}-0',
+  '{me} visit {them}, leaders of the {conf}': 'Against the leaders of the {conf}',
+  '{me} host {them}, leaders of the {conf}': 'Against the leaders of the {conf}',
+  '{a} visits {b} and {them}': '{a} visits {b}',
+  '{a} hosts {b} and {them}': '{a} hosts {b}',
+  '{me}, one win away from the playoffs': 'One win away from the playoffs',
+  '{me} beat {them} and clinch a playoff spot': 'Into the playoffs',
+  '{me} play {them} to stay alive': 'Win to stay alive',
+  '{me} lose to {them} and miss the playoffs': 'No playoffs this year',
+  '{me} beat {them} and stay alive': 'Still alive',
+  '{me} can move into {spots} by beating {them}': 'A win moves them up',
+  '{me} beat {them} and move into {spots}': 'A win that moves them up',
+  '{me} lose to {them} and stay out of {spots}': 'A chance to move up slips away',
+  '{me} defend their place in {spots} against {them}': 'Defending their place',
+  '{me} lose to {them} and drop out of {spots}': 'A loss that drops them down',
+  '{me} beat {them} and stay in {spots}': 'They hold on to their place',
+  '{me} play {them} for first place in the {conf}': 'First place is at stake',
+  '{me} beat {them} and take first place in the {conf}': 'New leaders of the {conf}',
+  '{me} defend first place in the {conf} against {them}': 'First place is at stake',
+  '{me} lose to {them} and drop from first place in the {conf}': 'First place is gone',
+  '{me} and {them}, face to face in the {div} Division': 'Direct rivals in the {div}',
+  '{me} and {them} are after the same spot': 'After the same spot',
+  '{me} and {them} meet again after the last playoffs': 'A rematch of the last playoffs',
+  '{me} and {them} renew their rivalry': 'An old rivalry',
+  '{me} have a score to settle with {them}': 'A score to settle',
+  '{me} and {them} meet at {arena}': 'A game at {arena}',
+  '{p} scores {pts} and {me} edge {them}': '{p} scores {pts} points',
+  '{p} scores {pts} and {me} beat {them}': '{p} scores {pts} points',
+  '{me} rout {them} by {n} points': '{me} win by {n} points',
+  '{me} beat {them} by a single point': '{me} win by a single point',
+  '{me} beat {them} by just {n} points': '{me} win by just {n} points',
+  '{p} leads {me} past {them} with {pts} points': '{p} leads with {pts} points',
+};
+
+/** The one-line version of a headline (the same one when it has none). */
+export const shortHeadline = (text: string) => SHORT[text] ?? text;
+
 interface HeadlineInput {
   /** Team names as shown ("Bulls"). */
   me: string;
