@@ -10,7 +10,7 @@ import type { Voice } from '../utils/gameNews';
 import { frontPage, MIN_GAMES, playoffPage, type PowerRow, type Race, type Story } from '../utils/leagueStory';
 import { type LeagueTeam, type Track, tracks } from '../utils/progress';
 import { type SeasonStandings, useTeamStandings, winPct } from '../utils/standings';
-import { MIN_RANKED, useDateFmt, type useMatchup } from './GameDay';
+import { MIN_RANKED, useDateFmt, useSpecialGame, type useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
 
 /** Races shown before unfolding the rest. */
@@ -41,6 +41,7 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
   const fmt = useDateFmt();
   const standings = useTeamStandings(ERA.id, season);
   const [open, setOpen] = useState(false);
+  const special = useSpecialGame(m);
   const { myTeam, day } = m;
   const nameOf = (id: string) => getLook(id, season)?.name ?? id;
   const voice: Voice = { t, lang, nameOf, date: (d) => fmt(d, { day: 'numeric', month: 'short' }) };
@@ -73,7 +74,10 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
       </div>
     );
 
-  const { lead, mine, more, power, races, since, missing } = page;
+  const { lead, more, power, races, since, missing } = page;
+  // Your next game goes with your story when it is special.
+  const next = special && m.focus && m.rival && !m.game?.result ? `${t('On {day} they play a special game against the {them}.', { day: voice.date(m.focus), them: nameOf(m.rival) })} ${special.text}` : '';
+  const mine = page.mine && { ...page.mine, text: `${page.mine.text} ${next}`.trim() };
   return (
     <div className="@container">
       {!saved && (

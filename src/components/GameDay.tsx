@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cross, Pencil, X } from 'lucide-react';
+import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cross, Pencil, Star, X } from 'lucide-react';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
@@ -10,7 +10,7 @@ import { GameStatsCard } from './GameStats';
 import NextGame from './NextGame';
 import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
-import { openBracket, openStandings, useTeamStandings } from '../utils/standings';
+import { openBracket, openStandings, useStandings, useTeamStandings } from '../utils/standings';
 import { addDays, playoffsStart, postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
 import {
   DNA_SKILLS,
@@ -52,6 +52,8 @@ import {
 import { usePlayoffRun } from '../utils/playoffRun';
 import type { Series } from '../utils/playoffs';
 import { gameHeadline, seriesHeadline } from '../utils/gameHeadline';
+import { playoffMeeting, teamsOf } from '../utils/seasonHistory';
+import { specialGame, type SpecialGame } from '../utils/specialGame';
 import { computeLeagueRosters } from '../utils/rosterEngine';
 import { LineupNote, LineupPhotoButton, MovePlayer } from './LineupPhoto';
 import { OtherSeries, RunCard, SeriesStrip } from './PlayoffRun';
@@ -195,6 +197,38 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   };
 }
 
+/** Why the game in focus is special, if it is. */
+export function useSpecialGame(m: ReturnType<typeof useMatchup>): SpecialGame | undefined {
+  const { t, lang } = usePrefs();
+  const { getLook } = useTeamLook();
+  const { rows } = useStandings(ERA.id, m.season) ?? { rows: {} };
+  const { myTeam, rival, focus: day, game, season } = m;
+  if (!myTeam || !rival || !day || !game) return undefined;
+  const year = Number(season.slice(0, 4));
+  const last = `${year - 1}-${String(year % 100).padStart(2, '0')}` as SeasonId;
+  return specialGame({
+    t, lang, nameOf: (id) => getLook(id, season)?.name ?? id, era: ERA.id, season, day, game, today: m.day, myTeam, games: m.games, rows,
+    teams: teamsOf(season), realSchedule: m.realSchedule, lastPlayoffs: playoffMeeting(last, myTeam, rival),
+  });
+}
+
+/** Why the game is special, in a few words. */
+function SpecialStrip({ labels }: { labels: string[] }) {
+  const { t } = usePrefs();
+  return (
+    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 bg-[color-mix(in_srgb,#f5b301_16%,transparent)] px-4 py-2 text-[14px] leading-snug text-slate-900">
+      <Star className="h-4 w-4 shrink-0 fill-current text-[#8a5a00] dark:text-[#f5b301]" aria-hidden="true" />
+      <b className="mr-0.5">{t('Special game')}</b>
+      {labels.map((x, i) => (
+        <span key={x}>
+          {x}
+          {i < labels.length - 1 && <span className="ml-2 text-slate-500" aria-hidden="true">·</span>}
+        </span>
+      ))}
+    </p>
+  );
+}
+
 export function useDateFmt() {
   const { lang } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
@@ -306,7 +340,7 @@ function Basketball() {
 }
 
 /** The header of a game, shared with the other sports: here goes what basketball puts in it. */
-function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, playoffRecordOf, h2h, day, game, games, series, below, onScore }: {
+function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRecord, playoffRecordOf, h2h, day, game, games, series, special, below, onScore }: {
   season: SeasonId;
   /** Opens the quick score: from the VS, or by tapping the result to change it. */
   onScore?: () => void;
@@ -319,6 +353,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   /** Your games of the season, by day: the headline looks at the ones before this. */
   games: [string, Game][];
   h2h?: HeadToHead;
+  special?: SpecialGame;
   /** Playoff series this next game belongs to: its story is the headline; `score` puts its wins in place of the VS. */
   series?: { n: number; wins: [number, number]; need: number; round: number; score?: boolean };
   myTeam: string;
@@ -358,6 +393,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
     mine: ranked(myTeam),
     theirs: ranked(rival),
     postseason,
+    special,
   });
   const headlineVars = 'conf' in headline.vars ? { ...headline.vars, conf: t(String(headline.vars.conf)) } : headline.vars;
   const inPlayoffs = day >= playoffsStart(season);
@@ -385,7 +421,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
       rival={side(rival, them, Boolean(game.away), wlOf(rival), theirs, true)}
       score={game.result && game.score ? [game.score[0], game.score[1]] : series?.score && !game.result ? series.wins : undefined}
       onScore={onScore}
-      below={below}
+      below={special ? <>{below}<SpecialStrip labels={special.labels} /></> : below}
       resultIcon={<Pencil />}
       facts={series?.score ? undefined : <>
         {h2h?.real && (
@@ -1294,6 +1330,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
   const openCalendar = onOpenCalendar ?? onOpen;
   const { t } = usePrefs();
   const m = useMatchup(state, null, onSetDay);
+  const special = useSpecialGame(m);
   const dayLabel = useDayLabel();
   const [editing, setEditing] = useState<string | true | false>(false);
   const [scoring, setScoring] = useState<string | null>(null);
@@ -1387,6 +1424,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         theirs={m.theirs}
         myRecord={m.record}
         playoffRecordOf={m.playoffs.recordOf}
+        special={special}
         h2h={m.h2h}
         label={dayLabel(m.focus, m.day)}
         day={m.focus}
@@ -1700,6 +1738,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(null);
   const m = useMatchup(state, selected, onSetDay);
+  const special = useSpecialGame(m);
   const fmt = useDateFmt();
   const [openDuel, setOpenDuel] = useState<string | null>(null);
   // The Agenda moved to another day (beside this page on PCs and landscape tablets, or from
@@ -1882,6 +1921,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           theirs={m.theirs}
           myRecord={m.record}
           playoffRecordOf={m.playoffs.recordOf}
+          special={special}
           h2h={m.h2h}
           label={gameN ? `${t('Game {n}', { n: gameN })} · ${dayLabel(focus, m.day)}` : dayLabel(focus, m.day)}
           day={focus}

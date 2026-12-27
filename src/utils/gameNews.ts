@@ -429,6 +429,8 @@ export interface ReportInput extends Voice {
   ranked: (id: string) => boolean;
   /** The same game in real life, when it was played. */
   realGame?: RealGame;
+  /** How the season series goes is already told. */
+  seriesTold?: boolean;
   /** A playoff game: what it leaves in the series, in place of the season. */
   series?: { lead: string; parts: ReportPart[] };
 }
@@ -635,7 +637,9 @@ export function gameReport(x: ReportInput): GameReport {
     }
     const news = x.moves && movesLine(x.moves, myTeam);
     if (news) leaves.push(news);
-    if (whole && !met.length) leaves.push(t('It was their first meeting with the {them} this season.', names));
+    if (x.seriesTold) {
+      /* the special part of the news says it */
+    } else if (whole && !met.length) leaves.push(t('It was their first meeting with the {them} this season.', names));
     else if (whole && met.every(([, g]) => g.result)) {
       const n = met.length + 1;
       const w = wins(met) + Number(won);

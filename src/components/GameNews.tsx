@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { ERA, TEAMS } from '../data/era';
 import { useFold } from '../hooks/useFold';
@@ -10,8 +10,9 @@ import { gamePreview, gameReport, type NextGame, type TeamStory } from '../utils
 import { seriesOfGame, seriesPreview, seriesReport } from '../utils/seriesNews';
 import { progress, rowsAfter } from '../utils/progress';
 import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
+import type { SpecialGame } from '../utils/specialGame';
 import { useStandings, useTeamStandings } from '../utils/standings';
-import { MIN_RANKED, useDateFmt, type useMatchup } from './GameDay';
+import { MIN_RANKED, useDateFmt, useSpecialGame, type useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
 
 const TITLE = 'font-condensed text-[20px] font-bold leading-[1.15] text-slate-900';
@@ -73,8 +74,24 @@ function Side({ story }: { story: TeamStory }) {
   );
 }
 
+/** What makes the game more than another one, ahead of the rest of the news. */
+function SpecialPart({ special }: { special?: SpecialGame }) {
+  const { t } = usePrefs();
+  if (!special) return null;
+  return (
+    <div className="mt-4 rounded-xl bg-[color-mix(in_srgb,#f5b301_16%,transparent)] px-3.5 py-3">
+      <p className="flex items-center gap-1.5 text-[13px] font-bold text-[#8a5a00] dark:text-[#f5b301]">
+        <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+        {t('Special game')}
+      </p>
+      <h3 className={`${TITLE} mt-0.5 mb-1`}>{special.title}</h3>
+      {special.text && <p className={TEXT}>{special.text}</p>}
+    </div>
+  );
+}
+
 /** A piece of news about a game. It stays folded on this device if you fold it. */
-function NewsCard({ title, foldKey, lead, children, note }: { title: string; foldKey: string; lead: string; children: ReactNode; note?: string }) {
+function NewsCard({ title, foldKey, lead, special, children, note }: { special?: SpecialGame; title: string; foldKey: string; lead: string; children: ReactNode; note?: string }) {
   const { t } = usePrefs();
   const [open, toggle] = useFold(foldKey);
   return (
@@ -89,6 +106,7 @@ function NewsCard({ title, foldKey, lead, children, note }: { title: string; fol
       {open && (
         <>
           <p className="text-[17px] font-semibold leading-[1.45] text-slate-900 text-pretty">{lead}</p>
+          <SpecialPart special={special} />
           <div className="@min-[600px]:grid @min-[600px]:grid-cols-2 @min-[600px]:gap-x-6">{children}</div>
           {note && <p className="mt-3.5 text-[12.5px] leading-snug text-slate-500">{note}</p>}
         </>
@@ -105,6 +123,7 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
   const { injured } = useInjuries(ERA.id);
   const standings = useTeamStandings(ERA.id, m.season);
   const saved = useStandings(ERA.id, m.season);
+  const special = useSpecialGame(m);
   const { myTeam, rival, focus: day, game, season } = m;
   if (!myTeam || !rival || !day || !game) return null;
 
@@ -137,11 +156,11 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
     const latest = !regular.some(([d, g]) => d > day && g.result);
     const then = latest ? undefined : rowsAfter(saved, myTeam, regular.filter(([d]) => d <= day).length);
     const moves = latest ? progress(base, saved, teams, saved?.rows, season, m.day) : then && progress(base, saved, teams, then.rows, season, then.day);
-    const input = { ...base, moves, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame };
+    const input = { ...base, moves, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame, seriesTold: special?.series };
     const report = gameReport({ ...input, series: series && seriesReport(input, full, series, rows) });
     const narrow = report.parts.filter((p) => !p.last && !p.next);
     return (
-      <NewsCard title={t('The report')} foldKey="ui-game-day-report-open" lead={report.lead}>
+      <NewsCard title={t('The report')} foldKey="ui-game-day-report-open" lead={report.lead} special={special}>
         {report.parts.map((p) => (
           <Block key={p.title} wide={Boolean(p.last || p.next) || (narrow.length % 2 === 1 && p === narrow[narrow.length - 1])} head={<h3 className={TITLE}>{p.title}</h3>}>
             {p.last && <Last list={p.last} />}
@@ -176,6 +195,7 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
       title={t('The preview')}
       foldKey="ui-game-day-story-open"
       lead={preview.lead}
+      special={special}
       note={preview.missing ? t('With a photo of your standings, the preview tells how the rival is doing in your save.') : undefined}
     >
       <Side story={preview.me} />
