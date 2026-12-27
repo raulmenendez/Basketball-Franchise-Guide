@@ -1,10 +1,11 @@
 import { Check, ChevronUp } from 'lucide-react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ERA } from '../data/era';
 import { isSeasonReady } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, TradeDecisionStatus } from '../types/nba';
 import { addDays, agendaDateOf, AgendaItem, agendaItems, isDecided, seasonWindow } from '../utils/agenda';
+import { useSwipeAway } from '../utils/useSwipeAway';
 import { KIND_LABEL, useItemText } from './AgendaView';
 import { UndoBar, useUndo } from './UndoBar';
 
@@ -44,9 +45,13 @@ function useDates() {
 /** Height the strip takes above the bottom bar; other floating bars move up by it. */
 const DOCK = '96px';
 
+/** Swiped away: it stays hidden in every section until the app is loaded again, so it is not stored. */
+let swipedAway = false;
+
 /**
  * Phones and portrait tablets: the next Agenda task, docked above the bottom bar in every section, so the
  * Agenda is never more than a glance away. Tap it to open the Agenda; ✓ marks it done in MyNBA.
+ * A swipe to either side puts it away until the next time the app is loaded.
  */
 export function NextUpStrip({ state, onDecide, onOpenAgenda }: NextUpProps) {
   const { t, lang } = usePrefs();
@@ -55,7 +60,9 @@ export function NextUpStrip({ state, onDecide, onOpenAgenda }: NextUpProps) {
   const undo = useUndo();
   const { ready, savedDay, day, due, upcoming } = useNextUp(state);
   const item = due[0] ?? upcoming[0];
-  const visible = ready && !!item;
+  const [away, setAway] = useState(swipedAway);
+  const swipe = useSwipeAway(() => { swipedAway = true; setAway(true); });
+  const visible = ready && !!item && !away;
 
   useEffect(() => {
     document.documentElement.style.setProperty('--dock', visible ? DOCK : '0px');
@@ -80,7 +87,7 @@ export function NextUpStrip({ state, onDecide, onOpenAgenda }: NextUpProps) {
   return (
     <>
       <div className="lg:hidden fixed left-0 right-0 z-30 px-3 bottom-[calc(4rem+28px+env(safe-area-inset-bottom))]">
-        <div className="max-w-2xl mx-auto flex items-stretch rounded-2xl overflow-hidden bg-brand-navy text-[#fff] shadow-xl ring-1 ring-[#fff]/10 dark:bg-[#1b2d4d]">
+        <div {...swipe} className="max-w-2xl mx-auto flex items-stretch rounded-2xl overflow-hidden bg-brand-navy text-[#fff] shadow-xl ring-1 ring-[#fff]/10 dark:bg-[#1b2d4d]">
           <span className={`w-1 shrink-0 ${bar}`} aria-hidden="true" />
           <button
             type="button"
