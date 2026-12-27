@@ -1,3 +1,4 @@
+import { CalendarSquare, readCalendarSquares } from './calendarSquares';
 import type { WL } from './standings';
 
 /**
@@ -551,6 +552,8 @@ export interface ReadMatchup {
   day: string;
   rival: string | null;
   away: boolean | null;
+  /** Its square in the photo, with the rival's logo. */
+  square?: CalendarSquare;
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -587,7 +590,19 @@ const med = (xs: number[], fallback: number) => {
  */
 function calendarLabels(words: OcrWord[], seasonStartYear: number) {
   const labels: { day: string; x: number; y: number; h: number }[] = [];
-  for (let i = 0; i < words.length - 1; i++) {
+  const add = (month: number, n: number, w: OcrWord) => {
+    const d = new Date(Date.UTC(month >= 6 ? seasonStartYear : seasonStartYear + 1, month, n, 12));
+    if (n >= 1 && d.getUTCMonth() === month) labels.push({ day: iso(d), x: w.x0, y: w.y0, h: w.y1 - w.y0 });
+  };
+  for (let i = 0; i < words.length; i++) {
+    // Read as one word, often with letters for digits: «Oct27», «Novi3», «Novis».
+    const glued = words[i].text.match(/^([A-Za-z]{3})([\dIilsSoO]{1,2})[^\dA-Za-z]?$/);
+    const start = glued ? MONTHS.indexOf(glued[1].toLowerCase()) : -1;
+    if (glued && start >= 0) {
+      add(start, Number(glued[2].replace(/[Iil]/g, '1').replace(/[sS]/g, '5').replace(/[oO]/g, '0')), words[i]);
+      continue;
+    }
+    if (i === words.length - 1) break;
     const month = monthOf(words[i].text);
     if (month === null) continue;
     const next = words[i + 1];
@@ -595,10 +610,7 @@ function calendarLabels(words: OcrWord[], seasonStartYear: number) {
     const h = words[i].y1 - words[i].y0;
     if (!/^\d{1,2}[^\d]?$/.test(next.text) || n < 1 || n > 31) continue;
     if (Math.abs(next.y0 - words[i].y0) > h || next.x0 - words[i].x1 > h * 2.5) continue;
-    const year = month >= 6 ? seasonStartYear : seasonStartYear + 1;
-    const d = new Date(Date.UTC(year, month, n, 12));
-    if (d.getUTCMonth() !== month) continue;
-    labels.push({ day: iso(d), x: words[i].x0, y: words[i].y0, h });
+    add(month, n, words[i]);
   }
   return labels;
 }
@@ -635,6 +647,10 @@ interface CalendarGrid {
   first: string;
   /** Day of the square a score at (x, y) is in. `right`: how far right of the label it may sit, in squares. */
   dayAt: (x: number, y: number, right?: number) => string;
+  /** Every day from the first row with a label to the last one. */
+  days: string[];
+  /** Where the label of a day starts, and how far the next column and the next row are. */
+  at: (day: string) => { x: number; y: number; right: number; down: number };
 }
 
 /**
@@ -676,6 +692,16 @@ function calendarGrid(labels: { day: string; x: number; y: number }[]): Calendar
           used: pts.length,
           error,
           first: dayOf(origin + Math.min(...pts.map((p) => p.row * 7 + p.col))),
+          days: (() => {
+            const rows = pts.map((p) => p.row);
+            const top = Math.min(...rows);
+            return Array.from({ length: 7 * (Math.max(...rows) - top + 1) }, (_, i) => dayOf(origin + 7 * top + i));
+          })(),
+          at: (day) => {
+            const n = num(day) - origin;
+            const [col, row] = [((n % 7) + 7) % 7, Math.floor(n / 7)];
+            return { x: fx[0] + fx[1] * col + fx[2] * row, y: fy[0] + fy[1] * col + fy[2] * row, right: fx[1], down: fy[2] };
+          },
           dayAt: (x, y, right = 0) => {
             const dx = x - fx[0];
             // The score sits a bit under half a row below its day's label.
@@ -798,13 +824,8 @@ const MONTH_NAMES = [
   'december',
 ];
 
-/**
- * The line above the calendar: «FINAL RESULT: 76ers beat Bulls 111-90 · November 1st, 1991», the
- * result of the selected day (whose own square, in pink, is hard to read).
- */
-export function parseCalendarBanner(text: string, seasonStartYear: number, myNames: string[]): ReadGame | null {
-  const result = text.match(/([^\n:;]+?)\s+beat\s+([^\n]+?)\s+(\d{2,3})\s*[-–—~]\s*(\d{2,3})/i);
-  if (!result) return null;
+/** The day written in full above the calendar. */
+function bannerDay(text: string, seasonStartYear: number): string | null {
   // "1st" can come out as "Ist", and stuck to the month. Other ordinals ("Power Rank 1st") are not dates.
   const dates = [...text.matchAll(/([A-Z][a-z]{2,8})\s*([\dIil|]{1,2})\s*(?:st|nd|rd|th)\b/g)].map((m) => ({
     month: MONTH_NAMES.findIndex((name) => fuzzyFind(letters(m[1]), name) <= 1),
@@ -814,14 +835,36 @@ export function parseCalendarBanner(text: string, seasonStartYear: number, myNam
   if (!date) return null;
   const { month, n } = date;
   const d = new Date(Date.UTC(month >= 6 ? seasonStartYear : seasonStartYear + 1, month, n, 12));
-  if (d.getUTCMonth() !== month) return null;
+  return d.getUTCMonth() === month ? iso(d) : null;
+}
+
+/**
+ * The line above the calendar: «FINAL RESULT: 76ers beat Bulls 111-90 · November 1st, 1991», the
+ * result of the selected day (whose own square, in pink, is hard to read).
+ */
+export function parseCalendarBanner(text: string, seasonStartYear: number, myNames: string[]): ReadGame | null {
+  const result = text.match(/([^\n:;]+?)\s+beat\s+([^\n]+?)\s+(\d{2,3})\s*[-–—~]\s*(\d{2,3})/i);
+  if (!result) return null;
+  const day = bannerDay(text, seasonStartYear);
+  if (!day) return null;
   const won = Number(result[3]);
   const lost = Number(result[4]);
   if (won <= lost || lost < 40 || won > 200) return null;
   const mine = (side: string) => matchTeam(side, [{ id: 'mine', names: myNames }]) !== null;
   const iWon = mine(result[1]);
   if (iWon === mine(result[2])) return null;
-  return { day: iso(d), score: iWon ? [won, lost] : [lost, won] };
+  return { day, score: iWon ? [won, lost] : [lost, won] };
+}
+
+/** «GAME DAY: Pistons @ Bulls · October 30th, 1992»: the game of the selected day, not played yet. */
+export function parseCalendarGameDay(text: string, seasonStartYear: number, myNames: string[], rivals: TeamNames[]): ReadMatchup | null {
+  const m = text.match(/DAY\s*:?\s*([^\n@:]{3,30}?)\s*@\s*([^\n@(]{3,30})/i);
+  const day = m && bannerDay(text, seasonStartYear);
+  if (!m || !day) return null;
+  const mine = (side: string) => matchTeam(side, [{ id: 'mine', names: myNames }]) !== null;
+  const away = mine(m[1]);
+  if (away === mine(m[2])) return null;
+  return { day, rival: matchTeam(away ? m[2] : m[1], rivals), away };
 }
 
 /** «Record: 20-4», at the foot of the calendar. */
@@ -829,6 +872,17 @@ function parseRecord(text: string): WL | null {
   const m = text.match(/Record:?\s*(\d{1,2})\s*[-–—~]\s*(\d{1,2})\b/i);
   const wl = m ? { w: Number(m[1]), l: Number(m[2]) } : null;
   return wl && wl.w + wl.l > 0 && wl.w + wl.l <= 82 ? wl : null;
+}
+
+/** The squares with a game in a photo, by their color and logo (see calendarSquares.ts). Needs the day labels in a clear grid. */
+export async function calendarSquares(file: Blob, reading: PhotoReading, seasonStartYear: number): Promise<CalendarSquare[]> {
+  const grid = calendarGrid(calendarLabels(reading.words, seasonStartYear));
+  if (!grid) return [];
+  return readCalendarSquares(file, grid.days, (day) => {
+    const { x, y, right, down } = grid.at(day);
+    const b = reading.toPhoto({ x0: x, y0: y, x1: x + right, y1: y + down });
+    return { x: b.x0, y: b.y0, right: b.x1 - b.x0, down: b.y1 - b.y0 };
+  });
 }
 
 /** What the reader knows about your season before reading a calendar. */
@@ -893,7 +947,11 @@ export async function readCalendarPhoto(
   const reading = first ?? (await readPhoto(file, passProgress(0, onProgress)));
   const texts = [reading.text];
   const passes = [parseCalendarWords(reading.words, seasonStartYear)];
+  let squares = rivals ? await calendarSquares(file, reading, seasonStartYear) : [];
   const upcoming = [rivals ? parseCalendarMatchups(reading.words, seasonStartYear, rivals) : []];
+  // In a square with a logo, three letters are more often a misread drawing than a team.
+  const longNames = (rivals ?? []).map((r) => ({ ...r, names: r.names.filter((n) => n.length > 3) }));
+  const named = [rivals ? parseCalendarMatchups(reading.words, seasonStartYear, longNames) : []];
   const start = firstDay(reading.words, seasonStartYear);
   const collect = () => {
     const votes = new Map<string, ReadGame[]>();
@@ -914,6 +972,16 @@ export async function readCalendarPhoto(
       const old = matchups.get(u.day);
       matchups.set(u.day, { day: u.day, rival: old?.rival ?? u.rival, away: old?.away ?? u.away });
     }
+    if (squares.length >= 3) {
+      // The color says which days have a game and where; the words only add the rival, by its whole name.
+      const today = texts.map((x) => parseCalendarGameDay(x, seasonStartYear, myNames, longNames)).find(Boolean);
+      const words = new Map(named.flat().map((u) => [u.day, u.rival]));
+      const list = squares.map((square): ReadMatchup => {
+        const now = today?.day === square.day ? today : undefined;
+        return { day: square.day, rival: now?.rival ?? words.get(square.day) ?? null, away: square.away ?? now?.away ?? null, square };
+      });
+      return { games, missing, matchups: list };
+    }
     return { games, missing, matchups: [...matchups.values()].sort((p, q) => p.day.localeCompare(q.day)) };
   };
   let found = collect();
@@ -923,11 +991,17 @@ export async function readCalendarPhoto(
     return m && Number(m[1]) >= 40 !== Number(m[2]) >= 40 && Math.max(Number(m[1]), Number(m[2])) >= 60;
   });
   for (const [i, opts] of extraPasses(gridBox(reading, seasonStartYear)).entries()) {
-    if (found.games.length + found.matchups.length && !found.missing.length && !((cutScore || !gameDays.length) && i === 0)) break;
+    if (!(rivals && squares.length < 3) && found.games.length + found.matchups.length && !found.missing.length && !((cutScore || !gameDays.length) && i === 0)) break;
     const again = await readPhoto(file, passProgress(i + 1, onProgress), opts);
     texts.push(again.text);
     passes.push(parseCalendarWords(again.words, seasonStartYear));
-    if (rivals) upcoming.push(parseCalendarMatchups(again.words, seasonStartYear, rivals));
+    if (rivals) {
+      upcoming.push(parseCalendarMatchups(again.words, seasonStartYear, rivals));
+      named.push(parseCalendarMatchups(again.words, seasonStartYear, longNames));
+      const seen = await calendarSquares(file, again, seasonStartYear);
+      // A row whose labels were not read the first time.
+      squares = [...squares, ...seen.filter((q) => !squares.some((o) => o.day === q.day))].sort((p, q) => p.day.localeCompare(q.day));
+    }
     found = collect();
   }
   onProgress?.(1);

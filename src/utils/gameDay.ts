@@ -72,7 +72,16 @@ const SCHEDULES: Partial<Record<string, () => Promise<{ default: unknown }>>> = 
   'modern:2026-27': () => import('../data/gameDay/schedule-modern-2026-27.json'),
 };
 
-export const realScheduleAvailable = (era: EraId, season: SeasonId) => Boolean(SCHEDULES[`${era}:${season}`]);
+/** First season of each era, the only one 2K plays with the real schedule. */
+const FIRST = Object.fromEntries(Object.keys(SOURCES).map((key) => key.split(':'))) as Partial<Record<EraId, SeasonId>>;
+
+/**
+ * Seasons after the first one of an era or of the Current Season: 2K makes up their schedule (seen in
+ * the Jordan Era: its 1992–93 has nothing to do with the real one), so you upload it from your save.
+ */
+export const ownCalendar = (era: EraId, season: SeasonId) => season > (FIRST[era] ?? season);
+
+export const realScheduleAvailable = (era: EraId, season: SeasonId) => Boolean(SCHEDULES[`${era}:${season}`]) && !ownCalendar(era, season);
 
 /** A team's real schedule that season, as games to import (null when there is none). */
 export async function loadRealSchedule(era: EraId, season: SeasonId, teamId: string): Promise<[string, Game][] | null> {
@@ -177,17 +186,11 @@ export function headToHead(realList: RealGame[] | undefined, games: [string, Gam
   };
 }
 
-/**
- * Seasons after the Current Season: 2K makes up their schedule, so you upload it from your save.
- * The Eras are not among them.
- */
-export const ownCalendar = (era: EraId, season: SeasonId) => era === 'modern' && season > '2026-27';
-
 /** Regular-season games of a team. */
 export const SEASON_GAMES = 82;
 
-/** Averages to preview the games with: those seasons go on with the Current Season's, the last real ones. */
-const sourceKey = (era: EraId, season: SeasonId) => (ownCalendar(era, season) ? 'modern:2026-27' : `${era}:${season}`);
+/** Averages to preview the games with: the later seasons go on with the ones of the first. */
+const sourceKey = (era: EraId, season: SeasonId) => `${era}:${ownCalendar(era, season) ? FIRST[era] : season}`;
 
 export const gameDayAvailable = (era: EraId, season: SeasonId) => Boolean(SOURCES[sourceKey(era, season)]);
 

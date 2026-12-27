@@ -6,6 +6,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { ERA } from '../data/era';
 import { useTeamLook } from '../teamLook';
 import { Game, ownCalendar } from '../utils/gameDay';
+import { KnownLogo, knownLogos, LogoPrint, printOfImport, rememberLogos, sameLogo, teamOfLogo } from '../utils/calendarSquares';
 import { CalendarReading, readCalendarPhoto } from '../utils/photoOcr';
 import { postseasonStart } from '../utils/agenda';
 import { WL } from '../utils/standings';
@@ -67,6 +68,8 @@ interface Row {
   missing?: boolean;
   /** A game your calendar does not have (you upload it from the second season on): its rival, to check. */
   pick?: { rival: string; away: boolean; /** The photo says who and where. */ sure: boolean; /** With no result yet. */ next?: boolean };
+  /** The rival's logo in the photo. */
+  logo?: { print: LogoPrint; picture: string };
 }
 
 /** Results read from calendar photos, matched with your games by day, to check before saving. */
@@ -76,6 +79,29 @@ export function useCalendarReview(m: Matchup) {
   /** Games already in your calendar just like the photo has them. */
   const [known, setKnown] = useState(0);
   const own = ownCalendar(ERA.id, m.season);
+  // Logos whose team is known: yours if you imported them, and the ones of other photos you checked.
+  const { getLook } = useTeamLook();
+  const logos = useRef<KnownLogo[]>([]);
+  useEffect(() => {
+    if (!own) return;
+    let alive = true;
+    logos.current = knownLogos(ERA.id);
+    const teams = seasonTeams(m.season).filter((x) => x.id !== m.myTeam);
+    void Promise.all(
+      teams.map(async ({ id }): Promise<KnownLogo | null> => {
+        const url = getLook(id, m.season)?.logo;
+        const logo = url ? await printOfImport(url) : null;
+        return logo && { team: id, logo };
+      }),
+    ).then((list) => alive && logos.current.push(...list.filter((x) => x !== null)));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [own, m.season, m.myTeam]);
+  /** Logos whose rival these photos tell, and the ones of games you already had. */
+  const seen = useRef<KnownLogo[]>([]);
+  const checked = useRef<KnownLogo[]>([]);
   /** What the reader needs to know to notice what it could not read. */
   const context = {
     seasonStartYear: Number(m.season.slice(0, 4)),
@@ -85,7 +111,16 @@ export function useCalendarReview(m: Matchup) {
       ? namesFor(seasonTeams(m.season).filter((x) => x.id !== m.myTeam), m.season).map((x) => ({ ...x, names: [...x.names, x.id] }))
       : undefined,
   };
-  const merge = ({ games, missing, matchups, record }: CalendarReading) => {
+  const merge = ({ games, missing, matchups: read, record }: CalendarReading) => {
+    const matchups = read.map((u) => {
+      const mine = m.allGames[u.day]?.rival;
+      const rival = mine ?? u.rival;
+      if (u.square && rival) seen.current.push({ team: rival, logo: u.square.logo });
+      if (u.square && mine) checked.current.push({ team: mine, logo: u.square.logo });
+      return { ...u };
+    });
+    // The rivals this same photo tells help with its other squares.
+    for (const u of matchups) if (!u.rival && u.square) u.rival = teamOfLogo(u.square.logo, [...logos.current, ...seen.current]);
     const inSeason = (day: string) => day >= m.from && day <= m.to;
     const played = new Set(games.map((g) => g.day));
     const next0 = matchups.filter((u) => !played.has(u.day) && inSeason(u.day));
@@ -108,6 +143,7 @@ export function useCalendarReview(m: Matchup) {
           const u = matchups.find((x) => x.day === r.day);
           row.pick = { rival: u?.rival ?? '', away: u?.away ?? false, sure: Boolean(u?.rival) && u?.away !== null };
           row.include = true;
+          if (u?.square) row.logo = { print: u.square.logo, picture: u.square.picture };
         }
         if (at >= 0) next[at] = row;
         else next.push(row);
@@ -121,19 +157,28 @@ export function useCalendarReview(m: Matchup) {
         if (isKnown(u)) continue;
         const pick = { rival: u.rival ?? '', away: u.away ?? false, sure: Boolean(u.rival) && u.away !== null, next: true };
         const at = next.findIndex((x) => x.day === u.day);
-        if (at < 0) next.push({ day: u.day, a: '', b: '', same: false, include: true, pick });
-        else if (next[at].pick && !next[at].pick!.rival) next[at] = { ...next[at], pick: { ...pick, next: next[at].pick!.next } };
+        const logo = u.square && { print: u.square.logo, picture: u.square.picture };
+        if (at < 0) next.push({ day: u.day, a: '', b: '', same: false, include: true, pick, logo });
+        else if (next[at].pick && !next[at].pick!.rival) next[at] = { ...next[at], logo: next[at].logo ?? logo, pick: { ...pick, next: next[at].pick!.next } };
       }
       return next.sort((p, q) => p.day.localeCompare(q.day));
     });
     // Of several photos, the most recent record.
     if (record) setRecordRead((prev) => (prev && prev.w + prev.l >= record.w + record.l ? prev : record));
   };
-  const set = (day: string, p: Partial<Row>) => setRows((prev) => prev.map((r) => (r.day === day ? { ...r, ...p } : r)));
+  const set = (day: string, p: Partial<Row>) =>
+    setRows((prev) => {
+      const row = prev.find((r) => r.day === day);
+      const [was, now] = [row?.pick?.rival, p.pick?.rival];
+      // A rival you choose goes to every game with the same logo.
+      const alike = (r: Row) => Boolean(now && now !== was && r.pick && (r.pick.rival || '') === (was || '') && row?.logo && r.logo && sameLogo(row.logo.print, r.logo.print));
+      return prev.map((r) => (r.day === day ? { ...r, ...p } : alike(r) ? { ...r, pick: { ...r.pick!, rival: now! } } : r));
+    });
   const toSave = rows.filter((r) => r.include && (r.pick ? r.pick.rival && (r.pick.next || validRow(r)) : r.game && validRow(r)));
   /** Games whose rival is still to be chosen. */
   const toPick = rows.filter((r) => r.include && r.pick && !r.pick.rival).length;
-  const save = () =>
+  const save = () => {
+    rememberLogos(ERA.id, [...checked.current, ...toSave.flatMap((r) => (r.pick && r.logo ? [{ team: r.pick.rival, logo: r.logo.print }] : []))]);
     m.importGames(
       toSave.map((r) => {
         const game: Game = r.pick ? { rival: r.pick.rival, ...(r.pick.away ? { away: true } : {}) } : r.game!;
@@ -142,6 +187,7 @@ export function useCalendarReview(m: Matchup) {
         return [r.day, { ...game, score, result: score[0] > score[1] ? 'W' : 'L' }];
       }),
     );
+  };
   const unreadDays = rows.filter((r) => r.missing && !validRow(r)).map((r) => r.day);
   const unread = unreadDays.length;
 
@@ -410,7 +456,7 @@ export function CalendarRows({ review }: { review: CalendarReview }) {
           )}
           {toPick > 0 && (
             <p role="status" className="mt-1 mb-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 px-2.5 py-2 text-[12.5px] leading-snug text-amber-900 dark:text-amber-200">
-              {toPick === 1 ? t('Choose the rival of 1 game: the photo does not show it.') : t('Choose the rival of {n} games: the photo does not show them.', { n: toPick })}
+              {toPick === 1 ? t('Choose the rival of 1 game: its logo is not known yet.') : t('Choose the rival of {n} games: their logos are not known yet. Each one you choose fills the others with the same logo, and the app remembers it.', { n: toPick })}
             </p>
           )}
           {known > 0 && <p className="mt-1 text-[12px] text-slate-500">{known === 1 ? t('1 game was already in your calendar.') : t('{n} games were already in your calendar.', { n: known })}</p>}
@@ -512,6 +558,7 @@ function RivalPick({ row, review }: { row: Row; review: CalendarReview }) {
       >
         {pick.away ? '@' : 'vs'}
       </button>
+      {row.logo && <img src={row.logo.picture} alt="" className="shrink-0 w-11 h-9 rounded-md object-cover" />}
       <select
         value={pick.rival}
         onChange={(e) => change({ rival: e.target.value })}

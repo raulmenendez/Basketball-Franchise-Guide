@@ -16,24 +16,23 @@ interface Props {
   onOpenCalendar: () => void;
 }
 
-/** After the Current Season 2K makes up the schedule: asks for yours, month by month, until it is all in. Never in the Eras. */
+/** From the second season on 2K makes up the schedule: asks for yours, month by month, until it is all in. */
 export function UploadSchedule(props: Props) {
   return ownCalendar(ERA.id, props.state.activeSeason) ? <Card {...props} /> : null;
 }
 
-/** The two games the NBA Cup leaves to be set in December do not keep the card open. */
-const WHOLE = SEASON_GAMES - 2;
 
 function Card({ state, onSetDay, onMovePlayer, onOpenCalendar }: Props) {
   const { t, seasonShort } = usePrefs();
   const fmt = useDateFmt();
   const m = useMatchup(state, null, onSetDay);
   const games = m.games.filter(([d]) => d < postseasonStart(m.season)).length;
-  const whole = games >= WHOLE;
+  const y = Number(m.season.slice(0, 4));
+  // The two games the NBA Cup (since 2023) leaves to be set in December do not keep the card open.
+  const whole = games >= SEASON_GAMES - (y >= 2023 ? 2 : 0);
   // Once the last month is in it stays until you leave, with its review open.
   const [asking] = useState(!whole);
   if (!asking || !m.myTeam) return null;
-  const y = Number(m.season.slice(0, 4));
   const months = [10, 11, 12, 1, 2, 3, 4].map((mo) => `${mo > 6 ? y : y + 1}-${String(mo).padStart(2, '0')}`);
   return (
     <section className="mt-2.5 mb-2.5 rounded-2xl border border-slate-200 bg-white p-3" aria-label={t('Your calendar')}>

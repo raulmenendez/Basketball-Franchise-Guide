@@ -350,7 +350,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
       )}
 
 
-      {/* From the second season on (not in the Eras) 2K makes up the schedule: asks for yours */}
+      {/* From the second season on 2K makes up the schedule: asks for yours */}
       {!run && <UploadSchedule key={season} state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} onOpenCalendar={() => setPickerOpen(true)} />}
 
       {/* Game Day: your next game, during the regular season and the playoffs */}
