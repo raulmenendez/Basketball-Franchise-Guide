@@ -243,6 +243,8 @@ interface ReadOptions {
   crop?: Box;
   /** Compare each pixel with what is around it: reads dark text on light squares too. */
   local?: boolean;
+  /** Read only these characters (a column of numbers). */
+  characters?: string;
 }
 
 interface OcrData {
@@ -397,7 +399,7 @@ export async function readPhoto(file: Blob, onProgress?: (p: number) => void, op
   try {
     const [worker, { image, ...photo }] = await Promise.all([getWorker(), prepare(file, opts)]);
     // Tesseract's own default is one block of text ('6').
-    await worker.setParameters({ tessedit_pageseg_mode: opts.sparse ? '11' : '6', tessedit_char_whitelist: '' });
+    await worker.setParameters({ tessedit_pageseg_mode: opts.sparse ? '11' : '6', tessedit_char_whitelist: opts.characters ?? '' });
     const { data } = await worker.recognize(image, {}, { text: true, blocks: true });
     onProgress?.(1);
     const lines: OcrLine[] = [];

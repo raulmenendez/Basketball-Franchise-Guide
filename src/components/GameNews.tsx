@@ -123,11 +123,11 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
   if (game.result) {
     const realGame = m.realSchedule?.[myTeam]?.find((g) => g[0] === day && g[1] === rival);
     const report = gameReport({ ...base, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame });
-    const narrow = report.parts.filter((p) => !p.last && !p.next).length;
+    const narrow = report.parts.filter((p) => !p.last && !p.next);
     return (
       <NewsCard title={t('The report')} foldKey="ui-game-day-report-open" lead={report.lead}>
         {report.parts.map((p) => (
-          <Block key={p.title} wide={Boolean(p.last || p.next) || narrow === 1} head={<h3 className={TITLE}>{p.title}</h3>}>
+          <Block key={p.title} wide={Boolean(p.last || p.next) || (narrow.length % 2 === 1 && p === narrow[narrow.length - 1])} head={<h3 className={TITLE}>{p.title}</h3>}>
             {p.last && <Last list={p.last} />}
             <p className={TEXT}>{p.text}</p>
             {p.next && <NextGames list={p.next} />}

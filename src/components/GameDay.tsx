@@ -6,6 +6,7 @@ import { useFold } from '../hooks/useFold';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { GameNews } from './GameNews';
+import { GameStatsCard } from './GameStats';
 import NextGame from './NextGame';
 import { useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -76,7 +77,7 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   const season = state.activeSeason;
   const data = useGameDayData(ERA.id, season);
   const { teamId: myTeam, openPicker } = useMyTeam();
-  const { saved, setGame, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id, myTeam ?? '');
+  const { saved, setGame, setStats, setOvr, setRecord, importGames, loadSchedule } = useGameDaySaved(ERA.id, myTeam ?? '');
   const { injured } = useInjuries(ERA.id);
   const { lineups } = useLineups(ERA.id);
   const milestones = useMemo(() => seasonMilestones(season), [season]);
@@ -162,6 +163,7 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
       setGame(d, g);
       if (g?.result && d > day) onSetDay?.(d);
     },
+    setStats,
     h2h,
     /** The real schedule of the season, with its results (null when there is none). */
     realSchedule,
@@ -1467,7 +1469,7 @@ function Replaces({ p }: { p: PlayerProfile }) {
 }
 
 /** Team colour of each side of a matchup, and who wins it on OVR (null when level). */
-function useMatchupColors(myTeam: string, rival: string) {
+export function useMatchupColors(myTeam: string, rival: string) {
   const { getLook } = useTeamLook();
   const ca = getLook(myTeam)?.primary ?? '#334155';
   const look = getLook(rival);
@@ -1906,6 +1908,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
       </section>
 
       <GameNews m={m} />
+
+      {m.game.result && m.allGames[focus] && <GameStatsCard key={focus} game={m.game} myTeam={m.myTeam} onSave={(stats) => m.setStats(focus, stats)} />}
 
       {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={statsSeason(m.data)} myHome={!m.game.away} />}
 

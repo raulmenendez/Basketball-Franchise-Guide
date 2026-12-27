@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { EraId } from '../data/eras';
 import { Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
+import type { GameStats } from './gameStats';
 import { LIVE_RESULTS_EVENT, LIVE_RESULTS_KEY, playedCount, readLiveResults, refreshLiveResults } from './liveResults';
 
 /**
@@ -548,7 +549,13 @@ export interface Game {
   result?: 'W' | 'L';
   /** Final score, when noted: [your points, rival's points]. */
   score?: [number, number];
+  /** Team stats from the end of the game, yours first. */
+  stats?: GameStats;
 }
+
+/** The stats of a game stay when its result is noted again, against the same rival. */
+const keepStats = (game: Game, old: Game | undefined): Game =>
+  old?.stats && !game.stats && game.result && old.rival === game.rival ? { ...game, stats: old.stats } : game;
 
 /** What you note for one team: your games, your W-L and whether its real schedule was loaded. */
 interface TeamSaved {
@@ -837,7 +844,7 @@ export function useGameDaySaved(era: EraId, team: string) {
       const games = { ...mine().games };
       for (const [day, g] of list) {
         const old = games[day];
-        games[day] = old && old.rival === g.rival && !g.result ? { ...old, away: g.away } : g;
+        games[day] = old && old.rival === g.rival && !g.result ? { ...old, away: g.away } : keepStats(g, old);
       }
       put({ games });
     },
@@ -861,9 +868,15 @@ export function useGameDaySaved(era: EraId, team: string) {
     },
     setGame: (day: string, game: Game | null) => {
       const games = { ...mine().games };
-      if (game) games[day] = game;
+      if (game) games[day] = keepStats(game, games[day]);
       else delete games[day];
       put({ games });
+    },
+    /** Notes the team stats of a game already in the calendar, or takes them out with null. */
+    setStats: (day: string, stats: GameStats | null) => {
+      const { stats: _old, ...game } = mine().games[day] ?? {};
+      if (!game.rival) return;
+      put({ games: { ...mine().games, [day]: { ...(game as Game), ...(stats ? { stats } : {}) } } });
     },
     setRecord: (season: SeasonId, rec: { w: number; l: number } | null, noted: { w: number; l: number }) => {
       const records = { ...mine().records };
