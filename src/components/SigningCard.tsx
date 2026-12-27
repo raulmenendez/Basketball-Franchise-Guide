@@ -1,12 +1,10 @@
-import { resolveIdentity, teamFullName } from '../teamLook';
-import { ArrowRight, SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import { TEAM_MAP, TEAMS } from '../data/era';
+import { TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { HistoricalSigning, LeagueLedgerState, Player, TradeDecisionStatus, TradeSignificance } from '../types/nba';
 import { isTeamActiveInSeason, resolvePlayer } from '../utils/rosterEngine';
-import { TeamCrest } from './TeamCrest';
-import { MoreHeading, MoveCard, MoveTag } from './MoveCard';
+import { MoreHeading, MoveCard, useMoveSides } from './MoveCard';
 
 interface SigningCardProps {
   signing: HistoricalSigning;
@@ -41,61 +39,25 @@ export function SigningCard({
   const [altTeam, setAltTeam] = useState('');
 
   const player = resolvePlayer(signing.playerId, customPlayers);
-  const toTeam = TEAM_MAP[signing.toTeamId];
+  const sides = useMoveSides(signing.season);
   // Where the player is now in the live league (may differ from history).
   const fromId = liveTeamId && liveTeamId !== signing.toTeamId ? liveTeamId : signing.fromTeamId;
-  const fromTeam = fromId ? TEAM_MAP[fromId] : undefined;
 
   const otherTeams = TEAMS.filter(
     (tm) => tm.id !== signing.toTeamId && isTeamActiveInSeason(tm.id, signing.season)
   ).sort((a, b) => a.city.localeCompare(b.city));
 
-  // On phones only the nickname ("Lakers") is shown so origin → destination fits on one line.
-  const teamLabel = (teamId: string) => {
-    const look = resolveIdentity(teamId, signing.season);
-    return (
-      <>
-        <span className="sm:hidden">{look?.name ?? teamId}</span>
-        <span className="hidden sm:inline">{teamFullName(teamId, signing.season)}</span>
-      </>
-    );
-  };
-
-  const fromBox = (
-    <div className="flex items-center gap-2 min-w-0" title={fromTeam ? teamFullName(fromTeam.id, signing.season) : undefined}>
-      {fromTeam ? (
-        <>
-          <TeamCrest teamId={fromTeam.id} size="sm" season={signing.season} />
-          <span className="text-[13px] text-slate-600 truncate">{teamLabel(fromTeam.id)}</span>
-        </>
-      ) : (
-        <span className="text-[13px] text-slate-500 italic truncate pr-0.5">
-          {signing.kind === 'international' ? (
-            t('Overseas')
-          ) : (
-            <>
-              <span className="sm:hidden">{t('Free agent')}</span>
-              <span className="hidden sm:inline">{t('Unsigned free agent')}</span>
-            </>
-          )}
-        </span>
-      )}
-    </div>
-  );
-
   return (
     <MoveCard
       date={signing.date}
       displayDate={signing.displayDate}
-      edgeColor={toTeam ? resolveIdentity(toTeam.id, signing.season)?.primary : undefined}
+      sides={sides.signing(signing, fromId)}
+      arrow
       status={status}
       onDecide={(s) => onSetDecision(signing.id, s)}
-      tags={
-        <>
-          <MoveTag level={LEVEL[signing.significance]}>{significance(signing.significance)}</MoveTag>
-          <span className="text-[11.5px] font-semibold text-slate-500">{t(KIND_LABEL[signing.kind])}</span>
-        </>
-      }
+      kind={t(KIND_LABEL[signing.kind])}
+      tag={{ text: significance(signing.significance), level: LEVEL[signing.significance] }}
+      info={signing.contract ? t(signing.contract) : undefined}
       title={player ? player.name : signing.playerId}
       subtitle={player ? `${player.pos}${player.jersey ? ` · #${player.jersey}` : ''}` : undefined}
       more={
@@ -151,23 +113,6 @@ export function SigningCard({
           )}
         </>
       }
-    >
-      {/* From → To */}
-      <div className="mt-2 py-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <div className="flex flex-nowrap items-center gap-2 min-w-0">
-          {fromBox}
-          <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
-          <div className="flex items-center gap-2 min-w-0" title={toTeam ? teamFullName(toTeam.id, signing.season) : undefined}>
-            <TeamCrest teamId={signing.toTeamId} size="sm" season={signing.season} />
-            <span className="text-[13px] font-semibold text-slate-900 truncate">
-              {toTeam ? teamLabel(toTeam.id) : signing.toTeamId}
-            </span>
-          </div>
-        </div>
-        {signing.contract && (
-          <div className="sm:ml-auto font-mono text-[11px] text-slate-500">{t(signing.contract)}</div>
-        )}
-      </div>
-    </MoveCard>
+    />
   );
 }

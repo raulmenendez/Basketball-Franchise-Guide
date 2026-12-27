@@ -6,7 +6,8 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, TradeDecisionStatus } from '../types/nba';
 import { addDays, agendaDateOf, AgendaItem, agendaItems, isDecided, seasonWindow } from '../utils/agenda';
 import { useSwipeAway } from '../utils/useSwipeAway';
-import { KIND_LABEL, useItemText } from './AgendaView';
+import { useItemText } from './AgendaView';
+import { KIND_LABEL } from './MoveCard';
 import { UndoBar, useUndo } from './UndoBar';
 
 interface NextUpProps {
