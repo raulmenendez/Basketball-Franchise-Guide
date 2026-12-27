@@ -19,6 +19,8 @@ export type AgendaMode = 'date' | 'team' | 'league' | 'history';
 
 interface AgendaPageProps {
   mode: AgendaMode;
+  /** The options of this page: always in the column, only on the home screen on phones. */
+  tabs: ReactNode;
   onModeChange: (mode: AgendaMode) => void;
   /** Your league, where it is an option of this page: on wide screens it is a section of its own. */
   league?: ReactNode;
@@ -47,7 +49,7 @@ interface AgendaPageProps {
 }
 
 /** Home: the agenda by date, your team, your league (on phones) and the story of your save. */
-export function AgendaPage({ mode, onModeChange: setMode, league, wide = false, weekAbove = false, notice, shown, onShow, onAdvanceDay, onOpenCalendar, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onAdvance, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
+export function AgendaPage({ mode, tabs, onModeChange: setMode, league, wide = false, weekAbove = false, notice, shown, onShow, onAdvanceDay, onOpenCalendar, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onAdvance, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
   const { t, seasonShort, lang } = usePrefs();
   const { teamId } = useMyTeam();
   // Modern Era: when the app last read the real NBA's moves (it checks on entering the era).
@@ -60,19 +62,6 @@ export function AgendaPage({ mode, onModeChange: setMode, league, wide = false, 
       ? checked.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
       : checked.toLocaleDateString(locale, { day: 'numeric', month: 'short' })
     : null;
-  const tab = (m: AgendaMode, label: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={mode === m}
-      onClick={() => setMode(m)}
-      className={`flex-1 min-h-9 rounded-lg text-[13px] cursor-pointer transition-colors ${
-        mode === m ? 'bg-white text-slate-900 font-semibold shadow-sm' : 'text-slate-500 font-medium hover:text-slate-900'
-      }`}
-    >
-      {label}
-    </button>
-  );
 
   const synced = isCurrentSeason(state.activeSeason) && (
     <p className="text-[11.5px] text-slate-500 flex items-center gap-1.5">
@@ -109,12 +98,9 @@ export function AgendaPage({ mode, onModeChange: setMode, league, wide = false, 
           {synced && <div className="mt-1">{synced}</div>}
         </header>
       )}
-      <div role="tablist" aria-label={t('Season agenda')} className="flex p-[3px] rounded-xl bg-slate-100 mb-4">
-        {tab('date', t(wide ? 'Your day' : 'Day'))}
-        {tab('team', t('Your team'))}
-        {league && tab('league', t('League'))}
-        {tab('history', t('History'))}
-      </div>
+      {/* On phones only the home screen has them, so the other pages do not pile up bars: the Agenda button comes back here */}
+      {(wide || mode === 'date') && tabs}
+      {!wide && mode === 'team' && teamId && <h1 className="mb-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Your team')}</h1>}
       {byDate && !inHero && !inBand && (
         <section className="wk-card" aria-label={t('Your save is on')}>
           {week}

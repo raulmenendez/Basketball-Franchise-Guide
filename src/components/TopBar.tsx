@@ -1,7 +1,7 @@
 import { MyTeamSetting, useMyTeam } from '../myTeam';
 import { useTeamLine } from '../hooks/useTeamLine';
 import { useTeamLook } from '../teamLook';
-import { AArrowUp, CalendarDays, ChevronDown, ClipboardList, Compass, Database, Menu, Moon, Settings, Sun, Trophy, X } from 'lucide-react';
+import { AArrowUp, CalendarDays, ChevronDown, ClipboardList, Compass, Database, Menu, Moon, Settings, Sun, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ERA, hasRealLeague, isCurrentSeason } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -274,7 +274,7 @@ export function TopBar({
 
   return (
     <header className={`hero-bar sticky top-0 z-30 shadow-sm ${overHero ? 'over-hero' : ''}`}>
-      {look && <span className="hero-slab" aria-hidden="true" />}
+      {(look || overHero) && <span className="hero-slab" aria-hidden="true" />}
       <div className="hero-bar-in max-w-[1440px] mx-auto px-3 sm:px-6 h-14 lg:h-16 flex items-center justify-between gap-2 sm:gap-3 lg:gap-8">
         {/* Brand */}
         <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 lg:shrink-0">
@@ -317,7 +317,7 @@ export function TopBar({
         </div>
 
         {/* Phones and tablets: your team, which opens the seasons; on the home screen, and without a team, era · season */}
-        <div className={`lg:hidden on-hero flex-1 min-w-0 h-full flex items-center ${look ? '' : 'justify-center'}`}>
+        <div className={`lg:hidden on-hero flex-1 min-w-0 h-full flex items-center ${look || overHero ? '' : 'justify-center'}`}>
           {inBar ? (
             <SeasonPill state={state} onSelectSeason={onSelectSeason} className="bar-team flex flex-1">
               <HeroCrest look={look} />
@@ -330,7 +330,7 @@ export function TopBar({
               </span>
             </SeasonPill>
           ) : (
-            <SeasonNav state={state} onSelectSeason={onSelectSeason} className={look ? 'bar-season bar-solid' : ''} />
+            <SeasonNav state={state} onSelectSeason={onSelectSeason} className={look || overHero ? 'bar-season bar-solid' : ''} />
           )}
         </div>
 
@@ -345,7 +345,8 @@ export function TopBar({
                 type="button"
                 onClick={() => onSelectTab(item.id)}
                 aria-current={isActive ? 'page' : undefined}
-                className={`relative h-full text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
+                // Apart from the sections of your save
+                className={`${item.id === 'standings' ? 'nav-real' : ''} relative h-full text-sm font-medium transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
                   isActive ? 'text-brand-cream' : 'text-brand-cream/75 hover:text-brand-cream'
                 }`}
               >
@@ -385,30 +386,8 @@ export function TopBar({
               onSelectTab={onSelectTab}
               onExportJson={onExportJson} onImportJson={onImportJson} onResetLedger={onResetLedger} />
           </div>
-          {/* Phones and tablets: the real NBA behind the cup; where there is none, its place keeps the season pill centred */}
-          <button
-            type="button"
-            onClick={() => onSelectTab('standings')}
-            aria-pressed={activeTab === 'standings'}
-            aria-label={badges.standings ? `${t('Real NBA')}, ${badgeLabel(badges.standings, t)}` : t('Real NBA')}
-            title={badges.standings ? `${t('Real NBA')} · ${badgeLabel(badges.standings, t)}` : t('Real NBA')}
-            className={`${leagueLogo ? 'has-lgh-cup' : ''} on-hero relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${hasRealLeague(state.activeSeason) ? '' : 'invisible'} ${
-              activeTab === 'standings'
-                ? 'bg-brand-orange text-brand-navy border-brand-orange'
-                : 'bar-solid text-brand-cream'
-            }`}
-          >
-            {leagueLogo && <img src={leagueLogo} alt="" className="lgh-cup" />}
-            <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />
-            {badges.standings && 'count' in badges.standings && (
-              <span
-                aria-hidden="true"
-                className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-[#dc2626] text-[#fff] text-[10.5px] font-bold leading-[17px] text-center tabular-nums ring-2 ring-brand-navy"
-              >
-                {badges.standings.count > 99 ? '99+' : badges.standings.count}
-              </span>
-            )}
-          </button>
+          {/* Keeps the season pill centred on phones */}
+          {!look && <span className="w-10 sm:hidden" aria-hidden="true" />}
           <button
             type="button"
             onClick={onOpenAgenda}
@@ -441,7 +420,7 @@ export function TopBar({
           </button>
         </div>
       </div>
-      {!look && <div className="h-1 retro-stripes" aria-hidden="true" />}
+      {!look && !overHero && <div className="h-1 retro-stripes" aria-hidden="true" />}
     </header>
   );
 }

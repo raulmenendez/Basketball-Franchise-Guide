@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { useTeamOvrs } from '../hooks/useSeasonView';
 import { useTouch } from '../hooks/useTouch';
+import { isSeasonReady } from '../data/eras';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useLeagueLogo } from '../leagueLogo';
 import { useMyTeam } from '../myTeam';
@@ -47,7 +48,7 @@ import { TeamCrest } from './TeamCrest';
 type Mode = 'East' | 'West' | 'Division' | 'Power';
 const MODES: Mode[] = ['East', 'West', 'Division', 'Power'];
 const MODE_KEY = 'ui-standings-mode';
-/** Your save (home, or its own section on wide screens) or the real NBA (behind the cup). */
+/** Your save (home, or its own section on wide screens) or the real NBA (behind its logo). */
 export type World = 'mine' | 'real';
 type Tab = 'stories' | 'table' | 'results' | 'playoffs';
 const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'playoffs'] };
@@ -215,6 +216,8 @@ export function StandingsView({
     store(MODE_KEY, m);
   };
   const inReal = world === 'real';
+  // On a wide screen the band of your team is right above: a cover would say it twice.
+  const underBand = !inReal && !inHome && Boolean(myTeam) && isSeasonReady(ERA, season);
   const [tab, setTab] = useState<Tab>(() => {
     // Your save opens on the bracket once it is in the playoffs.
     if (!inReal && agendaDay && agendaDay >= postseasonStart(season)) return 'playoffs';
@@ -238,7 +241,7 @@ export function StandingsView({
   const tabs = inReal && !hasRealLeague ? (['playoffs'] as Tab[]) : TABS[world].filter((x) => x !== 'results' || hasDay);
   const shownTab = tabs.includes(tab) ? tab : tabs.includes('table') ? 'table' : tabs[0];
   // Real news since your last look: what you had seen when this screen opened; opening it marks
-  // everything as seen (the cup's counter clears), the strip and the arrows stay for this visit.
+  // everything as seen (its counter clears), the strip and the arrows stay for this visit.
   const [seenBefore] = useState(readRealSeen);
   useEffect(() => {
     if (news && real && inReal) markRealSeen(snapshotOf(real, season));
@@ -483,15 +486,16 @@ export function StandingsView({
   );
 
   return (
-    <div className={inBracket ? 'max-w-5xl' : 'max-w-3xl'}>
+    <div className={`max-lg:mx-auto ${inBracket ? 'max-w-5xl' : 'max-w-3xl'}`}>
       <div className="min-w-0">
-      {leagueLogo && !inHome && (
+      {underBand && <h1 className="sr-only">{t('Your league')}</h1>}
+      {!inHome && !underBand && leagueLogo && (
         <>
           <LeagueHead state={state} world={world} />
           {tools && <div className="mb-2 flex justify-end">{tools}</div>}
         </>
       )}
-      {!leagueLogo && !inHome && <header className="mb-3 flex items-start justify-between gap-3">
+      {!inHome && !underBand && !leagueLogo && <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5" />
@@ -514,7 +518,15 @@ export function StandingsView({
         </div>
       )}
 
-      {!inReal && tabBar}
+      {!inReal &&
+        (underBand ? (
+          <div className="flex items-start gap-3">
+            <div className="flex-1 min-w-0">{tabBar}</div>
+            {tools}
+          </div>
+        ) : (
+          tabBar
+        ))}
       {!inReal && shownTab === 'playoffs' && <MyPlayoffs {...playoffProps} />}
       {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={() => { pick('Power'); pickTab('table'); window.scrollTo({ top: 0 }); }} />}
       {!inReal && shownTab === 'results' && (

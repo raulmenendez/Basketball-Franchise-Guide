@@ -1,7 +1,7 @@
-import { useMemo } from 'react';
+import { type ComponentProps, useEffect, useMemo } from 'react';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
-import { useLeagueLogo } from '../leagueLogo';
+import { LEAGUE, useLeagueLogo } from '../leagueLogo';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import type { LeagueLedgerState } from '../types/nba';
@@ -11,8 +11,9 @@ import { sortStandings, useStandings } from '../utils/standings';
 import LeagueHero, { type LeagueFact } from './LeagueHero';
 import { useDayLabel } from './RealLeague';
 import { seasonTeams } from './StandingsView';
+import { HeroCrest, useHeroWatch } from './TeamHero';
 
-/** Cover of your league or of the real NBA, with who leads each conference and your team; nothing without the logo of the league. */
+/** Cover of your league or of the real NBA, with who leads each conference and your team; nothing without a logo to put on it. */
 export function LeagueHead({ state, world }: { state: LeagueLedgerState; world: 'mine' | 'real' }) {
   const { t } = usePrefs();
   const logo = useLeagueLogo();
@@ -36,7 +37,8 @@ export function LeagueHead({ state, world }: { state: LeagueLedgerState; world: 
         : Object.entries(saved?.rows ?? {}).map(([id, wl]) => ({ id, wl })),
     [real, schedule, realDay, saved],
   );
-  if (!logo) return null;
+  const mine = !real && teamId ? getLook(teamId, season) : null;
+  if (!mine && !logo) return null;
 
   const facts = (['East', 'West'] as const)
     .flatMap((conference) => {
@@ -54,8 +56,8 @@ export function LeagueHead({ state, world }: { state: LeagueLedgerState; world: 
     .sort((a, b) => Number(a.mine) - Number(b.mine));
 
   return (
-    <LeagueHero
-      logo={logo}
+    <Cover
+      art={mine ? <HeroCrest look={mine} /> : <img className="lgh-logo" src={logo!} alt={LEAGUE.name} draggable={false} />}
       real={real}
       eyebrow={real ? t('{season} season', { season }) : `${t('Your save')} · ${season}`}
       title={t(real ? 'Real NBA' : 'Your league')}
@@ -63,4 +65,18 @@ export function LeagueHead({ state, world }: { state: LeagueLedgerState; world: 
       facts={facts}
     />
   );
+}
+
+/** The cover, in line with the bar over it: the one of the real league also paints the status bar of the phone. */
+function Cover(props: Omit<ComponentProps<typeof LeagueHero>, 'titleRef'>) {
+  const title = useHeroWatch();
+  const { real } = props;
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!real || !meta || window.matchMedia('(min-width: 1024px)').matches) return;
+    const before = meta.getAttribute('content') ?? '';
+    meta.setAttribute('content', LEAGUE.color);
+    return () => meta.setAttribute('content', before);
+  }, [real]);
+  return <LeagueHero {...props} titleRef={title} />;
 }
