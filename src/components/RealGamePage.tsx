@@ -1,7 +1,7 @@
 import { ChevronLeft, ExternalLink, Pencil, PlayCircle } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
-import { useTeamLook } from '../teamLook';
+import { useBigLogo, useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
 import type { Game, RealGame } from '../utils/gameDay';
 import { Mark, RealGameInfo, realGameInfo, RealGameSide, realHeadline, SeasonLeader, Stat, STATS, surname } from '../utils/realGame';
@@ -121,6 +121,7 @@ export function RealGamePage({
 }) {
   const { t, lang } = usePrefs();
   const { getLook } = useTeamLook();
+  const [awayLogo, homeLogo] = [useBigLogo(getLook(game.away, season)).src, useBigLogo(getLook(game.home, season)).src];
   const label = useDayLabel();
   const info = useMemo(() => realGameInfo(schedule, game), [schedule, game]);
   const [scoreDay, setScoreDay] = useState<string | null>(null);
@@ -130,7 +131,7 @@ export function RealGamePage({
   const wl = (s: RealGameSide) => `${s.line.wl.w}-${s.line.wl.l}`;
   const side = (s: RealGameSide, home: boolean): GameHeaderSide => {
     const look = getLook(s.id, season);
-    return { name: look?.name ?? s.id, abbr: look?.abbr ?? s.id, logo: look?.logo, color: look?.primary ?? '', color2: look?.secondary, home, record: wl(s) };
+    return { name: look?.name ?? s.id, abbr: look?.abbr ?? s.id, logo: home ? homeLogo : awayLogo, color: look?.primary ?? '', color2: look?.secondary, home, record: wl(s) };
   };
   const { away, home } = info;
   const number = (n: number, digits = 0) => n.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: 'always' } as Intl.NumberFormatOptions);

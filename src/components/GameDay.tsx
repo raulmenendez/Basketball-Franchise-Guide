@@ -8,7 +8,7 @@ import { useMyTeam } from '../myTeam';
 import { GameNews } from './GameNews';
 import { GameStatsCard } from './GameStats';
 import NextGame from './NextGame';
-import { useTeamLook, type TeamLook } from '../teamLook';
+import { useBigLogo, useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openBracket, openStandings, useStandings, useTeamStandings } from '../utils/standings';
 import { addDays, playoffsStart, postseasonEnd, postseasonStart, seasonMilestones } from '../utils/agenda';
@@ -377,6 +377,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   const { getLook } = useTeamLook();
   const me = getLook(myTeam);
   const them = getLook(rival);
+  const [myLogo, theirLogo] = [useBigLogo(me).src, useBigLogo(them).src];
   const standings = useTeamStandings(ERA.id, season);
   const ranked = (id: string) => {
     const s = standings[id];
@@ -410,7 +411,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   const side = (id: string, look: TeamLook | null | undefined, home: boolean, wl: { w: number; l: number } | undefined, five: PlayerProfile[], linked: boolean): GameHeaderSide => ({
     name: look?.name ?? id,
     abbr: look?.abbr ?? id,
-    logo: look?.logo,
+    logo: id === myTeam ? myLogo : theirLogo,
     color: look?.primary ?? '',
     color2: look?.secondary,
     home,
