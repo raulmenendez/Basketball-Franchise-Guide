@@ -173,3 +173,8 @@
     break-after: avoid;
   }
 }
+
+/* Card of a game: the headline comes first. No icon, and no line over it when there is nothing to say (the day is right above) */
+.gd-bare .gh .gh-top { min-height: 0; padding-top: 0.75rem; }
+.gd-bare .gh-when > svg, .gd-bare .gh .gh-top:has(.gh-when > span:empty) { display: none; }
+.gd-bare .gh .gh-top:has(.gh-when > span:empty) + .gh-head { padding-top: 0.9rem; }
