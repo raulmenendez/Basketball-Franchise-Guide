@@ -1,152 +1,115 @@
-import { Check, ChevronUp, MoreHorizontal, RotateCcw, Sun } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Sun } from 'lucide-react';
+import { type ReactNode } from 'react';
+import { PLAYER_MAP } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
-import { TradeDecisionStatus } from '../types/nba';
+import { HistoricalSigning, HistoricalTrade, SeasonId, TradeDecisionStatus } from '../types/nba';
+import MoveArt, { type MoveArtProps, type MoveSide } from './MoveArt';
+import { useTableTeam } from './RealLeague';
+
+export const KIND_LABEL = {
+  en: { trade: 'Trade', signing: 'Signing', retirement: 'Retirement' },
+  es: { trade: 'Traspaso', signing: 'Fichaje', retirement: 'Retirada' },
+} as const;
 
 /** displayDate like «Nov 1, 1991»: the exact day is known. */
 const EXACT_DAY = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/;
 
 /** June–September: offseason moves made before the season tips off. */
-export function isSummerDate(date: string) {
+function isSummerDate(date: string) {
   const month = Number(date.slice(5, 7));
   return month >= 6 && month <= 9;
 }
 
-/** Red / navy / grey importance label shared by trades, signings and retirements. */
-export function MoveTag({ level, children }: { level: 0 | 1 | 2; children: ReactNode }) {
-  const style = level === 2 ? 'bg-red-700 text-white' : level === 1 ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-700';
-  return <span className={`px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wider ${style}`}>{children}</span>;
+/** Team that receives the player named first in the trade's title. */
+function headlineTeamId(trade: HistoricalTrade): string {
+  let best: { team: string; at: number } | null = null;
+  for (const leg of trade.legs) {
+    for (const id of leg.playersIn) {
+      const name = PLAYER_MAP[id]?.name;
+      if (!name) continue;
+      const at = trade.title.indexOf(name);
+      if (at >= 0 && (!best || at < best.at)) best = { team: leg.receivingTeamId, at };
+    }
+  }
+  return best?.team ?? trade.legs[0]?.receivingTeamId ?? trade.teamsInvolved[0];
 }
 
-export function SummerTag() {
-  const { t } = usePrefs();
-  return (
-    <span className="inline-flex items-center gap-1 px-1.5 py-px rounded bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-700/20 text-[10px] font-bold uppercase tracking-wider">
-      <Sun className="w-3 h-3" aria-hidden="true" />
-      {t('Summer')}
-    </span>
-  );
+/** The halves of each kind of move, for the Agenda and for the sections. */
+export function useMoveSides(season: SeasonId) {
+  const { t, pick } = usePrefs();
+  const team = useTableTeam(season);
+  return {
+    /** Each team with what it gets, the one with the player of the headline first. */
+    trade: (trade: HistoricalTrade): MoveSide[] => {
+      const head = headlineTeamId(trade);
+      const named = (leg: HistoricalTrade['legs'][number]) => {
+        // The player of the headline goes in large, not just the first of the list.
+        const at = (n: string) => (trade.title.includes(n) ? trade.title.indexOf(n) : Infinity);
+        const players = leg.playersIn.map((id) => PLAYER_MAP[id]?.name ?? id);
+        const star = players.reduce((a, b) => (at(b) < at(a) ? b : a), players[0]);
+        return players.length ? [star, ...players.filter((n) => n !== star)] : [];
+      };
+      return [...trade.legs]
+        .sort((a, b) => Number(b.receivingTeamId === head) - Number(a.receivingTeamId === head))
+        .map((leg) => {
+          const club = team(leg.receivingTeamId);
+          const [star, ...others] = named(leg);
+          const picks = leg.picksIn.map(pick);
+          // Only picks: they are too long to go in large, so all of them go below.
+          if (!star) return { team: club, over: club.name, name: t(picks.length > 1 ? 'Draft picks' : picks.length ? 'Draft pick' : 'Cash / Cap Relief'), rest: picks.join(', ') || undefined };
+          const rest = [...others, ...picks].join(', ');
+          return { team: club, over: club.name, name: star, rest: rest && `+ ${rest}` };
+        });
+    },
+    /** From where he is to the team he signs with. */
+    signing: (signing: HistoricalSigning, fromId = signing.fromTeamId): MoveSide[] => {
+      const from = fromId ? team(fromId) : undefined;
+      const to = team(signing.toTeamId);
+      return [
+        { team: from, over: t('Coming from'), name: from?.name ?? (signing.kind === 'international' ? t('Overseas') : t('Free agent')) },
+        { team: to, over: t('Signs with'), name: to.name },
+      ];
+    },
+    retirement: (teamId: string): MoveSide[] => [{ team: team(teamId), over: t('Retires with'), name: team(teamId).name }],
+  };
 }
 
-interface MoveCardProps {
+interface MoveCardProps extends Omit<MoveArtProps, 'date' | 'what' | 'labels' | 'onDone' | 'onSkip' | 'onRestore'> {
   date: string;
   displayDate?: string;
-  /** Colour of the left edge: the team the move ends up at. */
-  edgeColor?: string;
-  status: TradeDecisionStatus;
+  /** The Agenda is of one season: there the year goes without saying. */
+  year?: boolean;
+  /** What it is: trade, signing… */
+  kind: ReactNode;
+  /** Off for the ones still to come in the Agenda */
+  actionable?: boolean;
   onDecide: (status: TradeDecisionStatus) => void;
-  /** Labels on the first line (importance, summer, kind…). */
-  tags: ReactNode;
-  title: ReactNode;
-  /** Short line right under the title (position, number…). */
-  subtitle?: ReactNode;
-  /** Always-visible box: who gets what, from → to… */
-  children?: ReactNode;
-  /** Shown under ⋯: context, 2K steps, edit. */
-  more: ReactNode;
 }
 
-/**
- * The compact card used in Trades, Signings and Retirements, built like the
- * Agenda cards: date on the left, coloured left edge, «Done in MyNBA» + «Skip»
- * and a ⋯ button for the rest.
- */
-export function MoveCard({ date, displayDate, edgeColor, status, onDecide, tags, title, subtitle, children, more }: MoveCardProps) {
+/** The card of a move in the Agenda, Trades, Signings and Retirements: MoveArt with the dates and texts of this app. */
+export function MoveCard({ date, displayDate, year = true, kind, actionable = true, onDecide, status, ...art }: MoveCardProps) {
   const { t, lang } = usePrefs();
-  const [moreOpen, setMoreOpen] = useState(false);
-
-  const locale = lang === 'es' ? 'es-ES' : 'en-US';
-  const iso = date.slice(0, 10);
-  const when = new Date(`${iso}T12:00:00`);
   const exact = EXACT_DAY.test((displayDate ?? '').trim());
-  const decided = status !== 'pending';
-
+  const when = new Date(`${date.slice(0, 10)}T12:00:00`);
+  const part = (o: Intl.DateTimeFormatOptions) => when.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', o).replace('.', '');
   return (
-    <article
-      className={`flex gap-2.5 bg-white border-0 border-l-4 rounded-xl p-2.5 sm:p-3 transition-opacity ${
-        status === 'skipped' ? 'opacity-75' : ''
-      }`}
-      style={edgeColor ? { borderLeftColor: edgeColor } : undefined}
-    >
-      <div className="w-11 shrink-0 text-center pt-0.5" aria-hidden="true">
-        <div className="font-condensed text-lg font-bold leading-none text-slate-900">
-          {exact ? when.toLocaleDateString(locale, { day: 'numeric' }) : '≈'}
-        </div>
-        <div className="text-[11px] font-semibold uppercase text-slate-500 mt-0.5">
-          {when.toLocaleDateString(locale, { month: 'short' }).replace('.', '')}
-        </div>
-        <div className="font-mono text-[10px] text-slate-400 mt-0.5">{iso.slice(0, 4)}</div>
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tags}
-          {status === 'executed' && (
-            <span className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-semibold text-emerald-700">
-              <Check className="w-3.5 h-3.5" aria-hidden="true" />
-              {t('Done')}
-            </span>
-          )}
-          {status === 'skipped' && (
-            <span className="ml-auto text-[11.5px] font-semibold text-slate-500">{lang === 'es' ? 'Omitido' : 'Skipped'}</span>
-          )}
-        </div>
-
-        <h3 className="font-display text-[14.5px] sm:text-base font-semibold leading-snug text-slate-900 mt-1 text-balance">
-          {title}
-          {subtitle && <span className="ml-2 font-mono text-xs font-normal text-slate-500 tabular-nums">{subtitle}</span>}
-        </h3>
-
-        {children}
-
-        {moreOpen && (
-          <div className="mt-2 rounded-lg bg-slate-50 border border-slate-200 p-2.5 space-y-2.5 text-[13px] text-slate-600 leading-relaxed">
-            {more}
-          </div>
-        )}
-
-        <div className="flex gap-1.5 mt-2">
-          {decided ? (
-            <button
-              type="button"
-              onClick={() => onDecide('pending')}
-              className="inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-transparent bg-transparent hover:bg-slate-100 text-slate-900 text-[13px] font-medium cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {t('Restore Pending')}
-            </button>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => onDecide('executed')}
-                className="flex-1 sm:flex-none sm:px-4 inline-flex items-center justify-center gap-1.5 min-h-9 rounded-lg bg-brand-navy text-white dark:bg-brand-cream dark:text-brand-navy text-[13px] font-semibold cursor-pointer"
-              >
-                <Check className="w-4 h-4" />
-                {t('Done in MyNBA')}
-              </button>
-              <button
-                type="button"
-                onClick={() => onDecide('skipped')}
-                className="min-h-9 px-3 rounded-lg border border-transparent bg-transparent hover:bg-slate-100 text-slate-900 text-[13px] font-medium cursor-pointer"
-              >
-                {t('Skip')}
-              </button>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setMoreOpen((v) => !v)}
-            aria-expanded={moreOpen}
-            aria-label={moreOpen ? t('Hide details') : t('Show details')}
-            title={moreOpen ? t('Hide details') : t('Show details')}
-            className={`${decided ? 'ml-auto ' : ''}min-h-9 w-9 shrink-0 inline-flex items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-600 hover:bg-slate-100 cursor-pointer`}
-          >
-            {moreOpen ? <ChevronUp className="w-4 h-4" /> : <MoreHorizontal className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-    </article>
+    <MoveArt
+      {...art}
+      status={status}
+      date={exact ? part({ day: 'numeric', month: 'short' }) : `≈ ${part({ month: 'short' })}`}
+      what={
+        <>
+          {year && `${date.slice(0, 4)} · `}
+          {kind}
+          {isSummerDate(date) && <> · <Sun className="inline w-3 h-3 -mt-0.5" aria-hidden="true" /> {t('Summer')}</>}
+          {!exact && !year && ` · ${t('no exact day')}`}
+        </>
+      }
+      onDone={actionable ? () => onDecide('executed') : undefined}
+      onSkip={actionable ? () => onDecide('skipped') : undefined}
+      onRestore={() => onDecide('pending')}
+      labels={{ done: t('Done in MyNBA'), doneShort: t('Done'), skip: t('Skip'), skipped: lang === 'es' ? 'Omitido' : 'Skipped', restore: t('Restore Pending'), showMore: t('Show details'), hideMore: t('Hide details') }}
+    />
   );
 }
 

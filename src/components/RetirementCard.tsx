@@ -1,13 +1,11 @@
-import { resolveIdentity, teamFullName } from '../teamLook';
-import { TEAM_MAP } from '../data/era';
+import { teamFullName } from '../teamLook';
 import {
   HistoricalRetirement,
   Player,
   TradeDecisionStatus,
 } from '../types/nba';
 import { resolvePlayer } from '../utils/rosterEngine';
-import { TeamCrest } from './TeamCrest';
-import { MoreHeading, MoveCard, MoveTag } from './MoveCard';
+import { KIND_LABEL, MoreHeading, MoveCard, useMoveSides } from './MoveCard';
 import { usePrefs } from '../i18n/PreferencesContext';
 
 interface RetirementCardProps {
@@ -25,25 +23,24 @@ export function RetirementCard({
   customPlayers,
   onSetDecision,
 }: RetirementCardProps) {
-  const { t, tier } = usePrefs();
+  const { t, lang, tier } = usePrefs();
 
   const player = resolvePlayer(retirement.playerId, customPlayers);
-  const historicalTeam = TEAM_MAP[retirement.teamId];
+  const sides = useMoveSides(retirement.season);
   const displayTeamId = liveTeamId ?? retirement.teamId;
-  const displayTeam = TEAM_MAP[displayTeamId];
 
   return (
     <MoveCard
       date={retirement.date}
       displayDate={retirement.displayDate}
-      // Left edge in the colour of the team he retires with.
-      edgeColor={resolveIdentity(displayTeamId, retirement.season)?.primary}
+      sides={sides.retirement(displayTeamId)}
       status={status}
       onDecide={(s) => onSetDecision(retirement.id, s)}
-      tags={
-        <MoveTag level={retirement.tier === 'Legend' ? 2 : retirement.tier === 'All-Star' ? 1 : 0}>
-          {tier(retirement.tier)}
-        </MoveTag>
+      kind={KIND_LABEL[lang].retirement}
+      tag={{ text: tier(retirement.tier), level: retirement.tier === 'Legend' ? 2 : retirement.tier === 'All-Star' ? 1 : 0 }}
+      info={
+        // In your save he is on another team
+        displayTeamId !== retirement.teamId ? `${t('Last real team:')} ${teamFullName(retirement.teamId, retirement.season)}` : undefined
       }
       title={player ? player.name : retirement.playerId}
       subtitle={player ? `${player.pos}${player.jersey ? ` · #${player.jersey}` : ''}` : undefined}
@@ -67,23 +64,6 @@ export function RetirementCard({
           </ol>
         </>
       }
-    >
-      <div className="mt-2 py-1.5 flex items-center gap-2 text-[13px] leading-snug">
-        <TeamCrest teamId={displayTeamId} size="sm" season={retirement.season} />
-        <div className="min-w-0 text-slate-600">
-          {t('Last real team:')}{' '}
-          <span className="font-semibold text-slate-900">
-            {historicalTeam ? teamFullName(historicalTeam.id, retirement.season) : retirement.teamId}
-          </span>
-          {liveTeamId && liveTeamId !== retirement.teamId && (
-            <span className="block text-xs text-emerald-700 font-medium">
-              {t('Currently on {team} in live league', {
-                team: displayTeam ? `${displayTeam.city} ${displayTeam.name}` : liveTeamId,
-              })}
-            </span>
-          )}
-        </div>
-      </div>
-    </MoveCard>
+    />
   );
 }

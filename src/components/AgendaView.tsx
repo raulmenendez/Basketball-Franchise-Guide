@@ -4,7 +4,7 @@ import { LeagueDay } from './LeagueDay';
 import type { MovePlayer } from './LineupPhoto';
 import { SyncPhotosButton } from './SyncPhotos';
 import { UploadSchedule } from './UploadSchedule';
-import { ArrowLeftRight, Check, ChevronDown, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, PartyPopper, Play } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ERA, PLAYER_MAP } from '../data/era';
 import { isSeasonReady } from '../data/eras';
@@ -23,6 +23,7 @@ import {
 } from '../utils/agenda';
 import { usePlayoffRun } from '../utils/playoffRun';
 import { resolvePlayer } from '../utils/rosterEngine';
+import { KIND_LABEL, MoveCard, useMoveSides } from './MoveCard';
 import { SwipeRow } from './SwipeRow';
 import { UndoBar, useUndo } from './UndoBar';
 
@@ -51,19 +52,6 @@ interface AgendaViewProps {
   /** Go to your seasons, to close this one. */
   onOpenSeasons?: () => void;
 }
-
-export const KIND_ICON = { trade: ArrowLeftRight, signing: PenLine, retirement: UserMinus } as const;
-export const KIND_LABEL = {
-  en: { trade: 'Trade', signing: 'Signing', retirement: 'Retirement' },
-  es: { trade: 'Traspaso', signing: 'Fichaje', retirement: 'Retirada' },
-} as const;
-export const KIND_COLOR = {
-  trade: 'text-[#1f6f8b] dark:text-[#5fb7d4]',
-  signing: 'text-brand-purple dark:text-[#b69ce0]',
-  retirement: 'text-red-700',
-} as const;
-
-const EXACT_DAY = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/;
 
 /** Upcoming moves shown before "Show all". */
 const LATER_PREVIEW = 4;
@@ -151,96 +139,34 @@ export function AgendaView({ state, shown, onShow, onAdvanceDay, onOpenCalendar,
     );
   }
 
+  const sides = useMoveSides(season);
   const row = (item: AgendaItem, tone: 'late' | 'today' | 'next' | 'done') => {
-    const Icon = KIND_ICON[item.kind];
-    const { title, meta, tag } = text(item, state);
-    const iso = item.date.slice(0, 10);
-    const exact = EXACT_DAY.test(item.displayDate.trim());
-    const left =
-      tone === 'late' ? 'border-l-red-600' : tone === 'today' ? 'border-l-brand-orange' : 'border-l-slate-300';
-    const actionable = tone === 'late' || tone === 'today';
-    const cardClass = `flex gap-2.5 bg-white border border-slate-200 border-l-4 ${left} rounded-xl p-2.5 sm:p-3`;
-    const body = (
-      <>
-        <div className="w-11 shrink-0 text-center pt-0.5" aria-hidden="true">
-          <div className="font-condensed text-lg font-bold leading-none text-slate-900">
-            {exact ? fmt(iso, { day: 'numeric' }) : '≈'}
-          </div>
-          <div className="text-[11px] font-semibold uppercase text-slate-500 mt-0.5">{fmt(iso, { month: 'short' })}</div>
-        </div>
-        <div className="flex-1 min-w-0">
-          <button
-            type="button"
-            onClick={() => onOpenItem(item)}
-            className="block w-full text-left cursor-pointer group focus-visible:outline-2 focus-visible:outline-brand-orange rounded"
-          >
-            <span className={`flex items-center gap-1.5 text-[11.5px] font-semibold ${KIND_COLOR[item.kind]}`}>
-              <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-              {KIND_LABEL[lang === 'es' ? 'es' : 'en'][item.kind]}
-              {tag && (
-                <span className="px-1.5 py-px rounded bg-amber-50 text-amber-700 text-[10px] ring-1 ring-inset ring-amber-300 font-bold uppercase tracking-wider">{tag}</span>
-              )}
-              {!exact && <span className="font-normal text-slate-500">· {t('no exact day')}</span>}
-              {tone === 'done' && (
-                <span className={`ml-auto font-semibold ${item.status === 'executed' ? 'text-emerald-700' : 'text-slate-500'}`}>
-                  {item.status === 'executed' ? t('Done') : lang === 'es' ? 'Omitido' : 'Skipped'}
-                </span>
-              )}
-            </span>
-            <span className="block font-display text-[14.5px] font-semibold leading-snug text-slate-900 mt-0.5 group-hover:underline">
-              {title}
-            </span>
-            <span className="block font-mono text-xs text-slate-500 mt-0.5 truncate">{meta}</span>
-          </button>
-          {actionable && (
-            <div className="flex gap-1.5 mt-2">
-              <button
-                type="button"
-                onClick={() => decide(item, 'executed')}
-                className="flex-1 inline-flex items-center justify-center gap-1.5 min-h-9 rounded-lg bg-brand-navy text-white dark:bg-brand-cream dark:text-brand-navy text-[13px] font-semibold cursor-pointer"
-              >
-                <Check className="w-4 h-4" />
-                {t('Done in MyNBA')}
-              </button>
-              <button
-                type="button"
-                onClick={() => decide(item, 'skipped')}
-                className="min-h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium cursor-pointer hover:border-slate-400"
-              >
-                {t('Skip')}
-              </button>
-            </div>
-          )}
-          {tone === 'done' && (
-            <button
-              type="button"
-              onClick={() => onDecide(item, 'pending')}
-              className="mt-2 inline-flex items-center gap-1.5 min-h-9 px-3 rounded-lg border border-slate-200 bg-white text-slate-900 text-[13px] font-medium cursor-pointer hover:border-slate-400"
-            >
-              <RotateCcw className="w-4 h-4" />
-              {t('Restore Pending')}
-            </button>
-          )}
-        </div>
-      </>
+    const { title, tag } = text(item, state);
+    const player = item.kind === 'trade' ? null : resolvePlayer(item.move.playerId, state.customPlayers);
+    const big = item.kind === 'retirement' ? item.move.tier === 'Legend' : item.move.significance === 'Blockbuster';
+    const card = (
+      <MoveCard
+        sides={item.kind === 'trade' ? sides.trade(item.move) : item.kind === 'signing' ? sides.signing(item.move) : sides.retirement(item.move.teamId)}
+        arrow={item.kind === 'signing'}
+        date={item.date}
+        displayDate={item.displayDate}
+        year={false}
+        late={tone === 'late'}
+        kind={KIND_LABEL[lang === 'es' ? 'es' : 'en'][item.kind]}
+        tag={tag ? { text: tag, level: big ? 2 : 1 } : undefined}
+        title={player?.name ?? title}
+        titleHidden={item.kind === 'trade'}
+        subtitle={player ? `${player.pos}${player.jersey ? ` · #${player.jersey}` : ''}` : undefined}
+        onOpen={() => onOpenItem(item)}
+        status={tone === 'done' ? (item.status ?? 'pending') : 'pending'}
+        actionable={tone === 'late' || tone === 'today'}
+        onDecide={(status) => (status === 'pending' ? onDecide(item, status) : decide(item, status))}
+      />
     );
-    if (tone === 'done') {
-      return (
-        <li key={item.id} className={cardClass}>
-          {body}
-        </li>
-      );
-    }
+    if (tone === 'done') return <li key={item.id}>{card}</li>;
     return (
-      <SwipeRow
-        key={item.id}
-        className={cardClass}
-        doneLabel={t('Done')}
-        skipLabel={t('Skip')}
-        onDone={() => decide(item, 'executed')}
-        onSkip={() => decide(item, 'skipped')}
-      >
-        {body}
+      <SwipeRow key={item.id} className="" doneLabel={t('Done')} skipLabel={t('Skip')} onDone={() => decide(item, 'executed')} onSkip={() => decide(item, 'skipped')}>
+        {card}
       </SwipeRow>
     );
   };
