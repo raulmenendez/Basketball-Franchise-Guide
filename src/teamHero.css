@@ -1,0 +1,145 @@
+/* Your team in the bar and, on the home screen, in a big header under it with the week of your save.
+   The colours come from the team (heroPalette); without one, the ones of the app. */
+:root { --hero-bg: #13233f; --hero-slab: #e8772e; --hero-on-slab: #ffffff; --hero-accent: #e8772e; }
+.dark { --hero-bg: #0b1628; }
+
+/* Pieces of the app that sit on the colour of the team */
+.on-hero { --color-brand-navy: var(--hero-bg); --color-brand-orange: var(--hero-accent); --color-brand-cream: #ffffff; }
+
+.hero-bar { overflow-x: clip; background: var(--hero-bg); color: #fff; }
+.hero-bar-in { position: relative; }
+.hero-slab { position: absolute; top: 0; bottom: 0; right: -30px; width: 104px; background: var(--hero-slab); transform: skewX(-14deg); pointer-events: none; }
+.hero-slab::before { content: ''; position: absolute; top: 0; bottom: 0; left: -15px; width: 6px; background: inherit; }
+.hero-bar .hero-slab { transform-origin: bottom; }
+.hero-bar.over-hero { box-shadow: none; }
+.hero-bar.over-hero .hero-slab { right: max(-17.5vw, -90px); width: min(60.7vw, 340px); }
+/* On the slanted block a see-through button would not be seen */
+.hero-bar .bar-solid { background-color: color-mix(in srgb, var(--hero-bg) 84%, #000); border-color: rgba(255, 255, 255, 0.35); }
+.bar-season { display: flex; align-items: center; height: 40px; padding: 0 3px; border: 1px solid; border-radius: 99px; }
+.bar-season button { border: 0; background: none; }
+
+.hero-crest { flex: none; object-fit: contain; filter: drop-shadow(0 0 0.8px #fff) drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
+.hero-tile { border-radius: 12%; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35)); }
+.hero-abbr { font-family: var(--font-condensed); font-weight: 800; line-height: 1; filter: none; }
+.bar-team { min-width: 0; height: 100%; align-items: center; gap: 11px; padding-left: 2px; color: #fff; text-align: left; cursor: pointer; }
+.bar-team .hero-crest { width: 52px; height: 48px; }
+.bar-team .hero-abbr { display: grid; place-items: center; width: 50px; height: 40px; border: 2px solid #fff; border-radius: 10px; background: rgba(0, 0, 0, 0.2); font-size: 22px; }
+.bar-team > span:last-child { min-width: 0; }
+.bar-team b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-condensed); font-size: 22px; font-weight: 800; line-height: 1; text-transform: uppercase; }
+.bar-team small { display: flex; align-items: center; gap: 4px; margin-top: 3px; font-size: 13px; font-weight: 500; line-height: 1.1; white-space: nowrap; }
+
+.teamhero { background: var(--hero-bg); color: #fff; }
+.th-id { position: relative; overflow: hidden; display: flex; align-items: center; min-height: 158px; padding: 0 16px; }
+.th-id .hero-slab { right: max(-17.5vw, -90px); width: min(60.7vw, 340px); transform-origin: top; }
+.th-id .hero-crest { position: absolute; right: max(-4.9vw, -20px); top: 0; width: min(47.5vw, 230px); height: 152px; }
+.th-id .hero-abbr { right: 3vw; top: 14px; width: auto; height: auto; font-size: min(34vw, 150px); letter-spacing: -0.02em; line-height: 0.9; color: var(--hero-on-slab); }
+.th-text { position: relative; }
+.th-text small { display: block; font-size: 14px; color: rgba(255, 255, 255, 0.9); }
+.th-text h1 { margin: 4px 0 0; font-family: var(--font-condensed); font-size: min(56px, 92vw / var(--len)); font-weight: 800; line-height: 0.93; text-transform: uppercase; white-space: pre-line; }
+.th-text p { margin: 9px 0 0; font-size: 15px; font-weight: 600; }
+.th-text p:empty { display: none; }
+@media (max-width: 379px) { .th-text p { font-size: 13px; } }
+
+/* Phones: edge to edge, right under the bar, with the week of the save inside */
+.home-hero > .teamhero { margin: -1rem calc(50% - 50vw) 1rem; }
+@media (min-width: 640px) {
+  .home-hero > .teamhero { margin-top: -1.5rem; }
+  .hero-bar:not(.over-hero) .hero-slab { width: 172px; }
+  .th-id { min-height: 176px; padding: 0 24px; }
+  .th-id .hero-crest { right: 24px; height: 168px; }
+  .th-id .hero-abbr { height: auto; }
+  .th-text h1 { font-size: 64px; }
+}
+
+/* The week: in the header of your team, or on a card of its own */
+.th-day, .wk-card { --color-brand-navy: color-mix(in srgb, var(--hero-bg) 78%, #000); --color-brand-orange: #ffffff; background: var(--color-brand-navy); color: #fff; }
+.th-day { padding: 0.6rem 0.75rem 0.95rem; }
+.wk-card { overflow: hidden; margin-bottom: 0.75rem; padding: 0.8rem 0.9rem 0.95rem; border-radius: 1rem; }
+.dark .wk-card { box-shadow: inset 0 0 0 1px var(--color-slate-200); }
+.wk { container: wk / inline-size; }
+.wk button, .wk-intro button { cursor: pointer; }
+.wk button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.wk-month { display: flex; align-items: center; gap: 0.5rem; }
+.wk-arrow { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); }
+.wk-arrow:hover { background: rgba(255, 255, 255, 0.24); }
+.wk .wk-arrow:disabled { opacity: 0.35; cursor: default; }
+.wk-date { flex: 1; min-width: 0; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; border-radius: 10px; font-family: var(--font-condensed); font-size: 1.6rem; font-weight: 800; line-height: 1; letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+.wk-date:hover { background: rgba(255, 255, 255, 0.08); }
+.wk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 0.5rem; }
+.wk-day { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; min-height: 92px; padding: 7px 0 6px; border-radius: 12px; }
+.wk-day:hover { background: rgba(255, 255, 255, 0.1); }
+.wk .wk-day:disabled { opacity: 0.35; background: none; cursor: default; }
+.wk-day small { font-size: 12px; line-height: 1.35; color: rgba(255, 255, 255, 0.88); text-transform: capitalize; }
+.wk-day b { font-family: var(--font-condensed); font-size: 1.4rem; font-weight: 800; line-height: 1; }
+.wk-rival { display: grid; place-items: center; height: 28px; }
+.wk-rival.logo { width: 34px; border-radius: 8px; background: #fff; }
+.wk-rival .crest-logo { --crest: 24px !important; }
+.wk-rival .crest-logo img { filter: none; }
+.wk-note { font-family: var(--font-condensed); font-size: 13.5px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.wk-note i { font-style: normal; }
+.wk-day.today { box-shadow: inset 0 0 0 2px #fff; }
+.wk .wk-day.on { background: #fff; color: #14213d; box-shadow: none; }
+.wk-day.on small { color: inherit; }
+.wk-day.on .wk-rival.logo { box-shadow: inset 0 0 0 1px #dfe2e8; }
+.wk-moves { position: absolute; top: 12px; left: calc(50% + 11px); width: 6px; height: 6px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+.wk-day.today .wk-moves { left: calc(50% + 15px); }
+.wk .wk-key { display: flex; align-items: center; gap: 0.6rem; width: calc(100% + 1.8rem); min-height: 44px; margin: 0.6rem -0.9rem -0.95rem; padding: 0 0.9rem; background: rgba(0, 0, 0, 0.2); font-size: 14px; white-space: nowrap; }
+.wk .wk-key:hover { background: rgba(0, 0, 0, 0.3); }
+.wk-key > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wk-key b { flex: none; display: inline-flex; align-items: center; gap: 2px; font-weight: 700; }
+.wk-bar { flex: 1; min-width: 12px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+.wk-bar i { display: block; height: 100%; background: #fff; }
+.th-day .wk .wk-key { width: calc(100% + 1.5rem); margin-inline: -0.75rem; padding: 0 1rem; }
+@container wk (max-width: 400px) { .wk .wk-key { gap: 0.4rem; font-size: 13.5px; letter-spacing: -0.01em; } .wk-bar { min-width: 0; } }
+@container wk (max-width: 364px) { .wk-key > span:first-child { display: none; } }
+@container wk (max-width: 339px) { .wk-note { font-size: 12px; } }
+/* «W 104-98» does not fit in a seventh of a narrow screen */
+@container wk (max-width: 459px) { .wk-note { letter-spacing: -0.02em; } .wk-note i { font-size: 0.88em; } }
+.wk-intro { padding: 0.2rem 0.25rem 0.1rem; }
+.wk-intro small { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.86); }
+.wk-intro b { display: block; margin-top: 0.25rem; font-family: var(--font-display); font-size: 1.1rem; }
+.wk-intro p { margin-top: 0.25rem; font-size: 0.8rem; line-height: 1.4; color: rgba(255, 255, 255, 0.86); }
+.wk-intro button { margin-top: 0.7rem; display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0 1rem; border-radius: 0.5rem; background: #fff; color: #14213d; font-size: 0.88rem; font-weight: 800; }
+
+/* The rest of the league on the day shown */
+.ld { container: ld / inline-size; margin: 1.1rem 0 1rem; }
+.ld-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin: 0 0.15rem 0.5rem; }
+.ld-head h2 { font-family: var(--font-condensed); font-size: 1.4rem; font-weight: 800; line-height: 1.1; color: var(--color-slate-900); }
+.ld-head small { font-size: 0.84rem; color: var(--color-slate-500); }
+.ld ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.ld li { min-width: 0; padding: 0.45rem 0.5rem; border: 1px solid var(--color-slate-200); border-radius: 12px; background: var(--color-white); }
+.ld li > span { display: flex; align-items: center; gap: 0.4rem; min-height: 32px; }
+.ld .crest-logo { --crest: 1.5rem !important; }
+.ld li > span > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 500; letter-spacing: -0.01em; color: var(--color-slate-900); }
+.ld li small { flex: none; font-size: 0.72rem; color: var(--color-slate-500); font-variant-numeric: tabular-nums; }
+.ld-note { margin: 0.5rem 0.15rem 0; font-size: 12px; line-height: 1.4; color: var(--color-slate-500); }
+@container ld (max-width: 420px) { .ld li > span > b { font-family: var(--font-condensed); font-size: 0.95rem; letter-spacing: 0; } .ld li small { font-family: var(--font-condensed); font-size: 0.8rem; font-variant-numeric: normal; } .ld li > span { gap: 0.3rem; } }
+@container ld (max-width: 330px) { .ld ul { grid-template-columns: minmax(0, 1fr); } }
+@container ld (min-width: 640px) { .ld ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* PC: a band between the bar and the strip, with the logo on the left */
+@media (min-width: 1024px) {
+  .hero-bar .hero-slab { display: none; }
+  .bar-team { flex: none; gap: 9px; }
+  .bar-team .hero-crest { width: 46px; }
+  .th-wide { overflow: hidden; border-top: 1px solid rgba(255, 255, 255, 0.22); }
+  .th-wide .th-id { max-width: 1440px; min-height: 0; height: 132px; margin: 0 auto; gap: 1.75rem; padding: 0 2.5rem 0 250px; overflow: visible; }
+  .th-wide .hero-slab { right: auto; left: -50vw; width: calc(50vw + 216px); transform-origin: center; }
+  .th-wide .hero-slab::before { left: auto; right: -15px; }
+  .th-wide .hero-crest { left: 26px; right: auto; top: 6px; width: 180px; height: 120px; }
+  .th-wide .hero-abbr { top: 24px; left: 30px; width: auto; font-size: 96px; }
+  .th-wide h1 { font-size: 56px; white-space: nowrap; }
+  .th-wide dl { display: flex; gap: 2.1rem; margin-left: auto; text-align: center; }
+  .th-wide dl div { display: flex; flex-direction: column; }
+  .th-wide dd { font-family: var(--font-condensed); font-size: 34px; font-weight: 800; line-height: 1; white-space: nowrap; }
+  .th-wide dt { font-size: 13px; }
+  .th-wide .th-day { padding: 0.6rem 0 0; }
+  .th-wide .wk-top { display: grid; grid-template-columns: 215px minmax(0, 1fr); align-items: center; gap: 1.6rem; max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.6rem; }
+  .th-wide .wk-days { gap: 8px; margin: 0; }
+  .th-wide .wk-day { min-height: 88px; }
+  .th-wide .wk .wk-key { width: 100%; margin: 0; padding: 0 max(2.5rem, calc(50vw - 720px + 2.5rem)); }
+  .th-wide .wk-top + div { max-width: 1440px; margin-inline: auto; padding: 0 2.5rem 0.7rem; }
+  .th-wide .wk-intro { max-width: 1440px; margin: 0 auto; padding: 0 2.5rem 0.9rem; }
+  /* The column is as tall as the window under the bars: the band pushes its end out of sight */
+  #top:has(.th-wide) .agenda-scroll { padding-bottom: calc(2rem + 300px); }
+}

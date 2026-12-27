@@ -36,7 +36,7 @@ function shortEraName(id: EraId, t: (text: string) => string) {
 /* Pill: era + season, opens the picker                               */
 /* ------------------------------------------------------------------ */
 
-export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '' }: SeasonNavProps & { tone?: 'dark' | 'light'; className?: string }) {
+export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '', children }: SeasonNavProps & { tone?: 'dark' | 'light'; className?: string; /** Another look for the button: only `className` styles it. */ children?: ReactNode }) {
   const { t, seasonShort } = usePrefs();
   const { eraId } = useEraSwitch();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -57,8 +57,9 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={t('Change era and season ({era} · {season})', { era: t(ERA.name), season: isCurrentSeason(state.activeSeason) ? '' : seasonShort(state.activeSeason) })}
-        className={`inline-flex items-center gap-1.5 h-10 pl-3 pr-2 max-[379px]:pl-2.5 max-[379px]:pr-1.5 max-[379px]:gap-1 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
+        className={children ? className : `inline-flex items-center gap-1.5 h-10 pl-3 pr-2 max-[379px]:pl-2.5 max-[379px]:pr-1.5 max-[379px]:gap-1 rounded-full border whitespace-nowrap min-w-0 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-brand-orange ${base} ${className}`}
       >
+        {children ?? (<>
         <span className="font-condensed font-bold uppercase tracking-wide text-[15px] text-brand-orange leading-none">
           {/* The Current Season's name says it all; the ones you simulate after it go by their year. */}
           {(eraId !== 'modern' || isCurrentSeason(state.activeSeason)) && shortEraName(eraId, t)}
@@ -69,6 +70,7 @@ export function SeasonPill({ state, onSelectSeason, tone = 'dark', className = '
           </span>
         )}
         <ChevronDown className={`w-4 h-4 shrink-0 max-[379px]:w-3.5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </>)}
       </button>
       {open &&
         createPortal(

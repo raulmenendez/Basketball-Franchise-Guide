@@ -4,7 +4,7 @@ import { TeamCrest } from './components/TeamCrest';
 import { ERA, TEAMS } from './data/era';
 import { usePrefs } from './i18n/PreferencesContext';
 import { resolveIdentity } from './teamLook';
-import { teamPalette } from './teamTheme';
+import { heroPalette, teamPalette } from './teamTheme';
 import { SeasonId } from './types/nba';
 import { signInToSync, useCloudSync } from './cloud/sync';
 
@@ -55,6 +55,10 @@ const THEME_VARS = [
   '--stripe-1',
   '--stripe-2',
   '--stripe-3',
+  '--hero-bg',
+  '--hero-slab',
+  '--hero-on-slab',
+  '--hero-accent',
 ];
 
 export function MyTeamProvider({ season, children }: { season: SeasonId; children: ReactNode }) {
@@ -104,7 +108,12 @@ export function MyTeamProvider({ season, children }: { season: SeasonId; childre
     root.style.setProperty('--stripe-1', p.stripes[0]);
     root.style.setProperty('--stripe-2', p.stripes[1]);
     root.style.setProperty('--stripe-3', p.stripes[2]);
-    meta?.setAttribute('content', theme === 'dark' ? p.navyDeep : p.navy);
+    const h = heroPalette(primary, secondary);
+    root.style.setProperty('--hero-bg', h.bg);
+    root.style.setProperty('--hero-slab', h.slab);
+    root.style.setProperty('--hero-on-slab', h.onSlab);
+    root.style.setProperty('--hero-accent', h.accent);
+    meta?.setAttribute('content', h.bg);
   }, [primary, secondary, theme]);
 
   // Leaving the era (back to the start screen) restores the app colours.

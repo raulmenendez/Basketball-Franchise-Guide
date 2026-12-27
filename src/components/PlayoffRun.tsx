@@ -45,14 +45,14 @@ export function PlayoffPath({ run, season }: { run: PlayoffRun; season: SeasonId
                 s.lost
                   ? 'border-[#64748b] bg-[#475569] text-[#fff]'
                   : s.reached
-                    ? 'border-brand-orange bg-brand-orange text-[#fff]'
-                    : 'border-[#4b5563] bg-[#1f2937] text-[#94a3b8]'
+                    ? 'border-brand-orange bg-brand-orange text-brand-navy'
+                    : 'border-[#fff]/40 bg-[#000]/40 text-[#fff]/85'
               } ${s.now ? 'shadow-[0_0_0_4px_color-mix(in_srgb,var(--color-brand-orange)_35%,transparent)]' : ''}`}
             >
               {s.score}
             </span>
-            <span className={`mt-1.5 block truncate text-[11.5px] font-semibold leading-tight ${s.reached ? 'text-[#fff]' : 'text-[#94a3b8]'}`}>{t(s.label)}</span>
-            <span className="block truncate text-[11px] leading-tight text-[#94a3b8]">{s.rival || '\u00a0'}</span>
+            <span className={`mt-1.5 block truncate text-[11.5px] font-semibold leading-tight ${s.reached ? 'text-[#fff]' : 'text-[#fff]/85'}`}>{t(s.label)}</span>
+            <span className="block truncate text-[11px] leading-tight text-[#fff]/85">{s.rival || '\u00a0'}</span>
           </li>
         ))}
       </ol>
