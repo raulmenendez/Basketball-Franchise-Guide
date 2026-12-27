@@ -1,10 +1,11 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { type CSSProperties, useMemo } from 'react';
 import '../teamHero.css';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
+import { inkOn } from '../teamTheme';
 import type { LeagueLedgerState } from '../types/nba';
 import { addDays, agendaDateOf, agendaItems, daysBetween, isDecided, Milestone, seasonMilestones, seasonWindow } from '../utils/agenda';
 import { type Game, useGameDaySaved } from '../utils/gameDay';
@@ -12,7 +13,6 @@ import { usePlayoffRun } from '../utils/playoffRun';
 import { openBracket } from '../utils/standings';
 import { useDateFmt } from './GameDay';
 import { playoffSteps } from './PlayoffRun';
-import { TeamCrest } from './TeamCrest';
 
 const mondayOf = (day: string) => addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
 
@@ -101,24 +101,21 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
       <button
         key={d}
         type="button"
-        className={`wk-day ${d === shown ? 'on' : ''} ${d === today ? 'today' : ''}`}
+        className={`wk-day ${mine ? 'game' : ''} ${d === shown ? 'on' : ''} ${d === today ? 'today' : ''}`}
+        style={rival ? ({ '--c1': rival.primary, '--c2': rival.secondary, '--ink': inkOn(rival.primary) } as CSSProperties) : undefined}
         aria-pressed={d === shown}
         aria-label={label}
         disabled={d < win.start || d > win.end}
         onClick={() => onShow(d)}
       >
-        {/* The word only where it fits: on a phone, your day is the one with the ring */}
+        {/* The word only where it fits: on a phone, your day is the one with its number on white */}
         <small>
           {d === today && <span className="wk-word">{t('Today')}</span>}
           <span className="wk-letter">{fmt(d, { weekday: 'narrow' })}</span>
         </small>
         <b>{Number(d.slice(8))}</b>
-        {mine && (
-          <span className={`wk-rival ${rival?.logo ? 'logo' : ''}`}>
-            <TeamCrest teamId={mine.rival} size="sm" season={season} />
-          </span>
-        )}
-        {mine && <span className="wk-note">{won ? <>{won}{score && <i> {score}</i>}</> : place}</span>}
+        {mine && (rival?.logo ? <img className="wk-logo" src={rival.logo} alt="" draggable={false} /> : <span className="wk-abbr">{rival?.abbr ?? mine.rival}</span>)}
+        {mine && <span className={`wk-note ${mine.result ? mine.result.toLowerCase() : ''}`}>{won ? <>{won}{score && <i> {score}</i>}</> : place}</span>}
         {moves && <i className="wk-moves" title={t('Real moves')} />}
       </button>
     );
