@@ -1,11 +1,14 @@
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
-import { useTeamLook } from '../teamLook';
 import { SeasonId } from '../types/nba';
 import { Bracket, conferenceOf, PlayIn, PlayInGame, PlayoffRun, Series } from '../utils/playoffs';
 import { openBracket } from '../utils/standings';
-import { BracketPanel, Crest, useSeriesText } from './Playoffs';
+import { bracketSeeds, BracketPanel, Crest, useSeriesText } from './Playoffs';
+import { useTableTeam } from './RealLeague';
+import { ResultsGrid, ResultTile } from './ResultsArt';
+import '../otherSeries.css';
+import '../teamHero.css';
 
 /** Pieces of the Agenda during the playoffs: your way through the rounds, your series and the others. */
 
@@ -112,37 +115,22 @@ export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected }
   );
 }
 
-function SeriesRow({ s, season, onOpen }: { s: Series; season: SeasonId; onOpen: (s: Series) => void }) {
+/** A series in the colours of both teams, with their seeds; the whole tile opens it. */
+function SeriesTile({ s, season, seeds, onOpen }: { s: Series; season: SeasonId; seeds: Record<string, number>; onOpen: (s: Series) => void }) {
+  const { t, lang } = usePrefs();
   const text = useSeriesText(season);
-  const side = (id: string, right?: boolean) => (
-    <span className={`flex min-w-0 items-center gap-1.5 ${right ? 'flex-row-reverse' : ''} ${s.winner && s.winner !== id ? 'text-slate-400' : 'text-slate-900'}`}>
-      <Crest id={id} season={season} size={26} dim={Boolean(s.winner && s.winner !== id)} />
-      <span className="truncate text-[13px] font-medium min-[360px]:text-[14px]">{text.name(id)}</span>
-    </span>
-  );
+  const team = useTableTeam(season);
+  const side = (id: string, score: number) => {
+    const seed = seeds[id] && (lang === 'es' ? `${seeds[id]}.º` : `#${seeds[id]}`);
+    return { team: team(id), score, record: [seed, s.winner === id && t('Through')].filter(Boolean).join(' · ') || undefined };
+  };
   return (
-    <li className="border-t border-slate-100 first:border-t-0 dark:border-slate-200">
-      <button
-        type="button"
-        onClick={() => onOpen(s)}
-        aria-label={`${text.title(s)}: ${text.line(s)}`}
-        className="grid min-h-11 w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2"
-      >
-        {side(s.a!)}
-        <b className="font-condensed text-[19px] tabular-nums text-slate-900">
-          {s.x}-{s.y}
-        </b>
-        {side(s.b!, true)}
-      </button>
-    </li>
+    <div className={`os-tile ${s.winner ? 'over' : ''}`}>
+      <ResultTile away={side(s.a!, s.x)} home={side(s.b!, s.y)} />
+      <button type="button" onClick={() => onOpen(s)} aria-label={`${text.title(s)}: ${text.line(s)}`} />
+    </div>
   );
 }
-
-const Card = ({ children, label }: { children: ReactNode; label?: string }) => (
-  <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-2.5" aria-label={label}>
-    {children}
-  </section>
-);
 
 /** The other series: where your next rival comes from, the rest of the round and, folded, the whole bracket. */
 export function OtherSeries({ run, bracket, season, myTeam, onOpen }: { run: PlayoffRun; bracket: Bracket; season: SeasonId; myTeam: string; onOpen: (s: Series) => void }) {
@@ -156,34 +144,35 @@ export function OtherSeries({ run, bracket, season, myTeam, onOpen }: { run: Pla
   const rest = (conf: 'W' | 'E') =>
     // In the first round there would be six more: they are in the bracket.
     round && round > 1 && round < 4 ? bracket.rounds[conf][round - 1].filter((s) => s.a && s.b && s !== run.series && s.key !== run.series?.key && !next.some((n) => n.key === s.key)) : [];
+  const seeds = bracketSeeds(bracket);
   const groups = [
-    { label: run.stage === 'waiting' ? 'Your next rival comes out of here: note who goes through' : 'Your next rival comes out of here', list: next },
-    ...(['E', 'W'] as const).map((c) => ({ label: `In the ${conferenceOf(c)}`, list: rest(c) })),
-    { label: 'Finals', list: round === 4 && !playing && bracket.final.a && bracket.final.b && run.stage === 'out' && run.series?.round !== 4 ? [bracket.final] : [] },
+    { label: 'Your next rival', note: run.stage === 'waiting' ? 'Note who goes through' : 'Comes out of here', list: next },
+    ...(['E', 'W'] as const).map((c) => ({ label: `In the ${conferenceOf(c)}`, note: round === 3 ? 'Conference final' : 'Semifinals', list: rest(c) })),
+    { label: 'Finals', note: '', list: round === 4 && !playing && bracket.final.a && bracket.final.b && run.stage === 'out' && run.series?.round !== 4 ? [bracket.final] : [] },
   ].filter((g) => g.list.length);
   return (
-    <Card label={t('Other series')}>
-      {groups.map((g, i) => (
-        <div key={g.label} className={i ? 'mt-2.5' : ''}>
-          <h4 className={HEAD}>{t(g.label)}</h4>
-          <ul>
+    <section aria-label={t('Other series')}>
+      {groups.map((g) => (
+        <div key={g.label} className={`ld os ${g.list.length > 1 ? 'os-two' : 'os-one'}`}>
+          <div className="ld-head">
+            <h2>{t(g.label)}</h2>
+            {g.note && <small>{t(g.note)}</small>}
+          </div>
+          <ResultsGrid compact={g.list.length > 1}>
             {g.list.map((s) => (
-              <SeriesRow key={s.key} s={s} season={season} onOpen={onOpen} />
+              <SeriesTile key={s.key} s={s} season={season} seeds={seeds} onOpen={onOpen} />
             ))}
-          </ul>
+          </ResultsGrid>
         </div>
       ))}
-      <button
-        type="button"
-        onClick={() => setWhole(!whole)}
-        aria-expanded={whole}
-        className={`flex min-h-10 w-full cursor-pointer items-center justify-between gap-2 text-left ${groups.length ? 'mt-1.5 border-t border-slate-100 pt-1 dark:border-slate-200' : '-my-1'}`}
-      >
-        <span className={HEAD}>{t('Whole bracket')}</span>
-        <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${whole ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
-      {whole && <BracketPanel bare bracket={bracket} season={season} myTeam={myTeam} onOpen={onOpen} />}
-    </Card>
+      <div className="mt-2.5 rounded-2xl border border-slate-200 bg-white px-3 py-1">
+        <button type="button" onClick={() => setWhole(!whole)} aria-expanded={whole} className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 text-left">
+          <span className={HEAD}>{t('Whole bracket')}</span>
+          <ChevronDown className={`h-5 w-5 shrink-0 text-slate-500 transition-transform ${whole ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+        {whole && <BracketPanel bare bracket={bracket} season={season} myTeam={myTeam} onOpen={onOpen} />}
+      </div>
+    </section>
   );
 }
 

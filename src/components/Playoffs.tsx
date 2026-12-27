@@ -139,6 +139,18 @@ interface PanelProps {
 const isIn = (s: Series, team: string | null) => Boolean(team && (s.a === team || s.b === team));
 const lost = (s: Series, id?: string) => Boolean(s.winner && s.winner !== id);
 
+/** Seed of each team in its conference, from the first round. */
+export function bracketSeeds(bracket: Bracket) {
+  const seedOf: Record<string, number> = {};
+  for (const c of CONFS)
+    bracket.rounds[c][0].forEach((s, i) =>
+      [s.a, s.b].forEach((id, k) => {
+        if (id) seedOf[id] = SEED_SLOTS[i * 2 + k];
+      }),
+    );
+  return seedOf;
+}
+
 /** The bracket of the season, with the West first (BracketArt.tsx draws it). */
 export function BracketPanel({ bracket, season, myTeam, real, onOpen, bare }: PanelProps) {
   const { t } = usePrefs();
@@ -153,13 +165,7 @@ export function BracketPanel({ bracket, season, myTeam, real, onOpen, bare }: Pa
     if (!id || !look) return undefined;
     return { id, abbr: look.abbr, name: look.name, logo: big ?? look.logo ?? undefined, color: look.primary, color2: look.secondary, seed: seed ? String(seed) : undefined };
   };
-  const seedOf: Record<string, number> = {};
-  for (const c of CONFS)
-    bracket.rounds[c][0].forEach((s, i) =>
-      [s.a, s.b].forEach((id, k) => {
-        if (id) seedOf[id] = SEED_SLOTS[i * 2 + k];
-      }),
-    );
+  const seedOf = bracketSeeds(bracket);
   const art = (s: Series): ArtSeries => ({
     key: s.key,
     a: team(s.a, s.a ? seedOf[s.a] : undefined, s.round === 4 ? logoA : undefined),
