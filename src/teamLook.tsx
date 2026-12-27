@@ -254,17 +254,22 @@ function indexLogos(keys: string[]): LogoIndex {
 }
 
 /**
- * The logo a team wore in the season ending in `year`. When two ranges touch
- * (Hawks 2008-2015 and 2015-2020) the older logo keeps the shared year, since the
- * new one arrived the following season. With no logo for that year, a file
+ * The logo a team wore in the season ending in `year`: the newest one whose range
+ * covers it. When two ranges touch (Hawks 2008-2015 and 2015-2020) the older logo
+ * keeps the shared year, since the new one arrived the following season. With no logo for that year, a file
  * without years wins, then the closest earlier logo (Seattle keeps its last
  * SuperSonics logo if you never move the team), then the closest later one.
  */
 function pickLogoKey(list: ParsedLogoName[] | undefined, year: number): string | null {
   if (!list?.length) return null;
   const dated = list.filter((l) => l.dated);
-  const covering = dated.filter((l) => l.from <= year && year <= l.to).sort((a, b) => a.from - b.from);
-  if (covering.length) return logoKey(covering[0]);
+  const covering = dated.filter((l) => l.from <= year && year <= l.to).sort((a, b) => b.from - a.from);
+  if (covering.length) {
+    // Newest logo first, except on a shared boundary year, which belongs to the older one.
+    const newest = covering[0];
+    const endingHere = newest.from === year ? covering.find((l) => l !== newest && l.to === year) : undefined;
+    return logoKey(endingHere ?? newest);
+  }
   const any = list.find((l) => !l.dated);
   if (any) return logoKey(any);
   const earlier = dated.filter((l) => l.to < year).sort((a, b) => b.to - a.to);
@@ -280,7 +285,33 @@ function seasonEndYear(season: SeasonId): number {
 }
 
 /** Convert a Blob/File image to a crest-sized data URL. */
-function blobToCrestDataUrl(blob: Blob): Promise<string> {
+async function blobToCrestDataUrl(blob: Blob): Promise<string> {
+  // Fast path: decode straight from the bytes, without a base64 round trip.
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const bmp = await createImageBitmap(blob);
+      const scale = Math.min(1, MAX_LOGO_PX / Math.max(bmp.width, bmp.height));
+      const w = Math.max(1, Math.round(bmp.width * scale));
+      const h = Math.max(1, Math.round(bmp.height * scale));
+      const canvas = document.createElement('canvas');
+      canvas.width = MAX_LOGO_PX;
+      canvas.height = MAX_LOGO_PX;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bmp, (MAX_LOGO_PX - w) / 2, (MAX_LOGO_PX - h) / 2, w, h);
+        bmp.close();
+        return canvas.toDataURL('image/png');
+      }
+      bmp.close();
+    } catch {
+      /* SVG and some formats need the <img> path below */
+    }
+  }
+  return blobToCrestDataUrlViaImg(blob);
+}
+
+function blobToCrestDataUrlViaImg(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -317,7 +348,10 @@ export interface BulkImportResult {
  * seasons it was used by its file name (see parseLogoFilename), so one zip can
  * hold every logo of every franchise, including moved or renamed ones.
  */
-export async function importLogosFromZip(file: File): Promise<{ logos: Record<string, string>; result: BulkImportResult }> {
+export async function importLogosFromZip(
+  file: File,
+  onProgress?: (done: number, total: number) => void
+): Promise<{ logos: Record<string, string>; result: BulkImportResult }> {
   const { BlobReader, ZipReader, BlobWriter } = await import('@zip.js/zip.js');
   const reader = new ZipReader(new BlobReader(file));
   const entries = await reader.getEntries();
@@ -325,6 +359,7 @@ export async function importLogosFromZip(file: File): Promise<{ logos: Record<st
   const logos: Record<string, string> = {};
   const skipped: string[] = [];
 
+  const todo: { read: () => Promise<Blob>; key: string; baseName: string }[] = [];
   for (const entry of entries) {
     if (entry.directory || !entry.getData) continue;
     const name = entry.filename;
@@ -334,13 +369,27 @@ export async function importLogosFromZip(file: File): Promise<{ logos: Record<st
     const parsed = parseLogoFilename(name);
     if (!parsed || parsed.slug === 'nba' || parsed.slug === 'nba-logo') continue;
     if (!known.has(parsed.slug)) { skipped.push(baseName); continue; }
-    try {
-      const blob = await entry.getData(new BlobWriter());
-      logos[logoKey(parsed)] = await blobToCrestDataUrl(blob);
-    } catch {
-      skipped.push(baseName);
-    }
+    const getData = entry.getData.bind(entry);
+    todo.push({ read: () => getData(new BlobWriter()), key: logoKey(parsed), baseName });
   }
+
+  // A few at a time: phones decode images much faster in parallel.
+  let done = 0;
+  onProgress?.(0, todo.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < todo.length) {
+      const { read, key, baseName } = todo[next++];
+      try {
+        const blob = await read();
+        logos[key] = await blobToCrestDataUrl(blob);
+      } catch {
+        skipped.push(baseName);
+      }
+      onProgress?.(++done, todo.length);
+    }
+  };
+  await Promise.all(Array.from({ length: 4 }, worker));
 
   await reader.close();
   return { logos, result: { imported: Object.keys(logos).length, skipped } };
@@ -443,8 +492,11 @@ export function TeamLookProvider({ season, children }: { season: SeasonId; child
         setLogos(next);
       },
       importHistoricLogos: async (incoming) => {
-        if (!(await saveHistoricLogos(incoming))) return false;
-        setHistoric((h) => ({ ...h, ...incoming }));
+        // A team in the new zip replaces all of that team's earlier logos, so renamed ranges don't linger.
+        const slugs = new Set(Object.keys(incoming).map((k) => k.split('@')[0]));
+        const next = { ...Object.fromEntries(Object.entries(historic).filter(([k]) => !slugs.has(k.split('@')[0]))), ...incoming };
+        if (!(await saveHistoricLogos(next, true))) return false;
+        setHistoric(next);
         return true;
       },
       logoCount: Object.keys(historic).length + Object.keys(logos).filter((k) => k.startsWith(prefix)).length,
