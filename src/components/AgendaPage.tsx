@@ -56,7 +56,7 @@ export function AgendaPage({ mode, onModeChange: setMode, league, state, onSetDa
   );
 
   return (
-    <div className="max-w-2xl lg:mx-auto">
+    <div className="max-w-2xl mx-auto">
       {mode === 'date' && (
         <header className="mb-3">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">

@@ -72,7 +72,7 @@ export default defineConfig(() => {
         },
         workbox: {
           // The main bundle carries every era's rosters and moves (over 2 MiB with the LeBron Era).
-          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           // The photo reader (OCR, ~7 MB) is only downloaded the first time you read a photo.
           // Cloud sync (Firebase SDK, ~570 kB) only for those who sign in: cached the first time it is used.

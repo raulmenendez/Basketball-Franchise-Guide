@@ -1976,7 +1976,6 @@ export const ES: Record<string, string> = {
   "Conference": "Conferencia",
   "{date}: {team}, number {place} with {wl}": "{date}: {team}, {place}.º con {wl}",
   "Place in the conference in every standings you have read. Tap a team to follow it.": "Puesto en la conferencia en cada clasificación que has leído. Toca un equipo para seguirlo.",
-  "On {day} they play a special game against the {them}.": "El {day} tienen un partido especial contra los {them}.",
   "Special game": "Partido especial",
   "Playoffs at stake": "Playoffs en juego",
   "Play-in at stake": "Play-in en juego",
