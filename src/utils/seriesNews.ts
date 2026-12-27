@@ -1,5 +1,5 @@
 import { playoffsStart, postseasonStart } from './agenda';
-import { type DatedGame, factsOf, formTitle, type GamePreview, isWhole, lastFive, pair, peopleLines, type PreviewInput, recordOf, type ReportInput, type ReportPart, type TeamStory, whereAndScore, wlText } from './gameNews';
+import { type DatedGame, factsOf, formTitle, type GamePreview, isWhole, lastFive, pair, peopleLines, type PreviewInput, recordOf, type ReportInput, type ReportPart, rivalStar, type TeamStory, whereAndScore, wlText } from './gameNews';
 import { allSeries, type Bracket, homeCourt, homePattern, playoffGames, type Series } from './playoffs';
 import type { WL } from './standings';
 
@@ -227,6 +227,7 @@ export function seriesPreview(x: PreviewInput, b: Bracket, s: Series, rows: Reco
         text: join([
           last && t(last.result === 'W' ? 'The {me} won the last game {game}.' : 'The {me} lost the last game {game}.', { ...names, game: whereAndScore(x, last) }),
           top,
+          ...(last ? rivalStar(x, last) : []),
           ...threadLines(x, story.games),
           !last && court,
         ]),
