@@ -1,5 +1,6 @@
 import { ClipboardList, Compass, Database, Trophy, X } from 'lucide-react';
 import { useEffect } from 'react';
+import { useLeagueLogo } from '../leagueLogo';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { MyTeamSetting } from '../myTeam';
@@ -32,6 +33,7 @@ export function Sidebar({
   onCloseMobile,
 }: SidebarProps) {
   const { t } = usePrefs();
+  const leagueLogo = useLeagueLogo();
 
   useEffect(() => {
     if (!isOpenMobile) return;
@@ -64,18 +66,18 @@ export function Sidebar({
         </div>
         <nav className="px-3 pb-3" aria-label={t('Menu')}>
           {[
-            ...(onOpenStandings ? [{ label: t('Real NBA'), icon: Trophy, onClick: onOpenStandings }] : []),
-            { label: t('Transaction Log'), icon: ClipboardList, onClick: onOpenLog },
-            { label: t('Era Setup'), icon: Compass, onClick: onOpenEraSetup },
-            { label: t('Data and league'), icon: Database, onClick: onOpenData },
-          ].map(({ label, icon: Icon, onClick }) => (
+            ...(onOpenStandings ? [{ label: t('Real NBA'), icon: Trophy, logo: leagueLogo, onClick: onOpenStandings }] : []),
+            { label: t('Transaction Log'), icon: ClipboardList, logo: null, onClick: onOpenLog },
+            { label: t('Era Setup'), icon: Compass, logo: null, onClick: onOpenEraSetup },
+            { label: t('Data and league'), icon: Database, logo: null, onClick: onOpenData },
+          ].map(({ label, icon: Icon, logo, onClick }) => (
             <button
               key={label}
               type="button"
               onClick={onClick}
               className="w-full flex items-center gap-3 h-11 px-2 rounded-md text-[15px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
             >
-              <Icon className="w-5 h-5 text-slate-500" />
+              {logo ? <img src={logo} alt="" className="lgh-item" /> : <Icon className="w-5 h-5 text-slate-500" />}
               {label}
             </button>
           ))}

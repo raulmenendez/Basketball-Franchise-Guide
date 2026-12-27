@@ -2,6 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 import { ERA, SEASONS, TEAM_MAP } from './data/era';
 import { ERA_DATASETS } from './data/eras';
 import { clearBigLogos, loadBigLogo, loadHistoricLogos, saveBigLogos, saveHistoricLogos } from './logoStore';
+import { LEAGUE, leagueFromFilename, saveLeagueLogo } from './leagueLogo';
 import { SeasonId } from './types/nba';
 
 /**
@@ -351,6 +352,8 @@ function blobToLogoViaImg(blob: Blob): Promise<ImportedLogo> {
 export interface BulkImportResult {
   imported: number;
   skipped: string[];
+  /** The zip had the logo of the league too */
+  league?: boolean;
   error?: string;
 }
 
@@ -370,6 +373,7 @@ export async function importLogosFromZip(
   const logos: Record<string, string> = {};
   const big: Record<string, string> = {};
   const skipped: string[] = [];
+  let league = false;
 
   const todo: { read: () => Promise<Blob>; key: string; baseName: string }[] = [];
   for (const entry of entries) {
@@ -378,8 +382,20 @@ export async function importLogosFromZip(
     const baseName = name.split('/').pop() ?? '';
     if (name.startsWith('__MACOSX') || baseName.startsWith('.')) continue;
     if (!/\.(png|jpg|jpeg|gif|svg|webp)$/i.test(name)) { skipped.push(baseName); continue; }
+    const of = leagueFromFilename(name);
+    if (of) {
+      // The logo of the league is kept apart; the ones of other leagues are not for this app.
+      if (of !== LEAGUE.name) continue;
+      try {
+        await saveLeagueLogo(await entry.getData(new BlobWriter(/\.svg$/i.test(name) ? 'image/svg+xml' : undefined)));
+        league = true;
+      } catch {
+        skipped.push(baseName);
+      }
+      continue;
+    }
     const parsed = parseLogoFilename(name);
-    if (!parsed || parsed.slug === 'nba' || parsed.slug === 'nba-logo') continue;
+    if (!parsed) continue;
     if (!known.has(parsed.slug)) { skipped.push(baseName); continue; }
     const getData = entry.getData.bind(entry);
     todo.push({ read: () => getData(new BlobWriter()), key: logoKey(parsed), baseName });
@@ -406,7 +422,7 @@ export async function importLogosFromZip(
   await Promise.all(Array.from({ length: 4 }, worker));
 
   await reader.close();
-  return { logos, big, result: { imported: Object.keys(logos).length, skipped } };
+  return { logos, big, result: { imported: Object.keys(logos).length, skipped, league } };
 }
 
 interface TeamLookValue {

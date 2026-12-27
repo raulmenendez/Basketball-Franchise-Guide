@@ -5,6 +5,7 @@ import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { useTeamOvrs } from '../hooks/useSeasonView';
 import { useTouch } from '../hooks/useTouch';
 import { usePrefs } from '../i18n/PreferencesContext';
+import { useLeagueLogo } from '../leagueLogo';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
@@ -35,6 +36,7 @@ import {
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { LeagueStories } from './LeagueStories';
+import { LeagueHead } from './LeagueHead';
 import { LeagueDay } from './LeagueDay';
 import { SimPowerPanel } from './SimulatedLeague';
 import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
@@ -294,6 +296,7 @@ export function StandingsView({
   const ranked = useMemo(() => simPower(teams.map((x) => x.id), saved?.rows, ovrs), [teams, saved, ovrs]);
   const realPlaces = useMemo(() => (realLines ? placesOf(realPower(realLines)) : {}), [realLines]);
   const dayLabel = useDayLabel();
+  const leagueLogo = useLeagueLogo();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
   const [bracketFiles, setBracketFiles] = useState<File[] | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
@@ -535,7 +538,13 @@ export function StandingsView({
   return (
     <div className={inBracket ? 'max-w-5xl' : 'max-w-3xl'}>
       <div className="min-w-0">
-      {!inHome && <header className="mb-3 flex items-start justify-between gap-3">
+      {leagueLogo && !inHome && (
+        <>
+          <LeagueHead state={state} world={world} />
+          {tools && <div className="mb-2 flex justify-end">{tools}</div>}
+        </>
+      )}
+      {!leagueLogo && !inHome && <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5" />

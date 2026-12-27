@@ -9,6 +9,7 @@ import { AgendaItem } from '../utils/agenda';
 import { AgendaView } from './AgendaView';
 import type { MovePlayer } from './LineupPhoto';
 import { useMyTeam } from '../myTeam';
+import { LeagueHead } from './LeagueHead';
 import { SaveWeek } from './SaveWeek';
 import { TeamHero } from './TeamHero';
 import { SeasonsView } from './SeasonsView';
@@ -90,6 +91,7 @@ export function AgendaPage({ mode, onModeChange: setMode, league, wide = false, 
     <div className="home-hero max-w-2xl mx-auto">
       {/* The week goes inside the header of your team on phones; in the column, on a card of its own unless the band has it */}
       {byDate && inHero && <TeamHero key={teamId} season={state.activeSeason}>{week}</TeamHero>}
+      {mode === 'league' && league && <LeagueHead state={state} world="mine" />}
       {notice}
       {mode === 'date' && !(byDate && inHero) && !inBand && (
         <header className="mb-3">

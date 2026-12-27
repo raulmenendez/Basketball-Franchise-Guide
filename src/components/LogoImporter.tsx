@@ -3,6 +3,8 @@ import { useRef, useState } from 'react';
 import { TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
+import { LEAGUE } from '../leagueLogo';
+import { LeagueLogoImporter } from './LeagueLogoImporter';
 import { BulkImportResult, importLogosFromZip, useBigLogo, useTeamLook } from '../teamLook';
 
 /**
@@ -124,7 +126,7 @@ export function LogoImporter() {
           className={`text-xs rounded-md px-3 py-2 ${
             result.error
               ? 'bg-red-50 text-red-700'
-              : result.imported > 0
+              : result.imported > 0 || result.league
                 ? 'bg-emerald-50 text-emerald-700'
                 : 'bg-amber-50 text-amber-700'
           }`}
@@ -134,7 +136,8 @@ export function LogoImporter() {
           ) : (
             <>
               <Check className="w-3.5 h-3.5 inline mr-1" />
-              {t('{n} logos imported successfully.', { n: result.imported })}
+              {(result.imported > 0 || !result.league) && t('{n} logos imported successfully.', { n: result.imported })}
+              {result.league && `${result.imported > 0 ? ' ' : ''}${t('{league} logo saved.', { league: LEAGUE.name })}`}
               {result.skipped.length > 0 && (
                 <span className="ml-1 text-amber-600">
                   {t('{n} files skipped (unrecognized team name).', { n: result.skipped.length })}{' '}
@@ -161,6 +164,8 @@ export function LogoImporter() {
         </ul>
         <p>{t('The images are saved on this device only and never uploaded to the server.')}</p>
       </div>
+
+      <LeagueLogoImporter />
     </div>
   );
 }
