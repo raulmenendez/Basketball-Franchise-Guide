@@ -143,3 +143,38 @@
   /* The column is as tall as the window under the bars: the band pushes its end out of sight */
   #top:has(.th-wide) .agenda-scroll { padding-bottom: calc(2rem + 300px); }
 }
+
+/* proposals */
+.wx-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.wx-nav { display: flex; align-items: center; }
+.wx .wk-arrow { width: 36px; height: 36px; background: none; }
+.wx .wk-date { flex: none; min-height: 36px; padding: 0 2px; font-size: 1.25rem; gap: 2px; }
+.wx-goal { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; min-width: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.wx-goal svg { flex: none; margin-left: -3px; }
+.wx-score { padding: 3px 8px; border-radius: 99px; background: #fff; color: #14213d; font-family: var(--font-condensed); font-size: 15px; line-height: 1; }
+.wx-pips { display: inline-flex; gap: 3px; } .wx-pips i { width: 6px; height: 6px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); } .wx-pips i.on { background: #fff; }
+.th-day:has(.wx-a) { padding: 2px 0.75rem 8px; }
+.wx .wk-days { margin-top: 2px; }
+.wx .wk-day { display: grid; grid-template-columns: auto auto; justify-content: center; align-content: start; align-items: baseline; gap: 3px 4px; min-height: 0; padding: 5px 0 5px; border-radius: 10px; }
+.wx .wk-day small { font-size: 12px; line-height: 1; } .wx .wk-day b { font-size: 1.15rem; }
+.wx .wk-day.today small { font-weight: 700; }
+.wx .wk-rival, .wx .wk-note { grid-column: 1 / -1; justify-self: center; }
+.wx .wk-rival { height: 24px; } .wx .wk-rival.logo { width: 32px; } .wx .wk-rival .crest-logo { --crest: 21px !important; }
+.wx .wk-note { font-size: 13px; }
+.wx .wk-moves { top: 3px; left: auto; right: 5px; }
+.th-day:has(.wx-b) { padding: 4px 0.5rem; }
+.wx-b .wk-arrow { width: 40px; height: 40px; }
+.wx-day { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; font-family: var(--font-condensed); white-space: nowrap; }
+.wx-day b { font-size: 1.25rem; font-weight: 800; text-transform: uppercase; } .wx-day em { font-style: normal; font-size: 1.1rem; font-weight: 700; }
+.wx-b.open .wx-day > svg { transform: rotate(180deg); }
+.wx-foot { display: flex; justify-content: space-between; padding: 4px 6px 0; }
+.wx-month { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13px; font-weight: 600; }
+html.vc .th-id { min-height: 78px; padding-bottom: 6px; } html.vc .th-id .hero-crest { height: 78px; width: 130px; right: 12px; top: -4px; } 
+html.vc .th-text small { display: none; } html.vc .th-text h1 { font-size: min(38px, 62vw / var(--len)); white-space: nowrap; margin: 0; } html.vc .th-text p { margin-top: 4px; font-size: 14px; }
+@media (min-width: 1024px) {
+  html .th-day:has(.wx) { padding: 0.5rem 0 0; }
+  .th-wide .wx .wk-top { grid-template-columns: 250px minmax(0, 1fr); padding-bottom: 0.5rem; }
+  .th-wide .wx-line { flex-direction: column; align-items: flex-start; gap: 0; } .th-wide .wx-goal { padding-left: 10px; }
+  .th-wide .wx .wk-day { min-height: 0; }
+}
+@container wk (max-width: 364px) { .wx-pips { display: none; } .wx .wk-arrow { width: 32px; } .wx .wk-date { font-size: 1.1rem; } .wx-goal { font-size: 12.5px; gap: 4px; } .wx-day { gap: 5px; } .wx .wk-day { gap: 3px 2px; } }
