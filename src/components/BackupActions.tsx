@@ -15,8 +15,11 @@ export interface BackupActionsProps {
   onDone?: () => void;
 }
 
-/** Save note, app install, export/import of the ledger and reset of the era. */
-export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDone }: BackupActionsProps) {
+const btn =
+  'inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer';
+
+/** Export and import the save of this era. */
+export function BackupButtons({ onExportJson, onImportJson, onDone }: Omit<BackupActionsProps, 'onResetLedger'>) {
   const { t } = usePrefs();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -29,8 +32,31 @@ export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDon
     }
   };
 
-  const btn =
-    'inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer';
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      <button
+        type="button"
+        onClick={() => {
+          onExportJson();
+          onDone?.();
+        }}
+        className={btn}
+      >
+        <Download className="w-3.5 h-3.5" />
+        <span>{t('Export')}</span>
+      </button>
+      <button type="button" onClick={() => fileInputRef.current?.click()} className={btn}>
+        <Upload className="w-3.5 h-3.5" />
+        <span>{t('Import')}</span>
+      </button>
+      <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileChange} className="hidden" />
+    </div>
+  );
+}
+
+/** Save note, app install, export/import of the ledger and reset of the era. */
+export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDone }: BackupActionsProps) {
+  const { t } = usePrefs();
 
   return (
     <div className="space-y-2">
@@ -40,24 +66,7 @@ export function BackupActions({ onExportJson, onImportJson, onResetLedger, onDon
       <PWAInstallButton variant="full" />
       <CloudSyncPanel />
       <div className="text-[11px] leading-snug text-slate-500">{t('Moves, Agenda day, team and your games and results of every season.')}</div>
-      <div className="grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            onExportJson();
-            onDone?.();
-          }}
-          className={btn}
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>{t('Export')}</span>
-        </button>
-        <button type="button" onClick={() => fileInputRef.current?.click()} className={btn}>
-          <Upload className="w-3.5 h-3.5" />
-          <span>{t('Import')}</span>
-        </button>
-        <input ref={fileInputRef} type="file" accept="application/json" onChange={handleFileChange} className="hidden" />
-      </div>
+      <BackupButtons onExportJson={onExportJson} onImportJson={onImportJson} onDone={onDone} />
       <button
         type="button"
         onClick={() => {

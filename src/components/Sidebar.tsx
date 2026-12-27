@@ -1,4 +1,4 @@
-import { ClipboardList, Compass, Trophy, X } from 'lucide-react';
+import { ClipboardList, Compass, Database, Trophy, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { BackupActions, BackupActionsProps } from './BackupActions';
@@ -8,6 +8,7 @@ import { LanguageToggle, TextSizeToggle, ThemeToggle } from './TopBar';
 interface SidebarProps extends Omit<BackupActionsProps, 'onDone'> {
   onOpenEraSetup: () => void;
   onOpenLog: () => void;
+  onOpenData: () => void;
   onOpenStandings: () => void;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
@@ -24,6 +25,7 @@ export function Sidebar({
   onResetLedger,
   onOpenEraSetup,
   onOpenLog,
+  onOpenData,
   onOpenStandings,
   isOpenMobile,
   onCloseMobile,
@@ -64,6 +66,7 @@ export function Sidebar({
             { label: t('League'), icon: Trophy, onClick: onOpenStandings },
             { label: t('Transaction Log'), icon: ClipboardList, onClick: onOpenLog },
             { label: t('Era Setup'), icon: Compass, onClick: onOpenEraSetup },
+            { label: t('Data and league'), icon: Database, onClick: onOpenData },
           ].map(({ label, icon: Icon, onClick }) => (
             <button
               key={label}

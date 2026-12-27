@@ -16,6 +16,7 @@ import {
 import { LeagueRostersView } from './components/LeagueRostersView';
 import { RealityStripGaps, RealityStripMeter } from './components/RealRosterPanels';
 import { realSeasonFor } from './utils/realRosters';
+import { DataView } from './components/DataView';
 import { FreeAgentPool } from './components/FreeAgentPool';
 import { NextUpStrip } from './components/NextUp';
 import { AgendaResizer } from './components/AgendaResizer';
@@ -732,6 +733,10 @@ export default function App({
             setActiveTab('log');
             setMobileMenuOpen(false);
           }}
+          onOpenData={() => {
+            setActiveTab('data');
+            setMobileMenuOpen(false);
+          }}
           onOpenStandings={() => {
             setActiveTab('standings');
             setMobileMenuOpen(false);
@@ -740,7 +745,7 @@ export default function App({
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
 
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-[calc(6rem+var(--dock,0px))] lg:pb-8">
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-[calc(6rem+var(--dock,0px))] sm:pb-[calc(6rem+var(--dock,0px))] lg:pb-8">
           {!isInstalled && (isInstallable || isIOS) && !installBannerDismissed && (
             <div className="lg:hidden mb-4 bg-white border border-slate-200 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -864,6 +869,17 @@ export default function App({
             <TimelineView
               state={state}
               onOpenHistory={() => openAgenda('seasons')}
+              onOpenData={() => setActiveTab('data')}
+            />
+          )}
+          {activeTab === 'data' && (
+            <DataView
+              state={state}
+              onSetDay={handleSetAgendaDay}
+              onMovePlayer={handleBringToRealTeam}
+              onExportJson={handleExportJson}
+              onImportJson={handleImportJson}
+              onOpenEraSetup={() => setActiveTab('timeline')}
             />
           )}
         </main>

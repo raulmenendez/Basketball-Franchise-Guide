@@ -1,5 +1,5 @@
 import { MyTeamSetting } from '../myTeam';
-import { AArrowUp, CalendarDays, ClipboardList, Compass, Menu, Moon, Settings, Sun, Trophy, X } from 'lucide-react';
+import { AArrowUp, CalendarDays, ClipboardList, Compass, Database, Menu, Moon, Settings, Sun, Trophy, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
@@ -7,7 +7,7 @@ import { SeasonNav } from './SeasonSwitcher';
 import { BackupActions, BackupActionsProps } from './BackupActions';
 import { badgeLabel, NavBadges } from '../utils/pendingBadges';
 
-export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'standings' | 'log' | 'timeline' | 'history' | 'gameDay';
+export type ActiveTab = 'queue' | 'signings' | 'retirements' | 'rosters' | 'freeAgents' | 'draft' | 'standings' | 'log' | 'timeline' | 'history' | 'gameDay' | 'data';
 
 interface TopBarProps extends Omit<BackupActionsProps, 'onDone'> {
   activeTab: ActiveTab;
@@ -33,7 +33,7 @@ export const NAV_ITEMS: { id: ActiveTab; label: string; short: string; shortEs: 
   { id: 'draft', label: 'Draft', short: 'Draft', shortEs: 'Draft' },
   { id: 'standings', label: 'League', short: 'League', shortEs: 'Liga' },
 ];
-// Era Setup ('timeline') and the Transaction Log ('log') have no tab: on tablet and PC they live in
+// Era Setup ('timeline'), the Transaction Log ('log') and Data and league ('data') have no tab: on tablet and PC they live in
 // the settings menu (⚙), on phones in the menu drawer.
 
 export function LanguageToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
@@ -144,7 +144,7 @@ export function TextSizeToggle({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
   );
 }
 
-/** Era Setup, Transaction Log, language, text size, theme and backups grouped behind one icon
+/** Era Setup, Transaction Log, Data and league, language, text size, theme and backups grouped behind one icon
  * (tablet and up). Era Setup and the Log moved here from the header tabs (Raúl, 19-dic). */
 function SettingsMenu({
   activeTab,
@@ -179,7 +179,7 @@ function SettingsMenu({
         aria-label={t('Settings')}
         title={t('Settings')}
         className={`inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${
-          activeTab === 'timeline' || activeTab === 'log'
+          activeTab === 'timeline' || activeTab === 'log' || activeTab === 'data'
             ? 'bg-brand-orange text-brand-navy border-brand-orange'
             : 'border-brand-cream/20 bg-brand-cream/10 hover:bg-brand-cream/15 text-brand-cream'
         }`}
@@ -193,6 +193,7 @@ function SettingsMenu({
               [
                 { id: 'timeline', label: t('Era Setup'), icon: Compass },
                 { id: 'log', label: t('Transaction Log'), icon: ClipboardList },
+                { id: 'data', label: t('Data and league'), icon: Database },
               ] as const
             ).map(({ id, label, icon: Icon }) => {
               const isActive = activeTab === id;

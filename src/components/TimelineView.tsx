@@ -1,4 +1,4 @@
-import { FileText, Gauge, History, Layers, Printer, Sliders, UserMinus, Wrench } from 'lucide-react';
+import { Database, FileText, Gauge, History, Layers, Printer, Sliders, UserMinus, Wrench } from 'lucide-react';
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { SliderSetting } from '../data/gameplaySliders';
 import { SEASON_SLIDER_PROFILES } from '../data/era';
@@ -9,13 +9,13 @@ import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { PWAInstallButton } from './PWAInstallButton';
 import { automationSettings, eraControlSettings, GAME_SPEED_TIP, SettingRow, Tone } from '../data/eraSetup';
 import { DossierModal, usePrintDossier } from './EraDossier';
-import { LogoImporter } from './LogoImporter';
 
 type EraSetupSection = 'league' | 'sliders' | 'retirements' | 'roadmap';
 
 interface TimelineViewProps {
   state: LeagueLedgerState;
   onOpenHistory: () => void;
+  onOpenData: () => void;
 }
 
 const SECTIONS: { id: EraSetupSection; num: string; Icon: typeof Wrench; label: string; short: string }[] = [
@@ -236,7 +236,7 @@ function SectionHeader({
   );
 }
 
-export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
+export function TimelineView({ state, onOpenHistory, onOpenData }: TimelineViewProps) {
   const { t, seasonLabel } = usePrefs();
   const currentSection = useCurrentSection();
   const [dossierOpen, setDossierOpen] = useState(false);
@@ -392,7 +392,14 @@ export function TimelineView({ state, onOpenHistory }: TimelineViewProps) {
                 </h3>
                 <span className="text-xs text-slate-500">{t('Stored on this device')}</span>
               </div>
-              <LogoImporter />
+              <button
+                type="button"
+                onClick={onOpenData}
+                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer"
+              >
+                <Database className="w-3.5 h-3.5" />
+                {t('Import or remove logos in Data and league')}
+              </button>
             </div>
           </div>
         </section>
