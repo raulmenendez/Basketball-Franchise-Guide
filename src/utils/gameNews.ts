@@ -82,7 +82,7 @@ const PLACES: Record<Lang, string[]> = {
   es: ['', 'líderes', 'segundos', 'terceros', 'cuartos', 'quintos', 'sextos', 'séptimos', 'octavos', 'novenos', 'décimos'],
   en: ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth'],
 };
-const wordIn = (lang: Lang) => (n: number) => WORDS[lang][n] ?? String(n);
+export const wordIn = (lang: Lang) => (n: number) => WORDS[lang][n] ?? String(n);
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** Two numbers that never break in two lines. */
@@ -419,6 +419,8 @@ export interface ReportInput extends Voice {
   ranked: (id: string) => boolean;
   /** The same game in real life, when it was played. */
   realGame?: RealGame;
+  /** How the season series goes is already told. */
+  seriesTold?: boolean;
   /** A playoff game: what it leaves in the series, in place of the season. */
   series?: { lead: string; parts: ReportPart[] };
 }
@@ -620,7 +622,9 @@ export function gameReport(x: ReportInput): GameReport {
       const wl = wlText(balance);
       leaves.push(latest && settled(x.place) ? t('Their record is now {wl} and they are {place}.', { wl, place: placeText(x, x.place, x.size) }) : t('Their record is now {wl}.', { wl }));
     }
-    if (whole && !met.length) leaves.push(t('It was their first meeting with the {them} this season.', names));
+    if (x.seriesTold) {
+      /* the special part of the news says it */
+    } else if (whole && !met.length) leaves.push(t('It was their first meeting with the {them} this season.', names));
     else if (whole && met.every(([, g]) => g.result)) {
       const n = met.length + 1;
       const w = wins(met) + Number(won);

@@ -208,7 +208,7 @@ export function useSaveChanges(): number {
 /* How a season ended                                                   */
 /* ------------------------------------------------------------------ */
 
-const teamsOf = (season: SeasonId): { id: string; conference: Conference; division: Division }[] =>
+export const teamsOf = (season: SeasonId): { id: string; conference: Conference; division: Division }[] =>
   TEAMS.filter((t) => isTeamActiveInSeason(t.id, season)).map((t) => ({ id: t.id, ...teamAlignment(t, season) }));
 
 const LOST_IN: Result[] = ['first', 'semis', 'conf', 'final'];
@@ -265,6 +265,16 @@ export function myOutcome(season: SeasonId, team: string): SeasonOutcome {
   const path = pathOf(bracket, team, seeded);
   if (path.result === 'out' && seeds[c].indexOf(team) >= 6) path.result = 'playin';
   return tidy({ ...(played ? { w: wl.w, l: wl.l } : {}), place: place || undefined, ...path });
+}
+
+/** The series two teams played in the playoffs of your save that season, once it was over. */
+export function playoffMeeting(season: SeasonId, team: string, rival: string): { winner: string; score: [number, number] } | undefined {
+  const era = ERA.id;
+  const saved = savedPlayoffs(era, season);
+  if (!saved.series) return undefined;
+  const bracket = myBracket({ season, teams: teamsOf(season), rows: standingsNow(era, season), saved, games: notedGamesOf(era, team), myTeam: team });
+  const s = allSeries(bracket).find((x) => x.winner && [x.a, x.b].includes(team) && [x.a, x.b].includes(rival));
+  return s?.winner ? { winner: s.winner, score: [Math.max(s.x, s.y), Math.min(s.x, s.y)] } : undefined;
 }
 
 const AWARDS = awardsJson as unknown as Record<string, { mvp: [string, string]; fmvp: [string, string] }>;

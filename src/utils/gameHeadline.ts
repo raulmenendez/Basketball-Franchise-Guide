@@ -22,6 +22,8 @@ interface HeadlineInput {
   theirs?: TeamStanding;
   /** Play-in or playoff game: the regular season's table and series no longer matter. */
   postseason: boolean;
+  /** What makes the game special, already translated (see specialGame.ts). */
+  special?: { headline?: string; strong: boolean };
 }
 
 /** Results in a row up to the last game (0 when it has no result noted). */
@@ -72,6 +74,8 @@ export function seriesHeadline({ me, them, n, score, need, round, home }: { me: 
 /** Headline of a game: the most telling thing your save knows about it. */
 export function gameHeadline(input: HeadlineInput): Headline {
   const { me, them, game, before, myStar, theirStar, mine, theirs, postseason } = input;
+  const special = input.special?.headline ? { text: input.special.headline, vars: {} } : undefined;
+  if (special && input.special?.strong) return special;
   if (game.result) return playedHeadline(input);
 
   const teams = { me, them };
@@ -94,6 +98,7 @@ export function gameHeadline(input: HeadlineInput): Headline {
       };
     }
   }
+  if (special) return special;
   if (run.result === 'L' && run.n >= 3) return { text: '{me} look to end a run of {n} losses against {them}', vars: { ...teams, n: run.n } };
 
   const vs = before.filter((g) => g.rival === game.rival && g.result);
