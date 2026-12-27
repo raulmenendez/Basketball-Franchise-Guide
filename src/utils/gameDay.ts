@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { EraId } from '../data/eras';
 import { Player, SeasonId, TeamRosterSnapshot } from '../types/nba';
+import type { GameBox } from './gameBox';
 import type { GameStats } from './gameStats';
 import { LIVE_RESULTS_EVENT, LIVE_RESULTS_KEY, playedCount, readLiveResults, refreshLiveResults } from './liveResults';
 
@@ -551,11 +552,13 @@ export interface Game {
   score?: [number, number];
   /** Team stats from the end of the game, yours first. */
   stats?: GameStats;
+  /** The quarters and the best players, when the stats come from the Box Score. */
+  box?: GameBox;
 }
 
 /** The stats of a game stay when its result is noted again, against the same rival. */
 const keepStats = (game: Game, old: Game | undefined): Game =>
-  old?.stats && !game.stats && game.result && old.rival === game.rival ? { ...game, stats: old.stats } : game;
+  old?.stats && !game.stats && game.result && old.rival === game.rival ? { ...game, stats: old.stats, ...(old.box ? { box: old.box } : {}) } : game;
 
 /** What you note for one team: your games, your W-L and whether its real schedule was loaded. */
 interface TeamSaved {
@@ -873,10 +876,10 @@ export function useGameDaySaved(era: EraId, team: string) {
       put({ games });
     },
     /** Notes the team stats of a game already in the calendar, or takes them out with null. */
-    setStats: (day: string, stats: GameStats | null) => {
-      const { stats: _old, ...game } = mine().games[day] ?? {};
+    setStats: (day: string, stats: GameStats | null, box?: GameBox) => {
+      const { stats: _old, box: _box, ...game } = mine().games[day] ?? {};
       if (!game.rival) return;
-      put({ games: { ...mine().games, [day]: { ...(game as Game), ...(stats ? { stats } : {}) } } });
+      put({ games: { ...mine().games, [day]: { ...(game as Game), ...(stats ? { stats, ...(box ? { box } : {}) } : {}) } } });
     },
     setRecord: (season: SeasonId, rec: { w: number; l: number } | null, noted: { w: number; l: number }) => {
       const records = { ...mine().records };

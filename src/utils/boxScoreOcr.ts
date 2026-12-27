@@ -14,6 +14,8 @@ export interface BoxScore {
   score: [number | undefined, number | undefined];
   /** The quarters of each team add up to its total. */
   sure: [boolean, boolean];
+  /** Points of each quarter (and overtime), the visitors' first. Only when they add up to the total. */
+  quarters?: [number[], number[]];
   /** «Series Game 2»: which game of a playoff series it is. */
   game?: number;
 }
@@ -28,6 +30,7 @@ export const looksLikeBoxScore = (text: string): 'yes' | 'maybe' | null =>
 
 /** Words with their place in the photo itself, so that several readings go together. */
 const placed = ({ words, toPhoto }: PhotoReading): OcrWord[] => words.map((w) => ({ text: w.text, ...toPhoto(w) }));
+const placedLines = (reading: PhotoReading): OcrWord[][] => reading.lines.map(({ words }) => placed({ ...reading, words }));
 
 interface Grid {
   /** Middle of the first quarter, and of the total. */
@@ -62,7 +65,7 @@ function gridOf(passes: OcrWord[][]): Grid | null {
 }
 
 /** The total of a row: the one its quarters add up to, or the one most readings give. */
-function totalOf(passes: OcrWord[][], grid: Grid, side: -1 | 1): { points?: number; sure: boolean } {
+function totalOf(passes: OcrWord[][], grid: Grid, side: -1 | 1): { points?: number; sure: boolean; quarters?: number[] } {
   const { first, total, step, yAt } = grid;
   // Overtimes are more columns between the fourth quarter and the total.
   const columns = Math.max(4, Math.round((total - first) / step));
@@ -80,16 +83,17 @@ function totalOf(passes: OcrWord[][], grid: Grid, side: -1 | 1): { points?: numb
     }
   const totals = [...votes[columns]].filter(([n]) => n >= 40 && n <= 220).sort((a, b) => b[1] - a[1]);
   // Every way of adding up the quarters as they were read, with how many readings back it.
-  let sums = new Map<number, number>([[0, 0]]);
+  let sums = new Map<number, { n: number; list: number[] }>([[0, { n: 0, list: [] }]]);
   for (const quarter of votes.slice(0, columns)) {
-    const next = new Map<number, number>();
-    for (const [sum, n] of sums) for (const [q, m] of quarter) next.set(sum + q, Math.max(next.get(sum + q) ?? 0, n + m));
+    const next: typeof sums = new Map();
+    for (const [sum, { n, list }] of sums)
+      for (const [q, m] of quarter) if (n + m > (next.get(sum + q)?.n ?? -1)) next.set(sum + q, { n: n + m, list: [...list, q] });
     sums = next;
   }
-  const agree = totals.filter(([n]) => sums.has(n)).sort((a, b) => b[1] + sums.get(b[0])! - a[1] - sums.get(a[0])!)[0];
-  if (agree) return { points: agree[0], sure: true };
+  const agree = totals.filter(([n]) => sums.has(n)).sort((a, b) => b[1] + sums.get(b[0])!.n - a[1] - sums.get(a[0])!.n)[0];
+  if (agree) return { points: agree[0], sure: true, quarters: sums.get(agree[0])!.list };
   // The total was not read, or not well: what the quarters give is worth a look.
-  return { points: totals[0]?.[0] ?? [...sums].sort((a, b) => b[1] - a[1]).find(([n]) => n >= 40)?.[0], sure: false };
+  return { points: totals[0]?.[0] ?? [...sums].sort((a, b) => b[1].n - a[1].n).find(([n]) => n >= 40)?.[0], sure: false };
 }
 
 /** The name written in a part of the photo, among the teams. */
@@ -104,17 +108,26 @@ function teamIn(passes: OcrWord[][], names: TeamNames[], inside: (w: OcrWord) =>
 }
 
 /** Both teams, the final score and which game of the series it is. Null when it is not that screen. */
-export async function readBoxScorePhoto(file: Blob, names: TeamNames[], onProgress?: (p: number) => void, first?: PhotoReading): Promise<BoxScore | null> {
+export const readBoxScorePhoto = async (file: Blob, names: TeamNames[], onProgress?: (p: number) => void, first?: PhotoReading): Promise<BoxScore | null> =>
+  (await readBoxScore(file, names, onProgress, first))?.box ?? null;
+
+/** The same with the lines of each reading of the whole photo, for who needs the rest of the screen. */
+export async function readBoxScore(file: Blob, names: TeamNames[], onProgress?: (p: number) => void, first?: PhotoReading): Promise<{ box: BoxScore; lines: OcrWord[][][] } | null> {
   const STEPS = 4;
   let step = 0;
   const texts: string[] = [];
+  const lines: OcrWord[][][] = [];
   const read = async (opts: Parameters<typeof readPhoto>[2] = {}) => {
     const reading = await readPhoto(file, (p) => onProgress?.(Math.min(1, (step + p) / STEPS)), opts);
     step++;
     texts.push(reading.text);
+    if (!opts.crop) lines.push(placedLines(reading));
     return placed(reading);
   };
-  if (first) texts.push(first.text);
+  if (first) {
+    texts.push(first.text);
+    lines.push(placedLines(first));
+  }
   const passes = [first ? placed(first) : await read(), await read({ local: true })];
   let grid = gridOf(passes);
   if (!grid && texts.some((s) => looksLikeBoxScore(s) === 'yes')) {
@@ -141,5 +154,13 @@ export async function readBoxScorePhoto(file: Blob, names: TeamNames[], onProgre
   const home = teamIn(passes, names, at(0.8, 1.8));
   const game = texts.flatMap((s) => s.match(/\bGame\s+([1-7])\b/i)?.[1] ?? [])[0];
   if (!away && !home) return null;
-  return { away, home: home === away ? undefined : home, score: [above.points, below.points], sure: [above.sure, below.sure], ...(game ? { game: Number(game) } : {}) };
+  const box: BoxScore = {
+    away,
+    home: home === away ? undefined : home,
+    score: [above.points, below.points],
+    sure: [above.sure, below.sure],
+    ...(above.quarters && below.quarters ? { quarters: [above.quarters, below.quarters] } : {}),
+    ...(game ? { game: Number(game) } : {}),
+  };
+  return { box, lines };
 }
