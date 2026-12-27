@@ -35,10 +35,16 @@ const MILESTONE_CHIP: Record<Milestone['key'], string> = {
  */
 export function SeasonCalendarSheet({
   state,
+  start,
+  onShow,
   onSetDay,
   onClose,
 }: {
   state: LeagueLedgerState;
+  /** Day it opens on, instead of the one of your save. */
+  start?: string;
+  /** Shows a day in the Agenda without moving your save. */
+  onShow?: (day: string) => void;
   onSetDay: (day: string | null) => void;
   onClose: () => void;
 }) {
@@ -55,7 +61,7 @@ export function SeasonCalendarSheet({
 
   // Where you are to note your own games, it opens on the first weeks of the season.
   const opening = ownCalendar(ERA.id, season) ? milestones.find((x) => x.key === 'season')?.date : undefined;
-  const initial = savedDay ?? opening ?? items.find((i) => !isDecided(i.status))?.date.slice(0, 10) ?? win.start;
+  const initial = start ?? savedDay ?? opening ?? items.find((i) => !isDecided(i.status))?.date.slice(0, 10) ?? win.start;
   const [sel, setSel] = useState(initial);
   const [month, setMonth] = useState(initial.slice(0, 7)); // YYYY-MM
   const [editDay, setEditDay] = useState<string | null>(null);
@@ -260,6 +266,18 @@ export function SeasonCalendarSheet({
             ? t('I am on {date} · {n} to do', { date: fmt(sel, { day: 'numeric', month: 'short', year: 'numeric' }), n: due })
             : t('I am on {date}', { date: fmt(sel, { day: 'numeric', month: 'short', year: 'numeric' }) })}
         </button>
+        {onShow && savedDay && sel !== savedDay && (
+          <button
+            type="button"
+            onClick={() => {
+              onShow(sel);
+              onClose();
+            }}
+            className="w-full min-h-11 mt-2 rounded-xl border border-slate-200 bg-white text-[14px] font-semibold text-slate-900 cursor-pointer hover:border-slate-400"
+          >
+            {t('Just look at that day')}
+          </button>
+        )}
         {savedDay && (
           <button
             type="button"

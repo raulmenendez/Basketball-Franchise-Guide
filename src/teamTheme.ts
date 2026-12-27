@@ -101,3 +101,26 @@ export function teamPalette(primary: string, secondary: string): TeamPalette {
     stripes: [primary, secondary, rgbToHex(accent)],
   };
 }
+
+export interface HeroPalette {
+  /** Bar and big header of your team: its main colour, dark enough for white text. */
+  bg: string;
+  /** Slanted block behind the logo: the second colour or, when it would melt into the band, white. */
+  slab: string;
+  /** Abbreviation on that block, for a team without a logo. */
+  onSlab: string;
+  /** Active markers on the bar. */
+  accent: string;
+}
+
+export function heroPalette(primary: string, secondary: string): HeroPalette {
+  const bg = shiftUntil(hexToRgb(primary), BLACK, (x) => contrast(x, WHITE) >= 5);
+  const second = hexToRgb(secondary);
+  const slab = contrast(second, bg) >= 1.6 ? second : WHITE;
+  return {
+    bg: rgbToHex(bg),
+    slab: rgbToHex(slab),
+    onSlab: rgbToHex(contrast(slab, WHITE) >= 2.6 ? WHITE : bg),
+    accent: rgbToHex(luminance(second) > luminance(bg) && contrast(second, bg) >= 3 ? second : WHITE),
+  };
+}

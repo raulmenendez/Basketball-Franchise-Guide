@@ -31,7 +31,12 @@ import { SeasonStrip } from './components/SeasonSwitcher';
 import { Sidebar } from './components/Sidebar';
 import { TimelineView } from './components/TimelineView';
 import { AgendaMode, AgendaPage } from './components/AgendaPage';
-import type { AgendaItem } from './utils/agenda';
+import { AgendaItem, agendaDateOf } from './utils/agenda';
+import { isSeasonReady } from './data/eras';
+import { SaveWeek } from './components/SaveWeek';
+import { SeasonCalendarSheet } from './components/SeasonCalendar';
+import { TeamHero } from './components/TeamHero';
+import { UndoBar, useUndo } from './components/UndoBar';
 import { ActiveTab, TopBar } from './components/TopBar';
 import { GameDayPage } from './components/GameDay';
 import { DraftStars } from './components/DraftStars';
@@ -218,7 +223,15 @@ export default function App({
   );
   // Home: by date, your team, your league (on phones; wide screens have it as a section) or the story of your save.
   const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
+  // The day on screen, one for the Agenda and for your league: the one of your save unless you are looking at another.
+  const [look, setLook] = useState<{ day: string; season: SeasonId; from?: string } | null>(null);
+  /** Game that Game Day opens on. */
+  const [focusDay, setFocusDay] = useState<string>();
+  const tabRef = useRef<ActiveTab>(activeTab);
+  tabRef.current = activeTab;
   const setActiveTab = useCallback((tab: ActiveTab) => {
+    // Coming back from Game Day you are still on the day you were looking at.
+    if (tab !== 'gameDay' && tabRef.current !== 'gameDay') setLook(null);
     const home = !window.matchMedia?.(WIDE_QUERY).matches && (tab === 'league' || tab === 'history');
     if (home) setAgendaMode(tab === 'league' ? 'league' : 'date');
     setPlace({ tab: home ? 'history' : tab, landed: false });
@@ -695,6 +708,46 @@ export default function App({
     }
   };
 
+  const season = state.activeSeason;
+  const savedDay = agendaDateOf(state, season);
+  const shown = savedDay ? (look?.season === season && look.from === savedDay ? look.day : savedDay) : null;
+  const showDay = (day: string | null) => setLook(day && savedDay && day !== savedDay ? { day, season, from: savedDay } : null);
+  const undoDay = useUndo();
+  const handleAdvanceDay = (day: string) => {
+    const before = savedDay ?? null;
+    handleSetAgendaDay(day);
+    undoDay.show({ title: t('Your save is on {date}', { date: formatDate(day) }), undo: () => handleSetAgendaDay(before) });
+  };
+  /** Calendar open, on a day ('' for the one it chooses). */
+  const [calendarDay, setCalendarDay] = useState<string | null>(null);
+  const openCalendar = (day?: string) => setCalendarDay(day ?? shown ?? '');
+  const openGameDay = (day?: string) => {
+    setFocusDay(day);
+    setActiveTab('gameDay');
+  };
+  const dayProps = { shown, onShow: showDay, onAdvanceDay: handleAdvanceDay, onOpenCalendar: openCalendar, onOpenGameDay: openGameDay };
+  const overBoth = isWide && activeTab === 'league' && isSeasonReady(ERA, season);
+
+  const installBanner = !isInstalled && (isInstallable || isIOS) && !installBannerDismissed && (
+    <div className="lg:hidden mb-4 bg-white border border-slate-200 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <div className="text-xs font-semibold text-slate-900">{t('Install as Mobile App')}</div>
+        <div className="text-[11px] text-slate-500 truncate">{t('Works offline next to NBA 2K')}</div>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        <PWAInstallButton variant="compact" />
+        <button
+          type="button"
+          onClick={() => setInstallBannerDismissed(true)}
+          aria-label={t('Dismiss install banner')}
+          className="min-w-9 min-h-9 inline-flex items-center justify-center rounded-md text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
+        >
+          {t('Hide')}
+        </button>
+      </div>
+    </div>
+  );
+
   const { resetEra } = useEraSwitch();
   const closeResetConfirm = useCallback(() => setResetConfirmOpen(false), []);
   // Erases this era's whole save (moves, Agenda day, Game Day, team) and goes back to the start screen.
@@ -703,7 +756,7 @@ export default function App({
   return (
     <TeamLookProvider season={state.activeSeason}>
     <MyTeamProvider season={state.activeSeason}>
-    <div id="top" className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div id="top" className="min-h-screen flex flex-col overflow-x-clip bg-slate-50 text-slate-900">
       <TopBar
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -718,6 +771,12 @@ export default function App({
         onImportJson={handleImportJson}
         onResetLedger={() => setResetConfirmOpen(true)}
       />
+      {/* PCs and landscape tablets: your team and the week of your save, over your league and the Agenda */}
+      {overBoth && (
+        <TeamHero season={season} wide>
+          <SaveWeek state={state} shown={shown} onShow={showDay} onOpenCalendar={openCalendar} />
+        </TeamHero>
+      )}
       <SeasonStrip
         state={state}
         onSelectSeason={handleSelectSeason}
@@ -762,29 +821,7 @@ export default function App({
         />
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 pb-[calc(6rem+var(--dock,0px))] sm:pb-[calc(6rem+var(--dock,0px))] lg:pb-8">
-          {!isInstalled && (isInstallable || isIOS) && !installBannerDismissed && (
-            <div className="lg:hidden mb-4 bg-white border border-slate-200 rounded-lg px-4 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-xs font-semibold text-slate-900">
-                  {t('Install as Mobile App')}
-                </div>
-                <div className="text-[11px] text-slate-500 truncate">
-                  {t('Works offline next to NBA 2K')}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <PWAInstallButton variant="compact" />
-                <button
-                  type="button"
-                  onClick={() => setInstallBannerDismissed(true)}
-                  aria-label={t('Dismiss install banner')}
-                  className="min-w-9 min-h-9 inline-flex items-center justify-center rounded-md text-xs text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  {t('Hide')}
-                </button>
-              </div>
-            </div>
-          )}
+          {activeTab !== 'history' && installBanner}
           {activeTab === 'queue' && (
             <TradeQueueView
               key={tradesRequest?.n ?? 0}
@@ -847,7 +884,7 @@ export default function App({
           )}
 
           {activeTab === 'draft' && <DraftStars state={state} />}
-          {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" state={state} onSetDay={handleSetAgendaDay} landed={landed} />}
+          {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" state={state} onSetDay={handleSetAgendaDay} landed={landed} shown={shown} />}
           {activeTab === 'standings' && <StandingsView key="real" world="real" state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
@@ -867,6 +904,8 @@ export default function App({
             <AgendaPage
               mode={agendaMode}
               onModeChange={setAgendaMode}
+              {...dayProps}
+              notice={installBanner}
               league={!isWide && <StandingsView key={standingsVisit} world="mine" inHome state={state} onSetDay={handleSetAgendaDay} />}
               state={state}
               onSetDay={handleSetAgendaDay}
@@ -877,12 +916,11 @@ export default function App({
                 openTrades('done', selectedTeamFilter);
               }}
               onAdvance={handleAdvanceSeason}
-              onOpenGameDay={() => setActiveTab('gameDay')}
               onOpenAdvisor={() => openTrades('advisor')}
               onMovePlayer={handleBringToRealTeam}
             />
           )}
-          {activeTab === 'gameDay' && <GameDayPage state={state} onBack={() => openAgenda('date')} onSetDay={handleSetAgendaDay} onMovePlayer={handleBringToRealTeam} />}
+          {activeTab === 'gameDay' && <GameDayPage key={focusDay} focusDay={focusDay} state={state} onBack={() => openAgenda('date')} onSetDay={handleSetAgendaDay} onMovePlayer={handleBringToRealTeam} />}
           {activeTab === 'timeline' && (
             <TimelineView
               state={state}
@@ -909,10 +947,13 @@ export default function App({
             className="relative w-[var(--agenda-w,360px)] xl:w-[var(--agenda-w,420px)] shrink-0 sticky top-[117px] self-start h-[calc(100dvh-117px)] flex flex-col border-l border-slate-200 bg-slate-50/60"
           >
             <AgendaResizer />
-            <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 pt-4 pb-8">
+            <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain agenda-scroll px-5 pt-4 pb-8">
               <AgendaPage
                 mode={agendaMode}
                 onModeChange={setAgendaMode}
+                {...dayProps}
+                wide
+                weekAbove={overBoth}
                 state={state}
                 onSetDay={handleSetAgendaDay}
                 onDecide={handleAgendaDecision}
@@ -922,7 +963,6 @@ export default function App({
                   openTrades('done', selectedTeamFilter);
                 }}
                 onAdvance={handleAdvanceSeason}
-                onOpenGameDay={() => setActiveTab('gameDay')}
                 onOpenAdvisor={() => openTrades('advisor')}
                 onMovePlayer={handleBringToRealTeam}
               />
@@ -952,6 +992,11 @@ export default function App({
         onClose={() => setCustomModalOpen(false)}
         onSubmitCustomTrade={handleSubmitCustomTrade}
       />
+
+      {calendarDay !== null && (
+        <SeasonCalendarSheet state={state} start={calendarDay || undefined} onShow={showDay} onSetDay={handleSetAgendaDay} onClose={() => setCalendarDay(null)} />
+      )}
+      <UndoBar entry={undoDay.entry} onClose={undoDay.clear} />
 
       {/* Reset the era (no window.confirm) */}
       {resetConfirmOpen && (

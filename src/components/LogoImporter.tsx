@@ -2,7 +2,8 @@ import { Check, ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
-import { BulkImportResult, importLogosFromZip, useTeamLook } from '../teamLook';
+import { useMyTeam } from '../myTeam';
+import { BulkImportResult, importLogosFromZip, useBigLogo, useTeamLook } from '../teamLook';
 
 /**
  * Button + feedback for importing team logos from a zip file.
@@ -10,7 +11,9 @@ import { BulkImportResult, importLogosFromZip, useTeamLook } from '../teamLook';
  */
 export function LogoImporter() {
   const { t } = usePrefs();
-  const { importHistoricLogos, logoCount, clearAllLogos, teamsWithLogo, season } = useTeamLook();
+  const { importHistoricLogos, logoCount, clearAllLogos, teamsWithLogo, season, getLook } = useTeamLook();
+  const { teamId } = useMyTeam();
+  const { small } = useBigLogo(teamId ? getLook(teamId) : null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<BulkImportResult | null>(null);
@@ -23,8 +26,8 @@ export function LogoImporter() {
     setResult(null);
     setRemoving(false);
     try {
-      const { logos, result: r } = await importLogosFromZip(file, (done, total) => setProgress({ done, total }));
-      if (r.imported > 0 && !(await importHistoricLogos(logos))) {
+      const { logos, big, result: r } = await importLogosFromZip(file, (done, total) => setProgress({ done, total }));
+      if (r.imported > 0 && !(await importHistoricLogos(logos, big))) {
         setResult({ ...r, imported: 0, error: t('This browser could not save the images.') });
       } else {
         setResult(r);
@@ -89,6 +92,8 @@ export function LogoImporter() {
           </>
         )}
       </div>
+
+      {small && !removing && !result && <p className="text-xs text-slate-600">{t('Import your ZIP again to see the logo of your team sharper at the top.')}</p>}
 
       {removing && logoCount > 0 && (
         <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-slate-700">

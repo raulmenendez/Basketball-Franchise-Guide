@@ -1,11 +1,10 @@
 import { AdvisorCard } from './AdvisorCard';
-import { GameDayCard } from './GameDay';
-import { PlayoffPath } from './PlayoffRun';
+import { DayGameCard, GameDayCard } from './GameDay';
+import { LeagueDay } from './LeagueDay';
 import type { MovePlayer } from './LineupPhoto';
 import { SyncPhotosButton } from './SyncPhotos';
 import { UploadSchedule } from './UploadSchedule';
-import { SeasonCalendarSheet } from './SeasonCalendar';
-import { ArrowLeftRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
+import { ArrowLeftRight, Check, ChevronDown, ChevronRight, PartyPopper, PenLine, Play, RotateCcw, UserMinus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ERA, PLAYER_MAP } from '../data/era';
 import { isSeasonReady } from '../data/eras';
@@ -19,7 +18,6 @@ import {
   agendaItems,
   daysBetween,
   isDecided,
-  Milestone,
   seasonMilestones,
   seasonWindow,
 } from '../utils/agenda';
@@ -30,13 +28,22 @@ import { UndoBar, useUndo } from './UndoBar';
 
 interface AgendaViewProps {
   state: LeagueLedgerState;
+  /** Day on screen, which may not be the one of your save (null until you say it). */
+  shown: string | null;
+  /** Null goes back to the day of your save. */
+  onShow: (day: string | null) => void;
+  /** Moves your save to that day. */
+  onAdvanceDay: (day: string) => void;
+  onOpenCalendar: (day?: string) => void;
+  /** Your league is in the main column, not here. */
+  wide?: boolean;
   /** Save the day the user's MyNBA save is on for the active season (null clears it). */
   onSetDay: (day: string | null) => void;
   onDecide: (item: AgendaItem, status: TradeDecisionStatus) => void;
   /** Open the move in its own section (Trades, Signings, Retirements). */
   onOpenItem: (item: AgendaItem) => void;
-  /** Open the full Game Day preview. */
-  onOpenGameDay?: () => void;
+  /** Open the full Game Day preview, on the next game or on the one of that day. */
+  onOpenGameDay?: (day?: string) => void;
   /** Open Trades → Advisor. */
   onOpenAdvisor?: () => void;
   /** Move a player to another team (lineups read from a photo). */
@@ -102,8 +109,8 @@ export function useItemText() {
  * Agenda: the user says what day their MyNBA save is on and gets the real moves as tasks:
  * overdue, due today, the next 7 days and later on. Lives next to your seasons.
  */
-export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDay, onOpenAdvisor, onMovePlayer, onOpenSeasons }: AgendaViewProps) {
-  const { t, lang, showAllMoves, seasonLabel } = usePrefs();
+export function AgendaView({ state, shown, onShow, onAdvanceDay, onOpenCalendar, wide = false, onSetDay, onDecide, onOpenItem, onOpenGameDay, onOpenAdvisor, onMovePlayer, onOpenSeasons }: AgendaViewProps) {
+  const { t, lang, showAllMoves } = usePrefs();
   const locale = lang === 'es' ? 'es-ES' : 'en-US';
   const season = state.activeSeason;
   const ready = isSeasonReady(ERA, season);
@@ -112,10 +119,7 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
   const milestones = useMemo(() => seasonMilestones(season), [season]);
   const savedDay = agendaDateOf(state, season);
   const day = savedDay ?? addDays(win.start, -1);
-  // In the playoffs, your rounds take the place of the season's phases.
   const { run } = usePlayoffRun(season, savedDay ?? null);
-  const inPlayoffs = Boolean(run?.path.length);
-  const [pickerOpen, setPickerOpen] = useState(false);
   const [showDone, setShowDone] = useState(false);
   const [showAllLater, setShowAllLater] = useState(false);
   const undo = useUndo();
@@ -140,21 +144,6 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
   const nextStop = pending.find((i) => i.date.slice(0, 10) > day);
   const nextStopDate = nextStop?.date.slice(0, 10);
   const sameDayAsNext = nextStopDate ? pending.filter((i) => i.date.slice(0, 10) === nextStopDate).length : 0;
-
-  // Days with moves, for the arrows: jump to the previous / next one.
-  const moveDays = useMemo(() => [...new Set(items.map((i) => i.date.slice(0, 10)))].sort(), [items]);
-  const prevDay = savedDay ? [...moveDays].reverse().find((d) => d < savedDay) : undefined;
-  const nextDay = moveDays.find((d) => d > day);
-
-  const phase = [...milestones].reverse().find((m) => m.date <= day);
-  const PHASE_TEXT: Record<Milestone['key'], string> = {
-    draft: 'Draft and offseason',
-    freeAgency: 'Free agency and preseason',
-    season: 'Regular season',
-    deadline: 'After the trade deadline',
-    playoffs: 'Playoffs',
-    finals: 'Offseason',
-  };
 
   if (!ready) {
     return (
@@ -271,96 +260,81 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
   const laterShown = showAllLater ? later : later.slice(0, LATER_PREVIEW);
 
+  const league = !wide && shown && <LeagueDay state={state} day={shown} />;
+  const phase = [...milestones].reverse().find((m) => m.date <= day);
+  const inSeason = onOpenGameDay && (!savedDay || run || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key)));
+
+  // Another day: what you and the league did or will do then, without moving the save
+  if (savedDay && shown && shown !== savedDay) {
+    const that = items.filter((i) => i.date.slice(0, 10) === shown);
+    const ahead = shown > savedDay;
+    return (
+      <div className="max-w-2xl">
+        <section className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2.5">
+          <div className="min-w-0">
+            <b className="block text-[14.5px] leading-snug text-slate-900 first-letter:uppercase">{fmt(shown, { weekday: 'long', day: 'numeric', month: 'long' })}</b>
+            <small className="block text-[12.5px] text-slate-500">
+              {t('Your save: {date}', { date: dayMonth(savedDay) })}
+              {ahead && (
+                <>
+                  {' · '}
+                  <button type="button" onClick={() => onShow(null)} className="font-semibold text-slate-700 underline underline-offset-2 cursor-pointer">
+                    {t('Go back')}
+                  </button>
+                </>
+              )}
+            </small>
+          </div>
+          {ahead ? (
+            <button type="button" onClick={() => onAdvanceDay(shown)} className="shrink-0 min-h-11 rounded-xl bg-[var(--hero-bg)] px-3.5 text-[14px] font-bold text-[#fff] cursor-pointer">
+              {t('Advance here')}
+            </button>
+          ) : (
+            <button type="button" onClick={() => onShow(null)} className="shrink-0 min-h-11 rounded-xl border border-slate-200 px-3.5 text-[14px] font-bold text-slate-900 cursor-pointer hover:border-slate-400">
+              {t('Back to today')}
+            </button>
+          )}
+        </section>
+        {onOpenGameDay && <DayGameCard key={shown} state={state} day={shown} onSetDay={onSetDay} onOpen={() => onOpenGameDay(shown)} />}
+        {that.length > 0 && (
+          <>
+            {section(t('Real moves'), that.length, 'text-slate-600', 'bg-slate-500')}
+            <ul className="space-y-2">{that.map((i) => row(i, isDecided(i.status) ? 'done' : ahead ? 'next' : 'late'))}</ul>
+          </>
+        )}
+        {league}
+        <UndoBar entry={undo.entry} onClose={undo.clear} />
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl">
-      {/* The day the save is on */}
-      <section className="rounded-2xl bg-brand-navy text-[#fff] p-3 sm:p-4 dark:ring-1 dark:ring-slate-200" aria-label={t('Your save is on')}>
-        <div className="text-[11px] font-semibold uppercase tracking-wider text-[#94a3b8]">
-          {savedDay ? t('Your save is on') : seasonLabel(season)}
-        </div>
-        {savedDay ? (
-          <div className="flex items-center gap-2 mt-1">
-            <button
-              type="button"
-              disabled={!prevDay}
-              onClick={() => prevDay && onSetDay(prevDay)}
-              aria-label={t('Previous day with moves')}
-              className="w-10 h-10 rounded-full bg-[#fff]/10 hover:bg-[#fff]/20 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer shrink-0"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="flex-1 min-w-0 text-center cursor-pointer rounded-lg hover:bg-[#fff]/5 py-0.5"
-              aria-label={t('Change the day')}
-            >
-              <span className="font-condensed text-[26px] min-[380px]:text-[30px] font-bold leading-none uppercase tracking-wide inline-flex items-center gap-1 whitespace-nowrap">
-                {fmt(savedDay, { day: 'numeric', month: 'short', year: 'numeric' })}
-                <ChevronDown className="w-5 h-5 text-brand-orange" />
-              </span>
-              <span className="block text-xs text-[#cbd5e1] mt-1 truncate">
-                {fmt(savedDay, { weekday: 'long' })}
-                {phase && <> · {t(run ? 'Playoffs' : PHASE_TEXT[phase.key])}</>}
-              </span>
-            </button>
-            <button
-              type="button"
-              disabled={!nextDay}
-              onClick={() => nextDay && onSetDay(nextDay)}
-              aria-label={t('Next day with moves')}
-              className="w-10 h-10 rounded-full bg-[#fff]/10 hover:bg-[#fff]/20 disabled:opacity-30 inline-flex items-center justify-center cursor-pointer shrink-0"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </div>
-        ) : (
-          <div className="mt-1">
-            <div className="font-display text-lg font-bold leading-snug">{t('What day is your MyNBA save on?')}</div>
-            <p className="text-xs text-[#cbd5e1] mt-1">
-              {t('Set it and you will see what already happened in the NBA by then, what is due today and what comes next.')}
-            </p>
-            <button
-              type="button"
-              onClick={() => setPickerOpen(true)}
-              className="mt-3 inline-flex items-center gap-2 min-h-10 px-4 rounded-lg bg-brand-orange text-brand-navy text-sm font-bold cursor-pointer"
-            >
-              <CalendarDays className="w-4 h-4" />
-              {t('Pick the day')}
-            </button>
-          </div>
-        )}
-        {run && inPlayoffs ? <PlayoffPath run={run} season={season} /> : <PhaseRail milestones={milestones} day={day} fmt={fmt} />}
-      </section>
+      {/* Game Day: your next game, during the regular season and the playoffs; on phones, with the rest of the league */}
+      {inSeason && <GameDayCard state={state} onOpen={() => onOpenGameDay()} onOpenCalendar={() => onOpenCalendar()} onSetDay={onSetDay} onAdvance={onAdvanceDay} onOpenSeasons={onOpenSeasons} between={league} />}
+
+      {/* From the second season on (not in the Eras) 2K makes up the schedule: asks for yours */}
+      {!run && <UploadSchedule key={season} state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} onOpenCalendar={() => onOpenCalendar()} />}
 
       {savedDay && nextStop && nextStopDate && (
-        <div className="flex items-center gap-2.5 mt-2.5 rounded-xl border border-brand-orange/60 bg-red-50 px-3 py-2.5">
+        <button type="button" onClick={() => onShow(nextStopDate)} className="w-full text-left cursor-pointer flex items-center gap-2.5 mt-2.5 rounded-xl border border-brand-orange/60 bg-red-50 px-3 py-2.5">
           <span className="w-8 h-8 rounded-full bg-brand-orange text-brand-navy inline-flex items-center justify-center shrink-0" aria-hidden="true">
             <Play className="w-3.5 h-3.5" />
           </span>
-          <p className="flex-1 min-w-0 text-[13px] leading-snug text-slate-900">
+          <span className="flex-1 min-w-0 text-[13px] leading-snug text-slate-900">
             <b>{t('When you are done, sim to {date}.', { date: dayMonth(nextStopDate) })}</b>
             <br />
             <span className="text-slate-600">
               {t('That day: {title}', { title: text(nextStop, state).title })}
               {sameDayAsNext > 1 && <> {t('and {n} more', { n: sameDayAsNext - 1 })}</>}
             </span>
-          </p>
-        </div>
+          </span>
+          <ChevronRight className="w-4 h-4 shrink-0 text-slate-500" aria-hidden="true" />
+        </button>
       )}
 
-
-      {/* From the second season on (not in the Eras) 2K makes up the schedule: asks for yours */}
-      {!run && <UploadSchedule key={season} state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} onOpenCalendar={() => setPickerOpen(true)} />}
-
-      {/* Game Day: your next game, during the regular season and the playoffs */}
-      {onOpenGameDay && (!savedDay || run || (phase && ['season', 'deadline', 'playoffs'].includes(phase.key))) && (
-        <>
-          <GameDayCard state={state} onOpen={onOpenGameDay} onOpenCalendar={() => setPickerOpen(true)} onSetDay={onSetDay} onOpenSeasons={onOpenSeasons} />
-          {/* Sync with photos: standings, calendar and lineups of your save in one review */}
-          <SyncPhotosButton state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} />
-        </>
-      )}
+      {/* Sync with photos: standings, calendar and lineups of your save in one review */}
+      {inSeason && <SyncPhotosButton state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} />}
 
       {savedDay && overdue.length === 0 && today.length === 0 && (
         <div className="flex items-center gap-2 mt-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-[13px] text-emerald-800">
@@ -424,81 +398,6 @@ export function AgendaView({ state, onSetDay, onDecide, onOpenItem, onOpenGameDa
 
       <UndoBar entry={undo.entry} onClose={undo.clear} />
 
-      {pickerOpen && <SeasonCalendarSheet state={state} onSetDay={onSetDay} onClose={() => setPickerOpen(false)} />}
-    </div>
-  );
-}
-
-type Fmt = (iso: string, opts: Intl.DateTimeFormatOptions) => string;
-
-const RAIL_LABEL: Record<Milestone['key'], string> = {
-  draft: 'Draft',
-  freeAgency: 'Free agency',
-  season: 'League',
-  deadline: 'Deadline',
-  playoffs: 'Playoffs',
-  finals: 'Finals',
-};
-
-/** Phone labels: «Free agency» crowds «League» next to it on a phone. */
-const RAIL_SHORT: Partial<Record<Milestone['key'], string>> = {
-  freeAgency: 'FA',
-};
-
-/** Six season phases on a line, with a dot for the save's day. */
-function PhaseRail({ milestones, day, fmt }: { milestones: Milestone[]; day: string; fmt: Fmt }) {
-  const { t } = usePrefs();
-  const n = milestones.length - 1;
-  // Position between the milestone before and after the day.
-  let pos = 0;
-  for (let i = 0; i < n; i++) {
-    const a = milestones[i].date;
-    const b = milestones[i + 1].date;
-    if (day >= b) pos = i + 1;
-    else if (day >= a) pos = i + Math.max(0, Math.min(1, daysBetween(a, day) / Math.max(1, daysBetween(a, b))));
-  }
-  const pct = (pos / n) * 100;
-  const reached = (m: Milestone) => m.date <= day;
-  const started = day >= milestones[0].date;
-  return (
-    <div className="relative mt-4 sm:mx-1" aria-hidden="true">
-      <div className="absolute left-[8.33%] right-[8.33%] top-[7px] h-[3px] rounded bg-[#fff]/20" />
-      {started && (
-        <>
-          <div
-            className="absolute left-[8.33%] top-[7px] h-[3px] rounded bg-brand-orange"
-            style={{ width: `calc(83.33% * ${pct / 100})` }}
-          />
-          <div
-            className="absolute top-0 w-[17px] h-[17px] rounded-full bg-brand-orange border-[3px] border-brand-navy shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-brand-orange)_35%,transparent)]"
-            style={{ left: `calc(8.33% + 83.33% * ${pct / 100} - 8.5px)` }}
-          />
-        </>
-      )}
-      <div className="relative grid grid-cols-6">
-        {milestones.map((m) => (
-          <div key={m.key} className="text-center min-w-0">
-            <div
-              className={`w-[11px] h-[11px] mx-auto mt-[3px] rounded-full border-2 ${
-                reached(m) ? 'bg-brand-orange border-brand-orange' : 'bg-brand-navy border-[#fff]/30'
-              }`}
-            />
-            <div className={`mt-1.5 text-[11px] max-[379px]:text-[9.5px] max-[379px]:tracking-tight font-semibold leading-tight whitespace-nowrap ${reached(m) ? 'text-[#fff]' : 'text-[#94a3b8]'}`}>
-              {RAIL_SHORT[m.key] ? (
-                <>
-                  <span className="sm:hidden">{t(RAIL_SHORT[m.key]!)}</span>
-                  <span className="hidden sm:inline">{t(RAIL_LABEL[m.key])}</span>
-                </>
-              ) : (
-                t(RAIL_LABEL[m.key])
-              )}
-            </div>
-            <div className="font-mono text-[10px] max-[379px]:text-[9px] text-[#94a3b8] tabular-nums whitespace-nowrap">
-              {m.approx ? fmt(m.date, { month: 'short' }) : fmt(m.date, { day: 'numeric', month: 'short' })}
-            </div>
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
