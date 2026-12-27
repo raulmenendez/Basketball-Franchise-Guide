@@ -1,14 +1,12 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { type CSSProperties, useMemo } from 'react';
 import '../teamHero.css';
-import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { inkOn } from '../teamTheme';
 import type { LeagueLedgerState } from '../types/nba';
 import { addDays, agendaDateOf, agendaItems, daysBetween, isDecided, Milestone, seasonMilestones, seasonWindow } from '../utils/agenda';
-import { type Game, useGameDaySaved } from '../utils/gameDay';
 import { usePlayoffRun } from '../utils/playoffRun';
 import { openBracket } from '../utils/standings';
 import { useDateFmt } from './GameDay';
@@ -44,8 +42,7 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
   const { teamId: myTeam } = useMyTeam();
   const season = state.activeSeason;
   const today = agendaDateOf(state, season);
-  const { games } = useGameDaySaved(ERA.id, myTeam ?? '').saved;
-  const { run } = usePlayoffRun(season, today ?? null);
+  const { run, calendar } = usePlayoffRun(season, today ?? null);
   const items = useMemo(() => agendaItems(state, season, showAllMoves), [state, season, showAllMoves]);
   const win = useMemo(() => seasonWindow(season, items), [season, items]);
   // The dot says there is something to do that day; once it is done or skipped, it goes away.
@@ -82,7 +79,10 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
     );
   };
   const cell = (d: string) => {
-    const game: Game | undefined = games[d] ?? (run?.next?.day === d ? run.next.game : undefined);
+    const game = calendar[d];
+    const coming = run?.upcoming.find((g) => g.day === d);
+    // A playoff game with its rival still to be known
+    const open = coming && !game;
     const mine = game && game.rival !== myTeam ? game : undefined;
     const rival = mine && getLook(mine.rival, season);
     const place = mine && t(mine.away ? 'Away' : 'Home');
@@ -95,13 +95,15 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
       fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }),
       mine && `${place}, ${rival?.name ?? mine.rival}`,
       won && [won, score].filter(Boolean).join(' '),
+      open && `${t('Playoffs')}, ${t('To be decided')}`,
+      coming && !coming.sure && t('If needed'),
       moves && t('Real moves'),
     ].filter(Boolean).join(' · ');
     return (
       <button
         key={d}
         type="button"
-        className={`wk-day ${mine ? 'game' : ''} ${d === shown ? 'on' : ''} ${d === today ? 'today' : ''}`}
+        className={`wk-day ${mine || open ? 'game' : ''} ${coming && !coming.sure ? 'maybe' : ''} ${d === shown ? 'on' : ''} ${d === today ? 'today' : ''}`}
         style={rival ? ({ '--c1': rival.primary, '--c2': rival.secondary, '--ink': inkOn(rival.primary) } as CSSProperties) : undefined}
         aria-pressed={d === shown}
         aria-label={label}
@@ -116,6 +118,7 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
         <b>{Number(d.slice(8))}</b>
         {mine && (rival?.logo ? <img className="wk-logo" src={rival.logo} alt="" draggable={false} /> : <span className="wk-abbr">{rival?.abbr ?? mine.rival}</span>)}
         {mine && <span className={`wk-note ${mine.result ? mine.result.toLowerCase() : ''}`}>{won ? <>{won}{score && <i> {score}</i>}</> : place}</span>}
+        {open && <span className="wk-abbr">?</span>}
         {moves && <i className="wk-moves" title={t('Real moves')} />}
       </button>
     );

@@ -101,8 +101,8 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
   // With no game of yours to preview (waiting for a rival, out…) the regular season does not come back:
   // only a playoff game you put in the calendar before the bracket is known.
   const playoffDay = run?.stage === 'unknown' ? games.find(([d, g]) => d >= day && d >= postseasonStart(season) && !g.result)?.[0] : undefined;
-  const focus = focusDay && saved.games[focusDay] ? focusDay : (planned?.day ?? (run ? (playoffDay ?? null) : nextDay));
-  const game = focus ? (saved.games[focus] ?? (planned?.day === focus ? planned.game : undefined)) : undefined;
+  const focus = focusDay && playoffs.calendar[focusDay] ? focusDay : (planned?.day ?? (run ? (playoffDay ?? null) : nextDay));
+  const game = focus ? playoffs.calendar[focus] : undefined;
   const rival = game && game.rival !== myTeam ? game.rival : null;
 
   // First season of an era: 2K plays the real schedule, so it loads on its own (once).
@@ -162,6 +162,8 @@ export function useMatchup(state: LeagueLedgerState, focusDay?: string | null, o
     day,
     games,
     allGames: saved.games,
+    /** The same, with your next playoff games on their proposed days. */
+    calendar: playoffs.calendar,
     focus,
     game,
     rival,
@@ -940,7 +942,9 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
   // Once the playoffs begin, theirs.
   const wl = (started && m.myTeam && recordOf(m.myTeam)) || m.record;
   // Still to be played: once the regular season is over, only playoff games.
-  const ahead = m.games.filter(([d, g]) => d >= m.day && !g.result && (!run || d >= postseasonStart(m.season))).slice(0, 12);
+  const ahead = (run ? Object.entries(m.calendar).sort(([a], [b]) => a.localeCompare(b)) : m.games)
+    .filter(([d, g]) => d >= m.day && d <= m.to && !g.result && (!run || d >= postseasonStart(m.season)))
+    .slice(0, 12);
   const { getLook } = useTeamLook();
   const withLogos = ahead.some(([, g]) => getLook(g.rival)?.logo);
   return (
@@ -1343,6 +1347,10 @@ export function DayGameCard({ state, day, onOpen, onSetDay }: { state: LeagueLed
   const [editing, setEditing] = useState(false);
   if (!m.myTeam || day < m.from || day > m.to) return null;
   if (!m.data || !m.rival || m.focus !== day || !m.game) {
+    const coming = m.playoffs.run?.upcoming.find((g) => g.day === day);
+    if (coming && !coming.game) {
+      return <p className="mt-2.5 px-1 text-[13.5px] text-slate-600"><b className="text-slate-900">{t('Playoffs')}</b> · {t('To be decided')}{!coming.sure && ` · ${t('If needed')}`}</p>;
+    }
     // Only when your calendar is there to say so.
     return m.games.length > 0 && day < postseasonStart(m.season) && !m.allGames[day] ? <p className="mt-2.5 px-1 text-[13.5px] text-slate-500">{t('You do not play that day.')}</p> : null;
   }
@@ -1979,7 +1987,7 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
   const focus = m.focus;
   const { run } = m.playoffs;
   /** Which game of your series this is, played or next (0 = none). */
-  const gameN = run?.next?.day === focus ? run.next.n : (run?.played.findIndex(([d]) => d === focus) ?? -1) + 1;
+  const gameN = run?.upcoming.find((g) => g.day === focus)?.n ?? (run?.played.findIndex(([d]) => d === focus) ?? -1) + 1;
   const series = run?.next?.day === focus && run.series ? { n: run.next.n, wins: run.score, need: run.series.need, round: run.series.round } : undefined;
 
   // The arrows go through your playoffs up to the next game, or through the games in your calendar.

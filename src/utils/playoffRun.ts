@@ -4,7 +4,7 @@ import { useMyTeam } from '../myTeam';
 import { SeasonId } from '../types/nba';
 import { useGameDaySaved } from './gameDay';
 import { playoffsStart } from './agenda';
-import { inPostseason, myBracket, mySeeds, PlayIn, playoffRecord, playoffRun, Series, usePlayoffs, withSeriesScore } from './playoffs';
+import { inPostseason, myBracket, mySeeds, PlayIn, playoffCalendar, playoffRecord, playoffRun, Series, usePlayoffs, withSeriesScore } from './playoffs';
 import { isTeamActiveInSeason, teamAlignment } from './rosterEngine';
 import { useStandings } from './standings';
 
@@ -25,8 +25,11 @@ export function usePlayoffRun(season: SeasonId, day: string | null) {
   );
   const full = useMemo(() => myBracket(input), [input]);
   const bracket = run ? full : null;
+  const calendar = useMemo(() => playoffCalendar(games, run, myTeam, season), [games, run, myTeam, season]);
   return {
     run,
+    /** Your games by day, with the playoff ones to come (proposed days: not noted yet). */
+    calendar,
     bracket,
     /** The bracket also outside the playoffs' days, to look back at a game. */
     full,

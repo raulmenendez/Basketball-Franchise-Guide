@@ -117,7 +117,11 @@ export function SeasonCalendarSheet({
     setMonth(d.slice(0, 7));
   };
 
-  const selGame = games ? m.allGames[sel] : undefined;
+  // Your next playoff games are on their proposed days, with or without a known rival.
+  const upcoming = games ? (m.playoffs.run?.upcoming ?? []) : [];
+  const comingOn = (d: string) => upcoming.find((g) => g.day === d);
+  const selComing = comingOn(sel);
+  const selGame = games ? m.calendar[sel] : undefined;
   const selInSeason = sel >= m.from && sel <= m.to;
   const selMoves = pendingByDay.get(sel) ?? 0;
 
@@ -148,7 +152,8 @@ export function SeasonCalendarSheet({
   const monthDays = (): MonthDay[] =>
     Array.from({ length: daysInMonth }, (_, i) => {
       const d = `${month}-${String(i + 1).padStart(2, '0')}`;
-      const saved = games ? m.allGames[d] : undefined;
+      const saved = games ? m.calendar[d] : undefined;
+      const coming = comingOn(d);
       const g = saved && saved.rival !== m.myTeam ? saved : undefined;
       const count = pendingByDay.get(d) ?? 0;
       const key = milestones.find((x) => x.date === d);
@@ -168,10 +173,16 @@ export function SeasonCalendarSheet({
           d === savedDay && t('your day'),
           g && `${place}, ${getLook(g.rival, season)?.name ?? g.rival}`,
           letter && [letter, score].filter(Boolean).join(' '),
+          coming && !coming.game && `${t('Playoffs')}, ${t('To be decided')}`,
+          coming && !coming.sure && t('If needed'),
           key && t(MILESTONE_CHIP[key.key]),
           count > 0 && t('{n} moves', { n: count }),
         ].filter(Boolean).join(' · '),
-        game: g && { ...teamLook(g.rival), away: Boolean(g.away), place, result: g.result ? { won: g.result === 'W', letter: letter || undefined, score } : undefined },
+        game: g
+          ? { ...teamLook(g.rival), away: Boolean(g.away), place, result: g.result ? { won: g.result === 'W', letter: letter || undefined, score } : undefined }
+          : coming && !saved
+            ? { abbr: '?', away: false, place: '' }
+            : undefined,
       };
     });
   const selKey = milestones.find((x) => x.date === sel);
@@ -274,13 +285,16 @@ export function SeasonCalendarSheet({
                 const isSel = d === sel;
                 const isSave = d === savedDay;
                 const count = pendingByDay.get(d) ?? 0;
-                const g = games ? m.allGames[d] : undefined;
+                const g = games ? m.calendar[d] : undefined;
+                const coming = comingOn(d);
                 const isDeadline = deadline && !deadline.approx && d === deadline.date;
                 const outside = d < addDays(win.start, -1) || d > win.end;
                 const past = d < sel;
                 const label = [
                   fmt(d, { day: 'numeric', month: 'long' }),
                   g ? `${g.away ? '@' : ''}${g.rival}${g.result ? ` ${g.result === 'W' ? t('W') : t('L')}` : ''}` : '',
+                  coming && !coming.game ? `${t('Playoffs')}, ${t('To be decided')}` : '',
+                  coming && !coming.sure ? t('If needed') : '',
                   count ? t('{n} moves', { n: count }) : '',
                 ].filter(Boolean).join(' · ');
                 return (
@@ -301,6 +315,7 @@ export function SeasonCalendarSheet({
                   >
                     {i + 1}
                     {g && <MiniCrest teamId={g.rival} away={g.away} faded={past && !isSel} small />}
+                    {coming && !g && <span className="text-[11px] font-extrabold leading-none">?</span>}
                     <span className="h-[8px] flex items-center gap-0.5">
                       {g?.result && (
                         <span className={`text-[8px] font-extrabold leading-none ${isSel ? '' : g.result === 'W' ? 'text-emerald-700' : 'text-rose-700 dark:text-rose-300'}`}>
@@ -342,10 +357,15 @@ export function SeasonCalendarSheet({
             {poster && selGame && selGame.rival !== m.myTeam && (
               <MonthMatch me={teamLook(m.myTeam!)} rival={teamLook(selGame.rival)} away={Boolean(selGame.away)} score={selGame.score && `${selGame.score[0]}-${selGame.score[1]}`} />
             )}
+            {selComing && !selGame && (
+              <p className="text-[13px] text-slate-800">
+                <b className="text-slate-900">{t('Playoffs')}</b> · {t('To be decided')}{!selComing.sure && ` · ${t('If needed')}`}
+              </p>
+            )}
             {selGame ? (
               <div className="flex items-center gap-2">
                 {!poster && <MiniCrest teamId={selGame.rival} away={selGame.away} />}
-                <span className="flex-1 min-w-0 text-[13px] leading-tight text-slate-800">{poster && <b className="block text-slate-900">{getLook(selGame.rival, season)?.name ?? selGame.rival}</b>}{gameLabel(sel, selGame, savedDay ?? '', true)}</span>
+                <span className="flex-1 min-w-0 text-[13px] leading-tight text-slate-800">{poster && <b className="block text-slate-900">{getLook(selGame.rival, season)?.name ?? selGame.rival}</b>}{gameLabel(sel, selGame, savedDay ?? '', true)}{selComing && !selComing.sure && ` · ${t('If needed')}`}</span>
                 <button type="button" onClick={() => (m.games.some(([d]) => d === sel) ? setScoreDay(sel) : setEditDay(sel))} className="h-9 px-2.5 rounded-md border border-slate-200 bg-white text-[12.5px] font-semibold text-slate-900 cursor-pointer inline-flex items-center gap-1 shrink-0">
                   <Pencil className="w-3.5 h-3.5" />
                   {selGame.result ? t('Edit') : t('Note result')}
@@ -467,7 +487,7 @@ export function SeasonCalendarSheet({
       {editDay && m.myTeam && (
         <GameEditor
           day={editDay}
-          game={m.allGames[editDay]}
+          game={m.calendar[editDay]}
           season={season}
           myTeam={m.myTeam}
           onSave={(g) => {
