@@ -8,20 +8,21 @@ import type { WL } from './standings';
  * could come next. All of it from your bracket, your standings and the games you noted.
  */
 
-type Input = PreviewInput | ReportInput;
+export type SeriesInput = Pick<PreviewInput, 't' | 'lang' | 'nameOf' | 'date' | 'era' | 'season' | 'day' | 'game' | 'myTeam' | 'games' | 'standings' | 'ranked'>;
+type Input = SeriesInput | PreviewInput | ReportInput;
 
 /** The series in your bracket this game belongs to. */
 export const seriesOfGame = (b: Bracket | null, myTeam: string, rival: string, day: string, season: PreviewInput['season']): Series | undefined =>
   b && day >= playoffsStart(season) ? allSeries(b).find((s) => (s.a === myTeam && s.b === rival) || (s.a === rival && s.b === myTeam)) : undefined;
 
 /** «the East semifinal». */
-function roundName({ t }: Input, round: number, conf: Series['conf']): string {
+export function roundName({ t }: Input, round: number, conf: Series['conf']): string {
   if (round === 4) return t('the Finals');
   if (round === 1) return t('the first round');
   return t(round === 2 ? 'the {conf} semifinal' : 'the {conf} final', { conf: t(conf === 'E' ? 'East' : 'West') });
 }
 
-interface Story {
+export interface Story {
   s: Series;
   b: Bracket;
   /** Games won before this one and after it, yours first (undefined when it is not known). */
@@ -55,13 +56,13 @@ function storyOf(x: Input, b: Bracket, s: Series): Story {
 }
 
 /** «The Bulls lead the series 2-1». */
-function scoreLine({ t, nameOf, myTeam, game }: Input, [w, l]: [number, number]): string {
+export function scoreLine({ t, nameOf, myTeam, game }: Input, [w, l]: [number, number]): string {
   if (w === l) return t('The series is level at {wl}.', { wl: pair(w, l) });
   return t('The {team} lead the series {wl}.', { team: nameOf(w > l ? myTeam : game.rival), wl: pair(Math.max(w, l), Math.min(w, l)) });
 }
 
 /** What the next game can decide. */
-function stakesLine(x: Input, { s }: Story, [w, l]: [number, number]): string {
+export function stakesLine(x: Input, { s }: Story, [w, l]: [number, number]): string {
   const { t, nameOf, myTeam } = x;
   const vars = { me: nameOf(myTeam), next: roundName(x, s.round + 1, s.conf) };
   const last = s.need - 1;
@@ -73,7 +74,7 @@ function stakesLine(x: Input, { s }: Story, [w, l]: [number, number]): string {
 }
 
 /** What the games of the series have in common: comebacks, home wins and close finishes. */
-function threadLines({ t, nameOf, myTeam, game }: Input, list: DatedGame[], over = false): string[] {
+export function threadLines({ t, nameOf, myTeam, game }: Input, list: DatedGame[], over = false): string[] {
   const out: string[] = [];
   const names = { me: nameOf(myTeam), them: nameOf(game.rival) };
   let [w, l] = [0, 0];
@@ -97,7 +98,7 @@ function threadLines({ t, nameOf, myTeam, game }: Input, list: DatedGame[], over
 }
 
 /** The rounds a team has already won in these playoffs. */
-function pathLine({ t, nameOf }: Input, { s, b }: Story, team: string): string {
+export function pathLine({ t, nameOf }: Input, { s, b }: Story, team: string): string {
   const beaten = allSeries(b)
     .filter((r) => r.round < s.round && r.winner === team && r.a && r.b)
     .map((r) => t('the {team} ({wl})', { team: nameOf(r.a === team ? r.b! : r.a!), wl: pair(Math.max(r.x, r.y), Math.min(r.x, r.y)) }));
@@ -118,14 +119,14 @@ function regularLine(x: Input, team: string): string {
 }
 
 /** The other series that sends its winner against yours. */
-function twinOf(s: Series, b: Bracket): Series | undefined {
+export function twinOf(s: Series, b: Bracket): Series | undefined {
   if (s.round === 4) return undefined;
   if (s.round === 3) return b.rounds[s.conf === 'E' ? 'W' : 'E'][2][0];
   return b.rounds[s.conf!][s.round - 1][Number(s.key.slice(2)) ^ 1];
 }
 
 /** Teams that can still win a series, while its own two are not known. */
-function aliveIn(s: Series, b: Bracket): string[] {
+export function aliveIn(s: Series, b: Bracket): string[] {
   if (s.winner) return [s.winner];
   if (s.round === 1) return s.a && s.b ? [s.a, s.b] : [];
   const from = [0, 1].map((k) => b.rounds[s.conf!][s.round - 2][Number(s.key.slice(2)) * 2 + k]).map((f) => aliveIn(f, b));
@@ -133,7 +134,7 @@ function aliveIn(s: Series, b: Bracket): string[] {
 }
 
 /** Who could come next. `sure`: the series is already won. */
-function nextRivalLines(x: Input, { s, b }: Story, sure: boolean): string[] {
+export function nextRivalLines(x: Input, { s, b }: Story, sure: boolean): string[] {
   const { t, nameOf, standings } = x;
   const twin = twinOf(s, b);
   if (!twin) return [];

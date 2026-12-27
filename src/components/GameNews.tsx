@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ERA } from '../data/era';
+import { ERA, TEAMS } from '../data/era';
 import { useFold } from '../hooks/useFold';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useTeamLook } from '../teamLook';
@@ -8,7 +8,9 @@ import { postseasonStart } from '../utils/agenda';
 import { starOf, useInjuries } from '../utils/gameDay';
 import { gamePreview, gameReport, type NextGame, type TeamStory } from '../utils/gameNews';
 import { seriesOfGame, seriesPreview, seriesReport } from '../utils/seriesNews';
-import { useTeamStandings } from '../utils/standings';
+import { progress, rowsAfter } from '../utils/progress';
+import { isTeamActiveInSeason, teamAlignment } from '../utils/rosterEngine';
+import { useStandings, useTeamStandings } from '../utils/standings';
 import { MIN_RANKED, useDateFmt, type useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
 
@@ -102,6 +104,7 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
   const fmt = useDateFmt();
   const { injured } = useInjuries(ERA.id);
   const standings = useTeamStandings(ERA.id, m.season);
+  const saved = useStandings(ERA.id, m.season);
   const { myTeam, rival, focus: day, game, season } = m;
   if (!myTeam || !rival || !day || !game) return null;
 
@@ -121,13 +124,20 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
     games: m.games,
   };
 
+  const teams = TEAMS.filter((x) => isTeamActiveInSeason(x.id, season)).map((x) => ({ id: x.id, ...teamAlignment(x, season) }));
+
   // In the playoffs the news is the series.
   const { full, rows } = m.playoffs;
   const series = seriesOfGame(full, myTeam, rival, day, season);
 
   if (game.result) {
     const realGame = m.realSchedule?.[myTeam]?.find((g) => g[0] === day && g[1] === rival);
-    const input = { ...base, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame };
+    // Today's standings only go with your last game; an earlier one, with those read before you played another.
+    const regular = m.games.filter(([d]) => d < postseasonStart(season));
+    const latest = !regular.some(([d, g]) => d > day && g.result);
+    const then = latest ? undefined : rowsAfter(saved, myTeam, regular.filter(([d]) => d <= day).length);
+    const moves = latest ? progress(base, saved, teams, saved?.rows, season, m.day) : then && progress(base, saved, teams, then.rows, season, then.day);
+    const input = { ...base, moves, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame };
     const report = gameReport({ ...input, series: series && seriesReport(input, full, series, rows) });
     const narrow = report.parts.filter((p) => !p.last && !p.next);
     return (
@@ -153,6 +163,7 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
   const input = {
     ...base,
     today: m.day,
+    moves: progress(base, saved, teams, saved?.rows, season, m.day),
     standings,
     ranked,
     realSchedule: m.realSchedule,

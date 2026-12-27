@@ -8,7 +8,7 @@ import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
 import { lineupFor, startingFive, useInjuries, useLineups, useRealSchedule } from '../utils/gameDay';
-import { postseasonStart } from '../utils/agenda';
+import { agendaDateOf, postseasonStart } from '../utils/agenda';
 import { lastPlayedDay, placesOf, realPower, RealResult, realTable, simPower } from '../utils/realLeague';
 import { useMatchup } from './GameDay';
 import { RealGamePage } from './RealGamePage';
@@ -35,6 +35,7 @@ import {
   WL,
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
+import { LeagueStories } from './LeagueStories';
 import { SimPowerPanel, SimResultsPanel } from './SimulatedLeague';
 import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
 import { TeamCrest } from './TeamCrest';
@@ -42,11 +43,11 @@ import { TeamCrest } from './TeamCrest';
 type Mode = 'East' | 'West' | 'Division';
 const MODES: Mode[] = ['East', 'West', 'Division'];
 const MODE_KEY = 'ui-standings-mode';
-/** Your save or the real NBA: both have the same tabs, and switching keeps the one you are on. */
+/** Your save or the real NBA: both have the same tabs, but for the stories of your league, and switching keeps the one you are on. */
 type World = 'mine' | 'real';
-type Tab = 'table' | 'results' | 'power' | 'playoffs';
-const TABS: Tab[] = ['table', 'results', 'power', 'playoffs'];
-const TAB_LABEL: Record<Tab, string> = { table: 'Standings', results: 'Results', power: 'Power', playoffs: 'Playoffs' };
+type Tab = 'stories' | 'table' | 'results' | 'power' | 'playoffs';
+const TABS: Tab[] = ['stories', 'table', 'results', 'power', 'playoffs'];
+const TAB_LABEL: Record<Tab, string> = { stories: 'Stories', table: 'Standings', results: 'Results', power: 'Power', playoffs: 'Playoffs' };
 const stored = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -268,7 +269,7 @@ export function StandingsView({
   const news = hasRealNews(ERA.id, season);
   const inReal = world === 'real';
   // Seasons with no real games loaded still have their real bracket.
-  const tabs = inReal && !hasRealLeague ? (['playoffs'] as Tab[]) : TABS;
+  const tabs = !inReal ? TABS : hasRealLeague ? TABS.filter((x) => x !== 'stories') : (['playoffs'] as Tab[]);
   const shownTab = tabs.includes(tab) ? tab : tabs[0];
   // Real news since your last look: what you had seen when this screen opened; opening it marks
   // everything as seen (the cup's counter clears), the strip and the arrows stay for this visit.
@@ -285,15 +286,16 @@ export function StandingsView({
   const { injured } = useInjuries(ERA.id);
   const { lineups } = useLineups(ERA.id);
   // Both power rankings, each showing the place in the other one.
-  const ranked = useMemo(() => {
+  const ovrs = useMemo(() => {
     const ovrs: Record<string, number> = {};
     if (m.data)
       for (const { id } of teams) {
         const five = startingFive(m.rosters[id], m.data, m.ovr, injured, lineupFor(lineups, id, season));
         if (five.length) ovrs[id] = five.reduce((n, p) => n + p.ovr, 0) / five.length;
       }
-    return simPower(teams.map((x) => x.id), saved?.rows, ovrs);
-  }, [m.data, m.rosters, m.ovr, teams, injured, lineups, season, saved]);
+    return ovrs;
+  }, [m.data, m.rosters, m.ovr, teams, injured, lineups, season]);
+  const ranked = useMemo(() => simPower(teams.map((x) => x.id), saved?.rows, ovrs), [teams, saved, ovrs]);
   const realPlaces = useMemo(() => (realLines ? placesOf(realPower(realLines)) : {}), [realLines]);
   const dayLabel = useDayLabel();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
@@ -599,6 +601,7 @@ export function StandingsView({
 
       {!inReal && tabBar}
       {!inReal && shownTab === 'playoffs' && <MyPlayoffs {...playoffProps} />}
+      {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={() => pickTab('power')} />}
       {!inReal && shownTab === 'power' && (
         <section className={card}>
           <SimPowerPanel ranked={ranked} season={season} myTeam={myTeam} realPlaces={realPlaces} />
@@ -757,6 +760,7 @@ export function StandingsView({
       {sheet && (
         <ReviewSheet
           season={season}
+          day={agendaDateOf(state, season)}
           teams={teams}
           saved={saved?.rows ?? {}}
           files={'files' in sheet ? sheet.files : []}
@@ -857,6 +861,7 @@ interface Photo {
 
 function ReviewSheet({
   season,
+  day,
   teams,
   saved,
   files,
@@ -865,6 +870,8 @@ function ReviewSheet({
   onClose,
 }: {
   season: SeasonId;
+  /** Day your save is on. */
+  day?: string;
   teams: SeasonTeam[];
   saved: Record<string, WL>;
   files: File[];
@@ -971,6 +978,7 @@ function ReviewSheet({
       season,
       Object.fromEntries(toSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])),
       only ? (order ? [level] : []) : photoLists(toSave),
+      day,
     );
     onClose();
   };
