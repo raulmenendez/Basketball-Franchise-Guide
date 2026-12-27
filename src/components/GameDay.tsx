@@ -360,7 +360,8 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   rival: string;
   mine: PlayerProfile[];
   theirs: PlayerProfile[];
-  label: string;
+  /** Line over the headline; without it, the headline goes first. Who won is said by the headline and the score. */
+  label?: string;
   action?: React.ReactNode;
   /** Under the score: the games of the series. */
   below?: React.ReactNode;
@@ -413,9 +414,8 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
   return (
     <GameHeader
       icon={<Basketball />}
-      when={label}
+      when={label ?? ''}
       headline={t(headline.text, headlineVars)}
-      outcome={game.result ? { won: game.result === 'W', text: game.result === 'W' ? t('Win') : t('Loss') } : undefined}
       action={action}
       me={side(myTeam, me, !game.away, myWl, mine, standings[myTeam] !== undefined)}
       rival={side(rival, them, Boolean(game.away), wlOf(rival), theirs, true)}
@@ -433,7 +433,7 @@ function MatchHeader({ season, myTeam, rival, mine, theirs, label, action, myRec
         {h2h?.series && <span>{t('Real season series')}: <b>{h2h.series.w}-{h2h.series.l}</b></span>}
         {h2h && h2h.mine.w + h2h.mine.l > 0 && <span>{t('Your series')}: <b>{h2h.mine.w}-{h2h.mine.l}</b></span>}
       </>}
-      labels={{ home: t('Home'), away: t('Visitor'), average: t('Avg'), averageTitle: t('Average OVR of the starting five'), result: t('Result'), editResult: t('Change') }}
+      labels={{ home: t('Home'), away: t('Visitor'), average: t('Avg'), averageTitle: t('Average OVR of the starting five'), result: game.result ? t('Change') : t('Result'), editResult: t('Change') }}
     />
   );
 }
@@ -1415,7 +1415,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
 
   return (
     <JerseySeason.Provider value={m.season}>
-    <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
+    <section className="gd-bare mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
       <MatchHeader
         season={m.season}
         myTeam={m.myTeam}
@@ -1426,16 +1426,10 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onOpenSea
         playoffRecordOf={m.playoffs.recordOf}
         special={special}
         h2h={m.h2h}
-        label={dayLabel(m.focus, m.day)}
+        label={m.focus === m.day ? undefined : dayLabel(m.focus, m.day)}
         day={m.focus}
         game={m.game}
         games={m.games}
-        action={
-          <button type="button" onClick={openCalendar}>
-            <CalendarDays />
-            {t('Calendar')}
-          </button>
-        }
       />
       <CardActions
         onPreview={onOpen}
@@ -1912,7 +1906,7 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
         </button>
       </header>
       {calendarSheet}
-      <section className="rounded-2xl overflow-hidden border border-slate-200 mb-3" aria-label={t('Game preview')}>
+      <section className="gd-bare rounded-2xl overflow-hidden border border-slate-200 mb-3" aria-label={t('Game preview')}>
         <MatchHeader
           season={m.season}
           myTeam={m.myTeam}
@@ -1923,7 +1917,8 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
           playoffRecordOf={m.playoffs.recordOf}
           special={special}
           h2h={m.h2h}
-          label={gameN ? `${t('Game {n}', { n: gameN })} · ${dayLabel(focus, m.day)}` : dayLabel(focus, m.day)}
+          // The bar above says the day, except in the playoffs, where it counts the games of the series.
+          label={gameN && focus !== m.day ? `${t('Game {n}', { n: gameN })} · ${dayLabel(focus, m.day)}` : undefined}
           day={focus}
           game={m.game}
           games={m.games}
@@ -1940,11 +1935,6 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
             </div>
           )}
           onScore={() => setScoreDay(focus)}
-          action={
-            <button type="button" onClick={() => setEditDay(focus)}>
-              {t('Edit')}
-            </button>
-          }
         />
       </section>
 
