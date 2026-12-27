@@ -19,7 +19,7 @@ export type AgendaMode = 'date' | 'team' | 'league' | 'history';
 
 interface AgendaPageProps {
   mode: AgendaMode;
-  /** The options of this page. */
+  /** The options of this page: always in the column, only on the home screen on phones. */
   tabs: ReactNode;
   onModeChange: (mode: AgendaMode) => void;
   /** Your league, where it is an option of this page: on wide screens it is a section of its own. */
@@ -98,7 +98,9 @@ export function AgendaPage({ mode, tabs, onModeChange: setMode, league, wide = f
           {synced && <div className="mt-1">{synced}</div>}
         </header>
       )}
-      {tabs}
+      {/* On phones only the home screen has them, so the other pages do not pile up bars: the Agenda button comes back here */}
+      {(wide || mode === 'date') && tabs}
+      {!wide && mode === 'team' && teamId && <h1 className="mb-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Your team')}</h1>}
       {byDate && !inHero && !inBand && (
         <section className="wk-card" aria-label={t('Your save is on')}>
           {week}

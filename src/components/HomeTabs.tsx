@@ -10,7 +10,7 @@ import type { AgendaMode } from './AgendaPage';
  * where your league and the real one are sections of the bar, only the first ones.
  */
 export function HomeTabs({ mode, season, wide = false, onMode, onReal, badge }: {
-  mode: AgendaMode | 'real';
+  mode: AgendaMode;
   season: SeasonId;
   wide?: boolean;
   onMode: (mode: AgendaMode) => void;
@@ -20,7 +20,6 @@ export function HomeTabs({ mode, season, wide = false, onMode, onReal, badge }: 
 }) {
   const { t } = usePrefs();
   const logo = useLeagueLogo();
-  const real = mode === 'real';
   const label = badge ? `${t('Real NBA')}, ${badgeLabel(badge, t)}` : t('Real NBA');
   const tab = (m: AgendaMode, text: string) => (
     <button
@@ -47,12 +46,9 @@ export function HomeTabs({ mode, season, wide = false, onMode, onReal, badge }: 
         <button
           type="button"
           onClick={onReal}
-          aria-current={real ? 'page' : undefined}
           aria-label={label}
           title={label}
-          className={`relative shrink-0 w-[46px] min-[375px]:w-[54px] inline-flex items-center justify-center rounded-xl bg-white cursor-pointer active:scale-[0.97] ${
-            real ? 'ring-2 ring-inset ring-[#0369a1] dark:ring-sky-400' : 'ring-1 ring-inset ring-slate-200'
-          }`}
+          className="relative shrink-0 w-[46px] min-[375px]:w-[54px] inline-flex items-center justify-center rounded-xl bg-white ring-1 ring-inset ring-slate-200 cursor-pointer active:scale-[0.97]"
         >
           {logo ? (
             <img src={logo} alt="" draggable={false} className="w-10 h-[38px] object-contain" />

@@ -1,5 +1,5 @@
 import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Images, Loader2, PenLine, Trophy, X } from 'lucide-react';
-import { ChangeEvent, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { ChangeEvent, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { useTeamOvrs } from '../hooks/useSeasonView';
@@ -186,7 +186,6 @@ export function StandingsView({
   inHome = false,
   landed = false,
   shown,
-  topTabs,
 }: {
   state: LeagueLedgerState;
   onSetDay: (day: string) => void;
@@ -197,8 +196,6 @@ export function StandingsView({
   landed?: boolean;
   /** Your league on a wide screen: the day picked in the week above, whose games are the first tab. On a phone they are in the Agenda. */
   shown?: string | null;
-  /** The options of the home page, to go back to your save from the real league on a phone. */
-  topTabs?: ReactNode;
 }) {
   const { t, lang } = usePrefs();
   const season = state.activeSeason;
@@ -510,8 +507,6 @@ export function StandingsView({
         </div>
         {tools}
       </header>}
-
-      {topTabs}
 
       {inReal && (
         <div className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">

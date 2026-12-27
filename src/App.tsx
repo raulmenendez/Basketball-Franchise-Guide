@@ -749,8 +749,8 @@ export default function App({
     </div>
   );
 
-  const homeTabs = (mode: AgendaMode | 'real') => (
-    <HomeTabs mode={mode} season={season} wide={isWide} onMode={openAgenda} onReal={() => setActiveTab('standings')} badge={navBadges.standings} />
+  const homeTabs = (
+    <HomeTabs mode={agendaMode} season={season} wide={isWide} onMode={openAgenda} onReal={() => setActiveTab('standings')} badge={navBadges.standings} />
   );
 
   const { resetEra } = useEraSwitch();
@@ -890,7 +890,7 @@ export default function App({
 
           {activeTab === 'draft' && <DraftStars state={state} />}
           {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" state={state} onSetDay={handleSetAgendaDay} landed={landed} shown={shown} />}
-          {activeTab === 'standings' && <StandingsView key="real" world="real" topTabs={!isWide && homeTabs('real')} state={state} onSetDay={handleSetAgendaDay} />}
+          {activeTab === 'standings' && <StandingsView key="real" world="real" state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
             <TransactionLogView
@@ -908,7 +908,7 @@ export default function App({
           {activeTab === 'history' && (
             <AgendaPage
               mode={agendaMode}
-              tabs={homeTabs(agendaMode)}
+              tabs={homeTabs}
               onModeChange={setAgendaMode}
               {...dayProps}
               notice={installBanner}
@@ -956,7 +956,7 @@ export default function App({
             <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain agenda-scroll px-5 pt-4 pb-8">
               <AgendaPage
                 mode={agendaMode}
-                tabs={homeTabs(agendaMode)}
+                tabs={homeTabs}
                 onModeChange={setAgendaMode}
                 {...dayProps}
                 wide
