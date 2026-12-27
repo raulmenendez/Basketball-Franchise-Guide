@@ -25,6 +25,9 @@ export const FREE_AGENT_ID = 'FA';
 /** The Current Season itself: its name says it all, so no year is shown beside it (the seasons after it do show theirs). */
 export const isCurrentSeason = (season: SeasonId) => ERA.id === 'modern' && season === ERA.startSeason;
 
+/** Whether there is a real league to look at that season: the Current Season has none in the seasons after it. */
+export const hasRealLeague = (season: SeasonId) => ERA.id !== 'modern' || season === ERA.startSeason;
+
 export function setActiveEra(id: EraId) {
   if (id === 'modern') syncModernSeasons();
   const d = ERA_DATASETS[id] ?? ERA_DATASETS.jordan;

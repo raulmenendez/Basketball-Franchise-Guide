@@ -38,6 +38,7 @@ const ICONS: Record<ActiveTab, typeof ArrowLeftRight> = {
   rosters: Users,
   freeAgents: UserPlus,
   draft: GraduationCap,
+  league: Trophy,
   standings: Trophy,
   log: ClipboardList,
   timeline: Compass,
@@ -81,7 +82,7 @@ function AgendaButton({ active, badge, onClick }: { active: boolean; badge?: Nav
 
 export function MobileBottomNav({ activeTab, onSelectTab, badges = {} }: MobileBottomNavProps) {
   const { t, lang } = usePrefs();
-  const items = NAV_ITEMS.filter((item) => item.id !== 'history' && item.id !== 'standings');
+  const items = NAV_ITEMS.filter((item) => item.id !== 'league' && item.id !== 'standings');
   return (
     <nav
       aria-label={t('Mobile primary navigation')}

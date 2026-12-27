@@ -3,16 +3,20 @@ import { ReactNode, useMemo, useState } from 'react';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_TRADES, PLAYER_MAP, SEASONS, TEAM_MAP } from '../data/era';
 import { isSeasonReady } from '../data/eras';
 import { isMoveShown } from '../data/keyMoves';
+import { useSeasonView, youngOn } from '../hooks/useSeasonView';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
+import { useAdvisorData } from '../utils/advisor';
 import { agendaDateOf } from '../utils/agenda';
+import { verdictOf } from '../utils/board';
 import { useRealSchedule } from '../utils/gameDay';
+import { goalOf, setGoal, useGoals } from '../utils/goals';
 import { useRealBrackets } from '../utils/playoffs';
 import { lastPlayedDay, realTable } from '../utils/realLeague';
 import { useRealRosters } from '../utils/realRosters';
-import { teamAlignment } from '../utils/rosterEngine';
+import { computeLeagueRosters, teamAlignment } from '../utils/rosterEngine';
 import {
   inPlayoffs,
   movesOf,
@@ -31,6 +35,9 @@ import {
   useSaveChanges,
 } from '../utils/seasonHistory';
 import { Sheet } from './Playoffs';
+import { VerdictCard } from './Board';
+import { FranchiseTotals } from './FranchiseTotals';
+import { useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
 
 /* ------------------------------------------------------------------ */
@@ -186,6 +193,9 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
         </div>
       )}
 
+      <FranchiseTotals season={state.activeSeason} rows={rows} />
+      {rows.some((r) => r.closed) && <h2 className="mb-2 mt-5 px-0.5 font-condensed text-xl font-bold leading-none text-slate-900">{t('Season by season')}</h2>}
+
       <ol className="space-y-3">
         {rows
           .filter((r) => r.played)
@@ -222,6 +232,7 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
 
       {shown && (
         <SeasonFile
+          state={state}
           row={shown}
           onClose={() => setOpen(null)}
           onGo={() => {
@@ -354,7 +365,7 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
-function SeasonFile({ row, onClose, onGo, onEdit }: { row: SeasonRow; onClose: () => void; onGo: () => void; onEdit: () => void }) {
+function SeasonFile({ state, row, onClose, onGo, onEdit }: { state: LeagueLedgerState; row: SeasonRow; onClose: () => void; onGo: () => void; onEdit: () => void }) {
   const { t, seasonShort, eraNote, tradeTitle, showAllMoves } = usePrefs();
   const text = useOutcomeText();
   const lines = useMoveLines();
@@ -417,6 +428,7 @@ function SeasonFile({ row, onClose, onGo, onEdit }: { row: SeasonRow; onClose: (
           })}
         </tbody>
       </table>
+      {closed && <SeasonVerdict state={state} closed={closed} season={season} />}
       {closed?.note && (
         <Block title={t('Your note')}>
           <p className="whitespace-pre-wrap text-[13px] leading-relaxed text-slate-800">{closed.note}</p>
@@ -473,6 +485,20 @@ function SeasonFile({ row, onClose, onGo, onEdit }: { row: SeasonRow; onClose: (
   );
 }
 
+/** What the board said of a season you closed with a goal. */
+function SeasonVerdict({ state, season, closed }: { state: LeagueLedgerState; season: SeasonId; closed: SeasonRecord }) {
+  const goal = useGoals(ERA.id)[season];
+  const { teamId } = useMyTeam();
+  // Your games and your standings are the ones of the team you play with now.
+  return goal && teamId === closed.team ? <Verdict state={state} season={season} closed={closed} /> : null;
+}
+function Verdict({ state, season, closed }: { state: LeagueLedgerState; season: SeasonId; closed: SeasonRecord }) {
+  const then = useMemo(() => ({ ...state, activeSeason: season }), [state, season]);
+  const view = useSeasonView(useMatchup(then), then);
+  const verdict = view?.goal && verdictOf(view, view.goal, closed);
+  return verdict ? <div className="mt-3"><VerdictCard season={season} verdict={verdict} /></div> : null;
+}
+
 /* ------------------------------------------------------------------ */
 /* Close season                                                         */
 /* ------------------------------------------------------------------ */
@@ -500,6 +526,7 @@ function CloseSeason({ state, row, team, onClose, onSaved }: { state: LeagueLedg
   const from = closed ?? auto;
   const roster = useMemo(() => rostersOf(state, season, team), [state, season, team]);
   const moves = useMemo(() => movesOf(state, season, showAllMoves), [state, season, showAllMoves]);
+  const { data: ages } = useAdvisorData(ERA.id);
   const [w, setW] = useState(from.w === undefined ? '' : String(from.w));
   const [l, setL] = useState(from.l === undefined ? '' : String(from.l));
   const [place, setPlace] = useState(from.place ? String(from.place) : '');
@@ -549,8 +576,12 @@ function CloseSeason({ state, row, team, onClose, onSaved }: { state: LeagueLedg
       rosters: closed?.rosters ?? roster.rosters,
       closedAt: closed?.closedAt ?? new Date().toISOString(),
     };
-    if (saveSeason(ERA.id, season, record)) onSaved(Boolean(next));
-    else setFailed(true);
+    if (!saveSeason(ERA.id, season, record)) return setFailed(true);
+    // The verdict counts the young players you ended with, as the rest of the picture.
+    const goal = goalOf(ERA.id, season);
+    const young = !closed && goal && youngOn(computeLeagueRosters({ ...state, activeSeason: season })[team], ages, season);
+    if (goal && young !== undefined && young !== false) setGoal(ERA.id, season, { ...goal, young });
+    return onSaved(Boolean(next));
   };
 
   const digits = (set: (v: string) => void) => (e: { target: { value: string } }) => set(e.target.value.replace(/\D/g, '').slice(0, 2));

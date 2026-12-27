@@ -1,6 +1,7 @@
 import { MyTeamProvider, setStoredMyTeam } from './myTeam';
 import { gameDayBackup, restoreGameDayBackup } from './utils/gameDay';
 import { playoffsBackup, restorePlayoffsBackup } from './utils/playoffs';
+import { goalsBackup, restoreGoalsBackup } from './utils/goals';
 import { historyBackup, restoreHistoryBackup } from './utils/seasonHistory';
 import { syncModernSeasons } from './data/modern/futureSeasons';
 import { restoreStandingsBackup, standingsBackup } from './utils/standings';
@@ -40,7 +41,7 @@ import { ResetEraDialog } from './components/ResetEraDialog';
 import { useEraSwitch } from './eraContext';
 import { TradeQueueView } from './components/TradeQueueView';
 import { TransactionLogView } from './components/TransactionLogView';
-import { ERA, isCurrentSeason, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS, TEAM_MAP } from './data/era';
+import { ERA, hasRealLeague, isCurrentSeason, HISTORICAL_RETIREMENTS, HISTORICAL_SIGNINGS, HISTORICAL_TRADES, SEASONS, TEAM_MAP } from './data/era';
 import { usePWAInstall } from './hooks/usePWAInstall';
 import { usePrefs } from './i18n/PreferencesContext';
 import {
@@ -199,7 +200,7 @@ function loadInitialState(): LeagueLedgerState {
 }
 
 /** What a wide screen opens on: League → Your save → Results, beside the Agenda. */
-const LANDING = { tab: 'standings' as ActiveTab, landed: true };
+const LANDING = { tab: 'league' as ActiveTab, landed: true };
 
 export default function App({
   initialTab = 'history',
@@ -215,13 +216,19 @@ export default function App({
       ? LANDING
       : { tab: initialTab, landed: false }
   );
-  const setActiveTab = useCallback((tab: ActiveTab) => setPlace({ tab, landed: false }), []);
+  // Home: by date, your team, your league (on phones; wide screens have it as a section) or the story of your save.
+  const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
+  const setActiveTab = useCallback((tab: ActiveTab) => {
+    const home = !window.matchMedia?.(WIDE_QUERY).matches && (tab === 'league' || tab === 'history');
+    if (home) setAgendaMode(tab === 'league' ? 'league' : 'date');
+    setPlace({ tab: home ? 'history' : tab, landed: false });
+  }, []);
   // A new visit starts the Standings view over, on the tab it was asked for (it may be open already).
   const [standingsVisit, setStandingsVisit] = useState(0);
-  // The Agenda's standings card and the W-L in Game Day open the Standings tab.
+  // The Agenda's standings card and the W-L in Game Day open your league.
   useEffect(() => {
     const open = () => {
-      setActiveTab('standings');
+      setActiveTab('league');
       setStandingsVisit((n) => n + 1);
     };
     window.addEventListener(OPEN_STANDINGS_EVENT, open);
@@ -229,18 +236,24 @@ export default function App({
   }, []);
 
   useEffect(() => {
-    if (isWide && activeTab === 'history') setPlace(LANDING);
-  }, [isWide, activeTab]);
+    // Turning the tablet: your league goes from an option of the home page to its own section, and back.
+    if (isWide && activeTab === 'history') {
+      setPlace(agendaMode === 'league' ? { tab: 'league', landed: false } : LANDING);
+      if (agendaMode === 'league') setAgendaMode('date');
+    }
+    if (!isWide && activeTab === 'league') {
+      setPlace({ tab: 'history', landed: false });
+      setAgendaMode('league');
+    }
+  }, [isWide, activeTab, agendaMode]);
   const agendaColumnRef = useRef<HTMLDivElement>(null);
   // «See what’s missing» from the % in the Agenda column opens that list in Plantillas
   const [gapsRequest, setGapsRequest] = useState(0);
   const clearGapsRequest = useCallback(() => setGapsRequest(0), []);
-  // Agenda page (header button): by date, your seasons, or your franchise's totals.
-  const [agendaMode, setAgendaMode] = useState<AgendaMode>('date');
   const openAgenda = (mode: AgendaMode) => {
     setAgendaMode(mode);
     if (window.matchMedia?.(WIDE_QUERY).matches) agendaColumnRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    else setActiveTab('history');
+    else setPlace({ tab: 'history', landed: false });
   };
   const [selectedTeamFilter, setSelectedTeamFilter] = useState<string>('ALL');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -291,7 +304,7 @@ export default function App({
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [activeTab]);
+  }, [activeTab, isWide || agendaMode]);
   // A reload with new data comes back to this tab; to the opening screen if you have not left it.
   useEffect(() => {
     onTabChange?.(landed ? 'history' : activeTab);
@@ -395,12 +408,14 @@ export default function App({
     const standings = standingsBackup(ERA.id);
     const playoffs = playoffsBackup(ERA.id);
     const history = historyBackup(ERA.id);
+    const goals = goalsBackup(ERA.id);
     const backup = {
       ...state,
       ...(gameDay ? { gameDay } : {}),
       ...(standings ? { standings } : {}),
       ...(playoffs ? { playoffs } : {}),
       ...(history ? { history } : {}),
+      ...(goals ? { goals } : {}),
       ...(myTeam !== null ? { myTeam } : {}),
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -419,7 +434,7 @@ export default function App({
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown; standings?: unknown; playoffs?: unknown; history?: unknown };
+        const parsed = JSON.parse(String(reader.result)) as Partial<LeagueLedgerState> & { gameDay?: unknown; myTeam?: unknown; standings?: unknown; playoffs?: unknown; history?: unknown; goals?: unknown };
         // Before the save itself: in the Current Season, the closed seasons say which ones exist.
         restoreHistoryBackup(ERA.id, parsed.history);
         if (ERA.id === 'modern') syncModernSeasons(parsed.activeSeason);
@@ -428,6 +443,7 @@ export default function App({
         const withGames = restoreGameDayBackup(ERA.id, parsed.gameDay);
         restoreStandingsBackup(ERA.id, parsed.standings);
         restorePlayoffsBackup(ERA.id, parsed.playoffs);
+        restoreGoalsBackup(ERA.id, parsed.goals);
         setToastMessage(t(withGames ? 'Imported backup with your games and results.' : 'Imported league ledger backup.'));
       } catch {
         setToastMessage(t('Could not read backup file. Please select a valid JSON export.'));
@@ -737,10 +753,10 @@ export default function App({
             setActiveTab('data');
             setMobileMenuOpen(false);
           }}
-          onOpenStandings={() => {
+          onOpenStandings={hasRealLeague(state.activeSeason) ? () => {
             setActiveTab('standings');
             setMobileMenuOpen(false);
-          }}
+          } : undefined}
           isOpenMobile={mobileMenuOpen}
           onCloseMobile={() => setMobileMenuOpen(false)}
         />
@@ -831,7 +847,8 @@ export default function App({
           )}
 
           {activeTab === 'draft' && <DraftStars state={state} />}
-          {activeTab === 'standings' && <StandingsView key={standingsVisit} state={state} onSetDay={handleSetAgendaDay} landed={landed} />}
+          {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" state={state} onSetDay={handleSetAgendaDay} landed={landed} />}
+          {activeTab === 'standings' && <StandingsView key="real" world="real" state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
             <TransactionLogView
@@ -850,6 +867,7 @@ export default function App({
             <AgendaPage
               mode={agendaMode}
               onModeChange={setAgendaMode}
+              league={!isWide && <StandingsView key={standingsVisit} world="mine" inHome state={state} onSetDay={handleSetAgendaDay} />}
               state={state}
               onSetDay={handleSetAgendaDay}
               onDecide={handleAgendaDecision}
@@ -868,7 +886,7 @@ export default function App({
           {activeTab === 'timeline' && (
             <TimelineView
               state={state}
-              onOpenHistory={() => openAgenda('seasons')}
+              onOpenHistory={() => openAgenda('history')}
               onOpenData={() => setActiveTab('data')}
             />
           )}

@@ -86,7 +86,8 @@ const CLEAR = 5;
 const NEAR = 2;
 
 const hash = (s: string) => [...s].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
-const halves = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : String(n));
+/** «2½». */
+export const halves = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : String(n));
 
 export function frontPage(x: LeagueInput): FrontPage {
   const { t, lang, nameOf: name, season, teams, saved, ovrs, real, myTeam: me, day } = x;

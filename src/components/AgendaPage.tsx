@@ -1,4 +1,5 @@
 import { CalendarDays, RefreshCw } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { ERA, isCurrentSeason } from '../data/era';
 import { readModernLive } from '../data/modern/live';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -6,15 +7,16 @@ import { LeagueLedgerState, SeasonId, TradeDecisionStatus } from '../types/nba';
 import { AgendaItem } from '../utils/agenda';
 import { AgendaView } from './AgendaView';
 import type { MovePlayer } from './LineupPhoto';
-import { FranchiseView } from './FranchiseView';
 import { SeasonsView } from './SeasonsView';
-import { TeamPlayView } from './TeamPlayView';
+import { YourTeam } from './YourTeam';
 
-export type AgendaMode = 'date' | 'play' | 'seasons' | 'franchise';
+export type AgendaMode = 'date' | 'team' | 'league' | 'history';
 
 interface AgendaPageProps {
   mode: AgendaMode;
   onModeChange: (mode: AgendaMode) => void;
+  /** Your league, where it is an option of this page: on wide screens it is a section of its own. */
+  league?: ReactNode;
   state: LeagueLedgerState;
   onSetDay: (day: string | null) => void;
   onDecide: (item: AgendaItem, status: TradeDecisionStatus) => void;
@@ -26,8 +28,8 @@ interface AgendaPageProps {
   onMovePlayer?: MovePlayer;
 }
 
-/** Agenda (by date, for the active season), your seasons next to the real ones, and what they add up to. */
-export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onAdvance, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
+/** Home: the agenda by date, your team, your league (on phones) and the story of your save. */
+export function AgendaPage({ mode, onModeChange: setMode, league, state, onSetDay, onDecide, onOpenItem, onOpenSeason, onAdvance, onOpenGameDay, onOpenAdvisor, onMovePlayer }: AgendaPageProps) {
   const { t, seasonShort, lang } = usePrefs();
   // Modern Era: when the app last read the real NBA's moves (it checks on entering the era).
   const live = isCurrentSeason(state.activeSeason) ? readModernLive() : null;
@@ -54,7 +56,7 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
   );
 
   return (
-    <div className="max-w-2xl lg:mx-auto">
+    <div className="max-w-2xl mx-auto">
       {mode === 'date' && (
         <header className="mb-3">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
@@ -80,18 +82,18 @@ export function AgendaPage({ mode, onModeChange: setMode, state, onSetDay, onDec
       )}
       <div role="tablist" aria-label={t('Season agenda')} className="flex p-[3px] rounded-xl bg-slate-100 mb-4">
         {tab('date', t('By date'))}
-        {tab('play', t('Your play'))}
-        {tab('seasons', t('Seasons'))}
-        {tab('franchise', t('Franchise'))}
+        {tab('team', t('Your team'))}
+        {league && tab('league', t('League'))}
+        {tab('history', t('History'))}
       </div>
       {mode === 'date' ? (
-        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} onOpenSeasons={() => setMode('seasons')} />
-      ) : mode === 'play' ? (
-        <TeamPlayView state={state} onAdd={() => setMode('date')} />
-      ) : mode === 'seasons' ? (
-        <SeasonsView state={state} onOpenSeason={onOpenSeason} onAdvance={onAdvance} />
+        <AgendaView state={state} onSetDay={onSetDay} onDecide={onDecide} onOpenItem={onOpenItem} onOpenGameDay={onOpenGameDay} onOpenAdvisor={onOpenAdvisor} onMovePlayer={onMovePlayer} onOpenSeasons={() => setMode('history')} />
+      ) : mode === 'team' ? (
+        <YourTeam state={state} onAdd={() => setMode('date')} />
+      ) : mode === 'league' ? (
+        league
       ) : (
-        <FranchiseView state={state} onOpenSeasons={() => setMode('seasons')} />
+        <SeasonsView state={state} onOpenSeason={onOpenSeason} onAdvance={onAdvance} />
       )}
     </div>
   );

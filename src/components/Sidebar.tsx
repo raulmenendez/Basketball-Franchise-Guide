@@ -9,7 +9,8 @@ interface SidebarProps extends Omit<BackupActionsProps, 'onDone'> {
   onOpenEraSetup: () => void;
   onOpenLog: () => void;
   onOpenData: () => void;
-  onOpenStandings: () => void;
+  /** Missing in the seasons without a real NBA to look at. */
+  onOpenStandings?: () => void;
   isOpenMobile: boolean;
   onCloseMobile: () => void;
 }
@@ -63,7 +64,7 @@ export function Sidebar({
         </div>
         <nav className="px-3 pb-3" aria-label={t('Menu')}>
           {[
-            { label: t('League'), icon: Trophy, onClick: onOpenStandings },
+            ...(onOpenStandings ? [{ label: t('Real NBA'), icon: Trophy, onClick: onOpenStandings }] : []),
             { label: t('Transaction Log'), icon: ClipboardList, onClick: onOpenLog },
             { label: t('Era Setup'), icon: Compass, onClick: onOpenEraSetup },
             { label: t('Data and league'), icon: Database, onClick: onOpenData },

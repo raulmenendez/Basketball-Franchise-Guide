@@ -27,7 +27,7 @@ export interface Change {
 }
 
 type Rows = Record<string, WL>;
-interface DatedRows {
+export interface DatedRows {
   day: string;
   rows: Rows;
 }
@@ -35,7 +35,7 @@ interface DatedRows {
 export const gamesOf = (r: WL | undefined) => (r ? r.w + r.l : 0);
 
 /** Every standings you have read this season up to a day, oldest first. */
-const readings = (saved: SeasonStandings | null, upTo = '9999'): DatedRows[] =>
+export const readings = (saved: SeasonStandings | null, upTo = '9999'): DatedRows[] =>
   saved ? [...(saved.before ?? []).map((x) => ({ day: x.day, rows: rowsOf(x) })), ...(saved.day ? [{ day: saved.day, rows: saved.rows }] : [])].filter((x) => x.day <= upTo) : [];
 
 /** The standings right after a game of yours: the ones read when you had played exactly these games. */

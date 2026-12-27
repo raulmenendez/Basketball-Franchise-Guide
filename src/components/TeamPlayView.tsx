@@ -1,9 +1,8 @@
-import { Activity, Check, TriangleAlert } from 'lucide-react';
+import { Check, TriangleAlert } from 'lucide-react';
 import { useMemo } from 'react';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
-import { useTeamLook } from '../teamLook';
 import { LeagueLedgerState } from '../types/nba';
 import { totalRecord, useGameDaySaved } from '../utils/gameDay';
 import { useStandings } from '../utils/standings';
@@ -51,43 +50,23 @@ function Split({ label, rec }: { label: string; rec: WinLoss }) {
   );
 }
 
-/** Agenda → Your game: what repeats itself in the games of your save, and what to try. */
-export function TeamPlayView({ state, onAdd }: { state: LeagueLedgerState; onAdd: () => void }) {
-  const { t } = usePrefs();
-  const { teamId, openPicker } = useMyTeam();
-  const { getLook } = useTeamLook();
+/** Your games of the season with a result, and your record as the rest of the app tells it. */
+function usePlayed(state: LeagueLedgerState) {
+  const { teamId } = useMyTeam();
   const season = state.activeSeason;
   const { games, records } = useGameDaySaved(ERA.id, teamId ?? '').saved;
   const standings = useStandings(ERA.id, season);
   const list = useMemo(() => playedGames(games, teamId ?? '', season), [games, teamId, season]);
-  const advice = useMemo(() => playAdvice(list), [list]);
+  // Your standings, else the W-L you typed, else your games.
+  const row = standings?.rows[teamId ?? ''];
+  return { list, total: row && row.w + row.l > 0 ? row : totalRecord(records[season], winLossOf(list)) };
+}
 
-  const head = (
-    <header className="mb-4">
-      <div className="mb-1 flex items-center gap-1.5 text-xs font-medium text-slate-500">
-        <Activity className="h-3.5 w-3.5" />
-        {teamId ? (getLook(teamId, season)?.name ?? t(ERA.name)) : t(ERA.name)}
-      </div>
-      <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{t('How your team plays')}</h1>
-      <p className="mt-1 text-sm leading-snug text-slate-600">{t('What keeps happening in your games, and what to change.')}</p>
-    </header>
-  );
-  const button = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff]';
-  if (!teamId)
-    return (
-      <>
-        {head}
-        <button type="button" onClick={openPicker} className={button}>
-          {t('Choose your team')}
-        </button>
-      </>
-    );
-
-  const n = list.length;
-  const withStats = list.filter((g) => g.game.stats).length;
-  // The record of the rest of the app: your standings, else the one you typed, else your games.
-  const row = standings?.rows[teamId];
-  const total = row && row.w + row.l > 0 ? row : totalRecord(records[season], winLossOf(list));
+/** Your record: whole, at home, away and lately. */
+export function PlayTiles({ state }: { state: LeagueLedgerState }) {
+  const { t } = usePrefs();
+  const { list, total } = usePlayed(state);
+  if (!list.length) return null;
   const tiles: [string, string][] = [
     [wl(total), t('Record')],
     [wl(winLossOf(list.filter((g) => !g.game.away))), t('At home')],
@@ -95,18 +74,27 @@ export function TeamPlayView({ state, onAdd }: { state: LeagueLedgerState; onAdd
     [wl(winLossOf(list.slice(-10))), t('Last 10')],
   ];
   return (
-    <>
-      {head}
-      {n > 0 && (
-        <div className="mb-3 grid grid-cols-4 gap-1.5">
-          {tiles.map(([value, label]) => (
-            <div key={label} className="rounded-xl border border-slate-200 bg-white px-1 py-2 text-center">
-              <b className="block whitespace-nowrap font-condensed text-[22px] leading-none text-slate-900">{value}</b>
-              <small className="text-[11.5px] text-slate-500">{label}</small>
-            </div>
-          ))}
+    <div className="mb-3 grid grid-cols-4 gap-1.5">
+      {tiles.map(([value, label]) => (
+        <div key={label} className="rounded-xl border border-slate-200 bg-white px-1 py-2 text-center">
+          <b className="block whitespace-nowrap font-condensed text-[22px] leading-none text-slate-900">{value}</b>
+          <small className="text-[11.5px] text-slate-500">{label}</small>
         </div>
-      )}
+      ))}
+    </div>
+  );
+}
+
+/** Home → Your team → Your play: what repeats itself in the games of your save, and what to try. */
+export function TeamPlayView({ state, onAdd }: { state: LeagueLedgerState; onAdd: () => void }) {
+  const { t } = usePrefs();
+  const { list } = usePlayed(state);
+  const advice = useMemo(() => playAdvice(list), [list]);
+  const button = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff]';
+  const n = list.length;
+  const withStats = list.filter((g) => g.game.stats).length;
+  return (
+    <>
       {advice.length > 0 && (
         <div className="mb-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-slate-500" aria-hidden>
           {([['w', t('Wins')], ['l', t('Losses')]] as const).map(([k, label]) => (

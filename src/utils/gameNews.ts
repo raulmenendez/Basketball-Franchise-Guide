@@ -90,6 +90,13 @@ const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const pair = (a: number, b: number) => `${a}\u2011${b}`;
 export const wlText = (r: WL) => pair(r.w, r.l);
 
+/** «8.º», «8th». */
+export function placeOrdinal(lang: Lang, rank: number) {
+  if (lang === 'es') return `${rank}.º`;
+  const end = rank % 100 > 10 && rank % 100 < 14 ? 'th' : (['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th');
+  return `${rank}${end}`;
+}
+
 export function placeWord(lang: Lang, rank: number) {
   if (PLACES[lang][rank]) return PLACES[lang][rank];
   if (lang === 'es') return `${rank}.º`;

@@ -1,13 +1,14 @@
-import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Gamepad2, Globe, Images, Loader2, PenLine, Trophy, X } from 'lucide-react';
+import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Images, Loader2, PenLine, Trophy, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
+import { useTeamOvrs } from '../hooks/useSeasonView';
 import { useTouch } from '../hooks/useTouch';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { resolveIdentity, useTeamLook } from '../teamLook';
 import { Conference, Division, LeagueLedgerState, SeasonId } from '../types/nba';
-import { lineupFor, startingFive, useInjuries, useLineups, useRealSchedule } from '../utils/gameDay';
+import { useRealSchedule } from '../utils/gameDay';
 import { agendaDateOf, postseasonStart } from '../utils/agenda';
 import { lastPlayedDay, placesOf, realPower, RealResult, realTable, simPower } from '../utils/realLeague';
 import { useMatchup } from './GameDay';
@@ -28,7 +29,6 @@ import {
   saveStandings,
   sortStandings,
   STANDINGS_TAB_KEY,
-  STANDINGS_WORLD_KEY,
   tiedWith,
   useStandings,
   winPct,
@@ -40,14 +40,14 @@ import { SimPowerPanel, SimResultsPanel } from './SimulatedLeague';
 import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
 import { TeamCrest } from './TeamCrest';
 
-type Mode = 'East' | 'West' | 'Division';
-const MODES: Mode[] = ['East', 'West', 'Division'];
+type Mode = 'East' | 'West' | 'Division' | 'Power';
+const MODES: Mode[] = ['East', 'West', 'Division', 'Power'];
 const MODE_KEY = 'ui-standings-mode';
-/** Your save or the real NBA: both have the same tabs, but for the stories of your league, and switching keeps the one you are on. */
-type World = 'mine' | 'real';
-type Tab = 'stories' | 'table' | 'results' | 'power' | 'playoffs';
-const TABS: Tab[] = ['stories', 'table', 'results', 'power', 'playoffs'];
-const TAB_LABEL: Record<Tab, string> = { stories: 'Stories', table: 'Standings', results: 'Results', power: 'Power', playoffs: 'Playoffs' };
+/** Your save (home, or its own section on wide screens) or the real NBA (behind the cup). */
+export type World = 'mine' | 'real';
+type Tab = 'stories' | 'table' | 'results' | 'playoffs';
+const TABS: Record<World, Tab[]> = { mine: ['stories', 'table', 'results', 'playoffs'], real: ['table', 'results', 'playoffs'] };
+const TAB_LABEL: Record<Tab, string> = { stories: 'Stories', table: 'Standings', results: 'Results', playoffs: 'Playoffs' };
 const stored = (key: string) => {
   try {
     return localStorage.getItem(key);
@@ -215,16 +215,22 @@ function StandingsTable({
 }
 
 /**
- * Standings of your save, read from photos of the game (MyNBA › Standings) or typed by hand,
- * by conference or division, next to the real NBA after the same number of games.
+ * Your league or the real NBA: stories (yours only), standings, results and bracket. The standings of
+ * your save are read from photos of the game (MyNBA › Standings) or typed by hand, and shown next to
+ * the real NBA after the same number of games.
  */
 export function StandingsView({
   state,
   onSetDay,
+  world,
+  inHome = false,
   landed = false,
 }: {
   state: LeagueLedgerState;
   onSetDay: (day: string) => void;
+  world: World;
+  /** An option of the home page: its tabs go right below the options, with no heading. */
+  inHome?: boolean;
   /** The app opened here on its own: on the results of your save, whatever you looked at last. */
   landed?: boolean;
 }) {
@@ -238,26 +244,24 @@ export function StandingsView({
   // Opens on your team's conference (the playoff race you are in); without a team, the last one you looked at.
   const [mode, setMode] = useState<Mode>(() => {
     const mine = teams.find((x) => x.id === myTeam)?.conference as Mode | undefined;
+    // Power used to be a tab of its own.
+    if (stored(STANDINGS_TAB_KEY.mine) === 'power') return 'Power';
     return mine ?? MODES.find((m) => m === stored(MODE_KEY)) ?? 'East';
   });
   const pick = (m: Mode) => {
     setMode(m);
     store(MODE_KEY, m);
   };
-  const [world, setWorld] = useState<World>(() => (!landed && stored(STANDINGS_WORLD_KEY) === 'real' ? 'real' : 'mine'));
+  const inReal = world === 'real';
   const [tab, setTab] = useState<Tab>(() => {
     // Your save opens on the bracket once it is in the playoffs.
-    if (world === 'mine' && agendaDay && agendaDay >= postseasonStart(season)) return 'playoffs';
+    if (!inReal && agendaDay && agendaDay >= postseasonStart(season)) return 'playoffs';
     if (landed) return 'results';
-    return TABS.find((x) => x === stored(STANDINGS_TAB_KEY)) ?? 'table';
+    return TABS[world].find((x) => x === stored(STANDINGS_TAB_KEY[world])) ?? 'table';
   });
-  const pickWorld = (w: World) => {
-    setWorld(w);
-    store(STANDINGS_WORLD_KEY, w);
-  };
   const pickTab = (x: Tab) => {
     setTab(x);
-    store(STANDINGS_TAB_KEY, x);
+    store(STANDINGS_TAB_KEY[world], x);
   };
   // Real league at your Agenda day (or the last day with results, when the Agenda is ahead of real life).
   const realDay = useMemo(
@@ -267,34 +271,21 @@ export function StandingsView({
   const realLines = useMemo(() => (real && realDay ? realTable(real, realDay) : null), [real, realDay]);
   const hasRealLeague = Boolean(realLines);
   const news = hasRealNews(ERA.id, season);
-  const inReal = world === 'real';
   // Seasons with no real games loaded still have their real bracket.
-  const tabs = !inReal ? TABS : hasRealLeague ? TABS.filter((x) => x !== 'stories') : (['playoffs'] as Tab[]);
+  const tabs = inReal && !hasRealLeague ? (['playoffs'] as Tab[]) : TABS[world];
   const shownTab = tabs.includes(tab) ? tab : tabs[0];
   // Real news since your last look: what you had seen when this screen opened; opening it marks
   // everything as seen (the cup's counter clears), the strip and the arrows stay for this visit.
-  // When the app opens here on its own, only the real league counts as looking at it.
   const [seenBefore] = useState(readRealSeen);
-  const looked = !landed || inReal;
   useEffect(() => {
-    if (news && real && looked) markRealSeen(snapshotOf(real, season));
-  }, [news, real, season, looked]);
+    if (news && real && inReal) markRealSeen(snapshotOf(real, season));
+  }, [news, real, season, inReal]);
   const latestLines = useMemo(() => (news && real ? realTable(real, lastPlayedDay(real) ?? '') : null), [news, real]);
   const newGames = news && real ? newGamesSince(real, seenBefore) : 0;
   const moves = useMemo(() => (news && real ? placeChanges(conferencePlaces(real, season), seenBefore) : {}), [news, real, season, seenBefore]);
   const m = useMatchup(state, null, onSetDay);
-  const { injured } = useInjuries(ERA.id);
-  const { lineups } = useLineups(ERA.id);
   // Both power rankings, each showing the place in the other one.
-  const ovrs = useMemo(() => {
-    const ovrs: Record<string, number> = {};
-    if (m.data)
-      for (const { id } of teams) {
-        const five = startingFive(m.rosters[id], m.data, m.ovr, injured, lineupFor(lineups, id, season));
-        if (five.length) ovrs[id] = five.reduce((n, p) => n + p.ovr, 0) / five.length;
-      }
-    return ovrs;
-  }, [m.data, m.rosters, m.ovr, teams, injured, lineups, season]);
+  const ovrs = useTeamOvrs(m);
   const ranked = useMemo(() => simPower(teams.map((x) => x.id), saved?.rows, ovrs), [teams, saved, ovrs]);
   const realPlaces = useMemo(() => (realLines ? placesOf(realPower(realLines)) : {}), [realLines]);
   const dayLabel = useDayLabel();
@@ -380,47 +371,9 @@ export function StandingsView({
       <span className="sr-only">{newGames === 1 ? t('1 new real result') : t('{n} new real results', { n: newGames })}</span>
     </span>
   );
-  // Your save (your team's colour) or the real NBA (always blue): everything below belongs to the one picked.
-  const worldSwitch = (
-    <div role="group" aria-label={t('Your save or the real NBA')} className="grid grid-cols-2 gap-2 mb-3">
-      {[
-        { real: false, label: t('Your save'), note: t('Simulated'), Icon: Gamepad2, on: 'border-brand-orange bg-brand-orange text-[#fff]' },
-        {
-          real: true,
-          label: t('Real NBA'),
-          note: hasRealLeague && realDay ? t('Up to {date}', { date: dayLabel(realDay) }) : season,
-          Icon: Globe,
-          on: 'border-[#0369a1] bg-[#0369a1] text-[#fff]',
-        },
-      ].map(({ real: isReal, label, note, Icon, on }) => {
-        const active = isReal === inReal;
-        return (
-          <button
-            key={label}
-            type="button"
-            aria-pressed={active}
-            onClick={() => pickWorld(isReal ? 'real' : 'mine')}
-            className={`min-w-0 flex items-center gap-2.5 h-14 px-3 rounded-2xl border-2 text-left cursor-pointer active:scale-[0.99] ${
-              active ? on : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
-            }`}
-          >
-            <Icon className="hidden min-[360px]:block w-5 h-5 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="flex items-center gap-1.5 text-[14.5px] font-bold">
-                <span className="truncate">{label}</span>
-                {isReal && !inReal && newBadge}
-              </span>
-              <span className={`block truncate text-[11.5px] ${active ? '' : 'text-slate-500'}`}>{note}</span>
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-
   const tabBar = (
     // Fits all the tabs on a 320px phone without scrolling: on phones each tab takes its label's
-    // width plus a share of what is left, and on the narrowest the results counter floats over the tab's corner.
+    // width plus a share of what is left.
     <div role="tablist" className={`flex sm:gap-1 mb-3 border-b ${inReal ? 'border-sky-200 dark:border-sky-500/30' : 'border-slate-200'}`}>
       {tabs.map((v) => (
         <button
@@ -438,9 +391,7 @@ export function StandingsView({
           }`}
         >
           {t(TAB_LABEL[v])}
-          {inReal && v === 'results' && shownTab !== 'results' && newBadge && (
-            <span className="max-[374px]:absolute max-[374px]:-top-0.5 max-[374px]:right-0 min-[375px]:ml-1">{newBadge}</span>
-          )}
+          {inReal && v === 'results' && shownTab !== 'results' && newBadge && <span className="ml-1">{newBadge}</span>}
         </button>
       ))}
     </div>
@@ -480,7 +431,9 @@ export function StandingsView({
     <>
       <RealNewsStrip moves={moves} season={season} myTeam={myTeam} />
       {modeTabs}
-      {mode !== 'Division' ? (
+      {mode === 'Power' ? (
+        powerPanel
+      ) : mode !== 'Division' ? (
         <section className={card}>
           <RealStandingsTable
             lines={realLines.filter((l) => teams.some((x) => x.id === l.id && x.conference === mode))}
@@ -508,7 +461,7 @@ export function StandingsView({
           ))}
         </div>
       )}
-      <SpotLegend season={season} />
+      {mode !== 'Power' && <SpotLegend season={season} />}
     </>
   );
   const inBracket = shownTab === 'playoffs';
@@ -536,64 +489,65 @@ export function StandingsView({
     );
   }
 
+  // Both change your save only.
+  const tools = !inReal && (
+    <div className={`shrink-0 flex items-center gap-2 ${inHome ? 'mt-4 justify-end' : ''}`}>
+      <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
+      <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
+      {saved && (
+        <button
+          type="button"
+          onClick={() => setSheet({ manual: true })}
+          className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 cursor-pointer active:scale-[0.98]"
+        >
+          <PenLine className="w-4 h-4" />
+          <span className="max-[359px]:sr-only">{t('Edit')}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        // On a phone or tablet the camera opens straight away; on a PC, the files.
+        onClick={() => (touch ? camera : fileInput).current?.click()}
+        className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
+      >
+        <Camera className="w-4 h-4" />
+        {t('Read photo')}
+      </button>
+      {touch && (
+        <button
+          type="button"
+          onClick={() => fileInput.current?.click()}
+          aria-label={t('Gallery')}
+          title={t('Gallery')}
+          className="shrink-0 inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer active:scale-[0.98]"
+        >
+          <Images className="w-4 h-4" />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className={inBracket ? 'max-w-5xl' : 'max-w-3xl'}>
       <div className="min-w-0">
-      <header className="mb-3 flex items-start justify-between gap-3">
+      {!inHome && <header className="mb-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
             <Trophy className="w-3.5 h-3.5" />
             {t(ERA.name)}
             {!isCurrentSeason(season) && ` · ${season}`}
+            {inReal && hasRealLeague && realDay && ` · ${t('Up to {date}', { date: dayLabel(realDay) })}`}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('League')}</h1>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t(inReal ? 'Real NBA' : 'Your league')}</h1>
         </div>
-        <input ref={fileInput} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
-        <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
-        {/* Both change your save only. */}
-        {!inReal && (
-          <div className="shrink-0 flex items-center gap-2">
-            {saved && (
-              <button
-                type="button"
-                onClick={() => setSheet({ manual: true })}
-                className="inline-flex items-center gap-1.5 h-10 px-3 rounded-xl border border-slate-200 bg-white text-sm font-semibold text-slate-800 cursor-pointer active:scale-[0.98]"
-              >
-                <PenLine className="w-4 h-4" />
-                <span className="max-[359px]:sr-only">{t('Edit')}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              // On a phone or tablet the camera opens straight away; on a PC, the files.
-              onClick={() => (touch ? camera : fileInput).current?.click()}
-              className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
-            >
-              <Camera className="w-4 h-4" />
-              {t('Read photo')}
-            </button>
-            {touch && (
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                aria-label={t('Gallery')}
-                title={t('Gallery')}
-                className="shrink-0 inline-flex items-center justify-center h-10 w-10 rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer active:scale-[0.98]"
-              >
-                <Images className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        )}
-      </header>
+        {tools}
+      </header>}
 
-      {worldSwitch}
       {inReal && (
         <div className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">
           {tabBar}
           {shownTab === 'table' && realStandings}
           {shownTab === 'playoffs' && <RealPlayoffs {...playoffProps} />}
-          {shownTab === 'power' && powerPanel}
           {shownTab === 'results' && resultsPanel}
           {!inBracket && sourceLine}
         </div>
@@ -601,12 +555,7 @@ export function StandingsView({
 
       {!inReal && tabBar}
       {!inReal && shownTab === 'playoffs' && <MyPlayoffs {...playoffProps} />}
-      {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={() => pickTab('power')} />}
-      {!inReal && shownTab === 'power' && (
-        <section className={card}>
-          <SimPowerPanel ranked={ranked} season={season} myTeam={myTeam} realPlaces={realPlaces} />
-        </section>
-      )}
+      {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={() => { pick('Power'); pickTab('table'); window.scrollTo({ top: 0 }); }} />}
       {!inReal && shownTab === 'results' && (
         <section className={`${card} py-3`}>
           <SimResultsPanel
@@ -622,7 +571,11 @@ export function StandingsView({
         </section>
       )}
       {!inReal && shownTab === 'table' && modeTabs}
-      {!inReal && shownTab === 'table' && (!saved ? (
+      {!inReal && shownTab === 'table' && (mode === 'Power' ? (
+        <section className={card}>
+          <SimPowerPanel ranked={ranked} season={season} myTeam={myTeam} realPlaces={realPlaces} />
+        </section>
+      ) : !saved ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-4 text-[13.5px] leading-snug text-slate-700">
           <p className="font-semibold text-slate-900 mb-1.5">{t('Fill in the standings of your save from a photo')}</p>
           <ol className="list-decimal pl-5 space-y-1">
@@ -739,6 +692,7 @@ export function StandingsView({
           </div>
         </>
       ))}
+      {inHome && tools}
       {!inReal && !inBracket && sourceLine}
       </div>
 

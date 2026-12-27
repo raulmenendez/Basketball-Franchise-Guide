@@ -150,13 +150,19 @@ export interface RateInput {
   contracts: Record<string, Contract>;
 }
 
+/** Age in the middle of that season (0 = unknown). */
+export function ageIn(data: AdvisorData, playerId: string, season: SeasonId): number {
+  const born = data.players[playerId]?.[0];
+  return born ? Math.floor(startYear(season) + 0.85 - born) : 0;
+}
+
 export function rate(player: Player, { data, season, ovr: typed, contracts }: RateInput): Rated {
   const row = data.players[player.id];
   const code = row?.[1 + data.seasons.indexOf(season)] ?? 0;
   const est = Math.floor(code / 100);
   const user = typed[player.id];
   const ovr = user ?? (est || DEEP_BENCH);
-  const age = row?.[0] ? Math.floor(startYear(season) + 0.85 - row[0]) : 0;
+  const age = ageIn(data, player.id, season);
   // Real life shows how far he got; with no later seasons to look at, youth leaves some room.
   const real = code % 100;
   const byAge = age > 0 && age < 25 ? ovr + Math.round((25 - age) * 1.3) : ovr;
