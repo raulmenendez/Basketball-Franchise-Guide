@@ -119,16 +119,7 @@
 .ld-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin: 0 0.15rem 0.5rem; }
 .ld-head h2 { font-family: var(--font-condensed); font-size: 1.4rem; font-weight: 800; line-height: 1.1; color: var(--color-slate-900); }
 .ld-head small { font-size: 0.84rem; color: var(--color-slate-500); }
-.ld ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
-.ld li { min-width: 0; padding: 0.45rem 0.5rem; border: 1px solid var(--color-slate-200); border-radius: 12px; background: var(--color-white); }
-.ld li > span { display: flex; align-items: center; gap: 0.4rem; min-height: 32px; }
-.ld .crest-logo { --crest: 1.5rem !important; }
-.ld li > span > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.86rem; font-weight: 500; letter-spacing: -0.01em; color: var(--color-slate-900); }
-.ld li small { flex: none; font-size: 0.72rem; color: var(--color-slate-500); font-variant-numeric: tabular-nums; }
 .ld-note { margin: 0.5rem 0.15rem 0; font-size: 12px; line-height: 1.4; color: var(--color-slate-500); }
-@container ld (max-width: 420px) { .ld li > span > b { font-family: var(--font-condensed); font-size: 0.95rem; letter-spacing: 0; } .ld li small { font-family: var(--font-condensed); font-size: 0.8rem; font-variant-numeric: normal; } .ld li > span { gap: 0.3rem; } }
-@container ld (max-width: 330px) { .ld ul { grid-template-columns: minmax(0, 1fr); } }
-@container ld (min-width: 640px) { .ld ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* PC: a band between the bar and the strip, with the logo on the left */
 @media (min-width: 1024px) {
