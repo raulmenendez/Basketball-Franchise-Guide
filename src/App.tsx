@@ -30,6 +30,7 @@ import { SigningQueueView } from './components/SigningQueueView';
 import { SeasonStrip } from './components/SeasonSwitcher';
 import { Sidebar } from './components/Sidebar';
 import { TimelineView } from './components/TimelineView';
+import { HomeTabs } from './components/HomeTabs';
 import { AgendaMode, AgendaPage } from './components/AgendaPage';
 import { AgendaItem, agendaDateOf } from './utils/agenda';
 import { isSeasonReady } from './data/eras';
@@ -291,7 +292,7 @@ export default function App({
   const navBadges = useMemo(() => {
     const badges = computeNavBadges(state, realityPct, showAllMoves);
     if (newRumors > 0 && !badges.queue) badges.queue = { dot: true, label: 'New rumors' };
-    // The cup (Clasificación): real NBA results not seen yet.
+    // NBA real: real NBA results not seen yet.
     if (newRealResults > 0) badges.standings = { count: newRealResults, label: newRealResults === 1 ? '1 new real result' : '{n} new real results' };
     return badges;
   }, [state, realityPct, showAllMoves, newRumors, newRealResults]);
@@ -748,6 +749,10 @@ export default function App({
     </div>
   );
 
+  const homeTabs = (mode: AgendaMode | 'real') => (
+    <HomeTabs mode={mode} season={season} wide={isWide} onMode={openAgenda} onReal={() => setActiveTab('standings')} badge={navBadges.standings} />
+  );
+
   const { resetEra } = useEraSwitch();
   const closeResetConfirm = useCallback(() => setResetConfirmOpen(false), []);
   // Erases this era's whole save (moves, Agenda day, Game Day, team) and goes back to the start screen.
@@ -885,7 +890,7 @@ export default function App({
 
           {activeTab === 'draft' && <DraftStars state={state} />}
           {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" state={state} onSetDay={handleSetAgendaDay} landed={landed} shown={shown} />}
-          {activeTab === 'standings' && <StandingsView key="real" world="real" state={state} onSetDay={handleSetAgendaDay} />}
+          {activeTab === 'standings' && <StandingsView key="real" world="real" topTabs={!isWide && homeTabs('real')} state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
             <TransactionLogView
@@ -903,6 +908,7 @@ export default function App({
           {activeTab === 'history' && (
             <AgendaPage
               mode={agendaMode}
+              tabs={homeTabs(agendaMode)}
               onModeChange={setAgendaMode}
               {...dayProps}
               notice={installBanner}
@@ -950,6 +956,7 @@ export default function App({
             <div ref={agendaColumnRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain agenda-scroll px-5 pt-4 pb-8">
               <AgendaPage
                 mode={agendaMode}
+                tabs={homeTabs(agendaMode)}
                 onModeChange={setAgendaMode}
                 {...dayProps}
                 wide

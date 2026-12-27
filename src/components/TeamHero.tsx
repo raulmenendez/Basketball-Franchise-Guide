@@ -23,6 +23,22 @@ const subscribe = (l: () => void) => {
 };
 export const useHeroInView = () => useSyncExternalStore(subscribe, () => inView, () => false);
 
+/** For the title of a header that continues the bar: while it is in view the bar keeps its slanted block in line and does not repeat the team. */
+export function useHeroWatch() {
+  const name = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    show(true);
+    const bar = document.querySelector('.hero-bar')?.getBoundingClientRect().height ?? 60;
+    const seen = new IntersectionObserver(([e]) => show(e.isIntersecting), { rootMargin: `-${Math.round(bar)}px 0px 0px 0px` });
+    seen.observe(name.current!);
+    return () => {
+      seen.disconnect();
+      show(false);
+    };
+  }, []);
+  return name;
+}
+
 /** The logo the player imported, outlined so it reads on its own colours, or the abbreviation. */
 export function HeroCrest({ look }: { look: TeamLook }) {
   const { src } = useBigLogo(look);
@@ -69,17 +85,7 @@ function Hero({ look, season, wide, children }: { look: TeamLook; season: Season
   const { t } = usePrefs();
   const ordinal = useOrdinal();
   const line = useTeamLine(look.id, season);
-  const name = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => {
-    show(true);
-    const bar = document.querySelector('.hero-bar')?.getBoundingClientRect().height ?? 60;
-    const seen = new IntersectionObserver(([e]) => show(e.isIntersecting), { rootMargin: `-${Math.round(bar)}px 0px 0px 0px` });
-    seen.observe(name.current!);
-    return () => {
-      seen.disconnect();
-      show(false);
-    };
-  }, []);
+  const name = useHeroWatch();
   const words = look.name.split(' ');
   const wl = line.record && `${line.record.w}-${line.record.l}`;
   const conference = line.conference && t(line.conference);
