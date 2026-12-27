@@ -884,8 +884,8 @@ export default function App({
           )}
 
           {activeTab === 'draft' && <DraftStars state={state} />}
-          {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" state={state} onSetDay={handleSetAgendaDay} landed={landed} shown={shown} />}
-          {activeTab === 'standings' && <StandingsView key="real" world="real" state={state} onSetDay={handleSetAgendaDay} />}
+          {activeTab === 'league' && isWide && <StandingsView key={standingsVisit} world="mine" onWorld={() => setActiveTab('standings')} state={state} onSetDay={handleSetAgendaDay} landed={landed} shown={shown} />}
+          {activeTab === 'standings' && <StandingsView key="real" world="real" onWorld={() => setActiveTab('league')} state={state} onSetDay={handleSetAgendaDay} />}
 
           {activeTab === 'log' && (
             <TransactionLogView
@@ -906,7 +906,7 @@ export default function App({
               onModeChange={setAgendaMode}
               {...dayProps}
               notice={installBanner}
-              league={!isWide && <StandingsView key={standingsVisit} world="mine" inHome state={state} onSetDay={handleSetAgendaDay} />}
+              league={!isWide && <StandingsView key={standingsVisit} world="mine" onWorld={() => setActiveTab('standings')} inHome state={state} onSetDay={handleSetAgendaDay} />}
               state={state}
               onSetDay={handleSetAgendaDay}
               onDecide={handleAgendaDecision}
