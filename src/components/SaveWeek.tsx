@@ -106,7 +106,7 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
         disabled={d < win.start || d > win.end}
         onClick={() => onShow(d)}
       >
-        <small>{d === today ? t('Today') : fmt(d, { weekday: 'narrow' })}</small>
+        <small>{d === today && !new URLSearchParams(location.search).get('v') ? t('Today') : fmt(d, { weekday: 'narrow' })}</small>
         <b>{Number(d.slice(8))}</b>
         {mine && (
           <span className={`wk-rival ${rival?.logo ? 'logo' : ''}`}>
@@ -125,6 +125,61 @@ export function SaveWeek({ state, shown, onShow, onOpenCalendar }: SaveWeekProps
   const from = dates[at - 1];
   const left = next ? daysBetween(today, next.date) : 0;
   const name = next && t(NEXT_KEY[next.key]);
+  const v = new URLSearchParams(location.search).get('v');
+  if (v) {
+    const ROUNDS = ['First round', 'Semifinal', run?.conf === 'E' ? 'East Final' : 'West Final', 'Finals'];
+    const at4 = run?.series ? run.series.round - 1 : 0;
+    const goal = run?.path.length ? (
+      <button type="button" className="wx-goal">
+        <b className="wx-score">{run.score[0]}-{run.score[1]}</b>
+        <span>{t(ROUNDS[at4])}</span>
+        <span className="wx-pips">{ROUNDS.map((r, i) => <i key={r} className={i <= at4 ? 'on' : ''} />)}</span>
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    ) : next ? (
+      <button type="button" className="wx-goal">
+        <span>{name}</span>
+        <b>{left} d</b>
+        <ChevronRight className="w-4 h-4" />
+      </button>
+    ) : null;
+    const g = games[shown];
+    const r = g && getLook(g.rival, season);
+    const week = <div className="wk-days">{Array.from({ length: 7 }, (_, i) => cell(addDays(monday, i)))}</div>;
+    if (v[0] === 'b')
+      return (
+        <div className={`wk wx wx-b ${v === 'bo' ? 'open' : ''}`}>
+          <div className="wx-line">
+            <button type="button" className="wk-arrow"><ChevronLeft className="w-5 h-5" /></button>
+            <button type="button" className="wx-day">
+              <b>{shown === today ? t('Today') : fmt(shown, { weekday: 'short' })} {fmt(shown, { day: 'numeric', month: 'short' })}</b>
+              {g && <span className="wk-rival logo"><TeamCrest teamId={g.rival} size="sm" season={season} /></span>}
+              {g && <em>{g.result ? `${t(g.result)} ${g.score?.join('-') ?? ''}` : t(g.away ? 'Away' : 'Home')}</em>}
+              {!g && r}
+              <ChevronDown className="w-4 h-4" />
+            </button>
+            <button type="button" className="wk-arrow"><ChevronRight className="w-5 h-5" /></button>
+          </div>
+          {v === 'bo' && week}
+          {v === 'bo' && <div className="wx-foot"><button type="button" className="wx-month"><CalendarDays className="w-4 h-4" />{fmt(shown, { month: 'short' })} {shown.slice(0, 4)}</button>{goal}</div>}
+        </div>
+      );
+    return (
+      <div className="wk wx wx-a">
+        <div className="wk-top">
+          <div className="wx-line">
+            <div className="wx-nav">
+              {arrow(-7)}
+              <button type="button" className="wk-date">{fmt(shown, { month: 'short' })} {shown.slice(0, 4)}<ChevronDown className="w-4 h-4" /></button>
+              {arrow(7)}
+            </div>
+            {goal}
+          </div>
+          {week}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="wk">
       <div className="wk-top">
