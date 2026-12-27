@@ -1839,8 +1839,9 @@ export function GameDayPage({ state, onBack, onSetDay, onMovePlayer }: {
   const gameN = run?.next?.day === focus ? run.next.n : (run?.played.findIndex(([d]) => d === focus) ?? -1) + 1;
   const series = run?.next?.day === focus && run.series ? { n: run.next.n, wins: run.score, need: run.series.need, round: run.series.round } : undefined;
 
-  // The arrows go through your series, or through the games in your calendar.
-  const days = run?.next && run.series ? [...run.played.map(([d]) => d), run.next.day] : m.games.map(([d]) => d);
+  // The arrows go through your playoffs up to the next game, or through the games in your calendar.
+  const next = run?.series && run.next?.day;
+  const days = next ? [...m.games.filter(([d, g]) => g.result && d >= playoffsStart(m.season) && d < next).map(([d]) => d), next] : m.games.map(([d]) => d);
   const before = days.filter((d) => d < focus).pop();
   const after = days.find((d) => d > focus);
   const arrow = 'w-9 max-[359px]:w-7 h-11 inline-flex items-center justify-center text-slate-900 cursor-pointer disabled:text-slate-300 disabled:cursor-default shrink-0';

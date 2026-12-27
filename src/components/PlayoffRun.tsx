@@ -107,7 +107,7 @@ export function SeriesStrip({ run, season, nextLabel, onOpen, onPick, selected }
   const body = (c: (typeof cells)[number], i: number) => (
     <>
       <span className="block text-[11px] text-slate-500">{t('G{n}', { n: i + 1 })}</span>
-      <b className="block whitespace-nowrap font-condensed text-[13px] font-bold tabular-nums text-slate-900 min-[360px]:text-[15.5px]">{c.text}</b>
+      <b className="block whitespace-nowrap font-condensed text-[12px] font-bold tabular-nums text-slate-900 min-[400px]:text-[13.5px] min-[480px]:text-[15.5px]">{c.text}</b>
       <span className="block text-[11px] text-slate-500">{c.where || '\u00a0'}</span>
     </>
   );

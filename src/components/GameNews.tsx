@@ -7,6 +7,7 @@ import { useTeamLook } from '../teamLook';
 import { postseasonStart } from '../utils/agenda';
 import { starOf, useInjuries } from '../utils/gameDay';
 import { gamePreview, gameReport, type NextGame, type TeamStory } from '../utils/gameNews';
+import { seriesOfGame, seriesPreview, seriesReport } from '../utils/seriesNews';
 import { useTeamStandings } from '../utils/standings';
 import { MIN_RANKED, useDateFmt, type useMatchup } from './GameDay';
 import { TeamCrest } from './TeamCrest';
@@ -120,9 +121,14 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
     games: m.games,
   };
 
+  // In the playoffs the news is the series.
+  const { full, rows } = m.playoffs;
+  const series = seriesOfGame(full, myTeam, rival, day, season);
+
   if (game.result) {
     const realGame = m.realSchedule?.[myTeam]?.find((g) => g[0] === day && g[1] === rival);
-    const report = gameReport({ ...base, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame });
+    const input = { ...base, record: standings[myTeam]?.wl ?? m.record, place: ranked(myTeam) ? standings[myTeam] : undefined, size: sizeOf(myTeam), standings, ranked, realGame };
+    const report = gameReport({ ...input, series: series && seriesReport(input, full, series, rows) });
     const narrow = report.parts.filter((p) => !p.last && !p.next);
     return (
       <NewsCard title={t('The report')} foldKey="ui-game-day-report-open" lead={report.lead}>
@@ -137,14 +143,14 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
     );
   }
 
-  // In the playoffs the series tells how both come in.
-  if (day >= postseasonStart(season)) return null;
+  // The play-in, or a bracket not known yet: there is no series to tell.
+  if (day >= postseasonStart(season) && !series) return null;
   const hurt = (team: string) =>
     (m.rosters[team]?.activePlayers ?? [])
       .filter((e) => injured[e.player.id]?.team === team)
       .sort((a, b) => Number(Boolean(b.player.isStarter)) - Number(Boolean(a.player.isStarter)))
       .map((e) => e.player.name);
-  const preview = gamePreview({
+  const input = {
     ...base,
     today: m.day,
     standings,
@@ -152,7 +158,8 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
     realSchedule: m.realSchedule,
     stars: { mine: starOf(m.mine), theirs: starOf(m.theirs) },
     hurt: { mine: hurt(myTeam), theirs: hurt(rival) },
-  });
+  };
+  const preview = series ? seriesPreview(input, full, series, rows) : gamePreview(input);
   return (
     <NewsCard
       title={t('The preview')}
@@ -165,6 +172,11 @@ export function GameNews({ m }: { m: ReturnType<typeof useMatchup> }) {
       {preview.history && (
         <Block wide head={<h3 className={TITLE}>{preview.history.title}</h3>}>
           <p className={TEXT}>{preview.history.text}</p>
+        </Block>
+      )}
+      {preview.next && (
+        <Block wide head={<h3 className={TITLE}>{preview.next.title}</h3>}>
+          <p className={TEXT}>{preview.next.text}</p>
         </Block>
       )}
     </NewsCard>
