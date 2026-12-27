@@ -77,7 +77,7 @@ export function Sidebar({
               onClick={onClick}
               className="w-full flex items-center gap-3 h-11 px-2 rounded-md text-[15px] font-medium text-slate-800 hover:bg-slate-100 cursor-pointer"
             >
-              {logo ? <img src={logo} alt="" className="lgs-item" /> : <Icon className="w-5 h-5 text-slate-500" />}
+              {logo ? <img src={logo} alt="" className="lgh-item" /> : <Icon className="w-5 h-5 text-slate-500" />}
               {label}
             </button>
           ))}

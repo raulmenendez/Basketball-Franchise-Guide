@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 /** The league of this app. The rest of this file is the same in the three apps. */
-export const LEAGUE = { name: 'NBA', color: '#17408b' };
+export const LEAGUE = { name: 'NBA', color: '#17408b', slab: '#c9082a' };
 const DB_NAME = 'hoops-league-logo';
 
 /**

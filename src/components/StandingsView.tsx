@@ -1,7 +1,7 @@
 import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Images, Loader2, PenLine, Trophy, X } from 'lucide-react';
 import { ChangeEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ERA, hasRealLeague as seasonHasRealLeague, isCurrentSeason, TEAMS } from '../data/era';
+import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { useTeamOvrs } from '../hooks/useSeasonView';
 import { useTouch } from '../hooks/useTouch';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -36,8 +36,7 @@ import {
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { LeagueStories } from './LeagueStories';
-import LeagueSwitch from './LeagueSwitch';
-import { HeroCrest } from './TeamHero';
+import { LeagueHead } from './LeagueHead';
 import { LeagueDay } from './LeagueDay';
 import { SimPowerPanel } from './SimulatedLeague';
 import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
@@ -227,7 +226,6 @@ export function StandingsView({
   state,
   onSetDay,
   world,
-  onWorld,
   inHome = false,
   landed = false,
   shown,
@@ -235,8 +233,6 @@ export function StandingsView({
   state: LeagueLedgerState;
   onSetDay: (day: string) => void;
   world: World;
-  /** Goes to the other league. */
-  onWorld: () => void;
   /** An option of the home page: its tabs go right below the options, with no heading. */
   inHome?: boolean;
   /** The app opened here on its own: on the results of your save, whatever you looked at last. */
@@ -301,7 +297,6 @@ export function StandingsView({
   const realPlaces = useMemo(() => (realLines ? placesOf(realPower(realLines)) : {}), [realLines]);
   const dayLabel = useDayLabel();
   const leagueLogo = useLeagueLogo();
-  const { getLook } = useTeamLook();
   const [sheet, setSheet] = useState<{ files: File[] } | { manual: true; only?: string } | null>(null);
   const [bracketFiles, setBracketFiles] = useState<File[] | null>(null);
   const edit = (id: string) => setSheet({ manual: true, only: id });
@@ -502,7 +497,6 @@ export function StandingsView({
     );
   }
 
-  const myLook = myTeam ? getLook(myTeam, season) : null;
   // Both change your save only.
   const tools = !inReal && (
     <div className={`shrink-0 flex items-center gap-2 ${inHome ? 'mt-4 justify-end' : ''}`}>
@@ -544,17 +538,10 @@ export function StandingsView({
   return (
     <div className={inBracket ? 'max-w-5xl' : 'max-w-3xl'}>
       <div className="min-w-0">
-      {leagueLogo && (
+      {leagueLogo && !inHome && (
         <>
-          <LeagueSwitch
-            logo={leagueLogo}
-            crest={myLook && <HeroCrest look={myLook} />}
-            real={seasonHasRealLeague(season) ? { title: t('Real NBA'), text: hasRealLeague && realDay ? t('Up to {date}', { date: dayLabel(realDay) }) : season, on: inReal } : undefined}
-            mine={{ title: t('Your league'), text: agendaDay ? dayLabel(agendaDay) : season, on: !inReal }}
-            onReal={() => !inReal && onWorld()}
-            onMine={() => inReal && onWorld()}
-          />
-          {!inHome && tools && <div className="mb-2 flex justify-end">{tools}</div>}
+          <LeagueHead state={state} world={world} />
+          {tools && <div className="mb-2 flex justify-end">{tools}</div>}
         </>
       )}
       {!leagueLogo && !inHome && <header className="mb-3 flex items-start justify-between gap-3">

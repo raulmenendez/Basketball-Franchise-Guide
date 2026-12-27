@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ERA, hasRealLeague, isCurrentSeason } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useLeagueLogo } from '../leagueLogo';
-import '../leagueSwitch.css';
+import '../leagueHero.css';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { SeasonNav, SeasonPill } from './SeasonSwitcher';
 import { HeroCrest, useHeroInView } from './TeamHero';
@@ -350,7 +350,7 @@ export function TopBar({
                 }`}
               >
                 <span className="inline-flex items-center gap-1.5">
-                  {item.id === 'standings' && leagueLogo && <img src={leagueLogo} alt="" className="lgs-item" />}
+                  {item.id === 'standings' && leagueLogo && <img src={leagueLogo} alt="" className="lgh-item" />}
                   <span className="xl:hidden">{lang === 'es' ? item.shortEs : item.short}</span>
                   <span className="hidden xl:inline">{t(item.label)}</span>
                   {badge &&
@@ -392,13 +392,13 @@ export function TopBar({
             aria-pressed={activeTab === 'standings'}
             aria-label={badges.standings ? `${t('Real NBA')}, ${badgeLabel(badges.standings, t)}` : t('Real NBA')}
             title={badges.standings ? `${t('Real NBA')} · ${badgeLabel(badges.standings, t)}` : t('Real NBA')}
-            className={`${leagueLogo ? 'has-lgs-cup' : ''} on-hero relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${hasRealLeague(state.activeSeason) ? '' : 'invisible'} ${
+            className={`${leagueLogo ? 'has-lgh-cup' : ''} on-hero relative lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full border focus-visible:outline-2 focus-visible:outline-brand-orange cursor-pointer ${hasRealLeague(state.activeSeason) ? '' : 'invisible'} ${
               activeTab === 'standings'
                 ? 'bg-brand-orange text-brand-navy border-brand-orange'
                 : 'bar-solid text-brand-cream'
             }`}
           >
-            {leagueLogo ? <img src={leagueLogo} alt="" className="lgs-cup" /> : <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />}
+            {leagueLogo ? <img src={leagueLogo} alt="" className="lgh-cup" /> : <Trophy className="w-[20px] h-[20px]" strokeWidth={2} />}
             {badges.standings && 'count' in badges.standings && (
               <span
                 aria-hidden="true"
