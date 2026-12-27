@@ -1,5 +1,5 @@
-import { AlertTriangle, Loader2 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
@@ -23,7 +23,7 @@ import {
   withPhoto,
 } from '../utils/playoffs';
 import { WL } from '../utils/standings';
-import { Crest, Sheet, useSeriesText } from './Playoffs';
+import { Crest, useSeriesText } from './Playoffs';
 import type { SeasonTeam } from './StandingsView';
 
 type Score = [string, string];
@@ -281,115 +281,5 @@ function Row({ row: { s, score, before, changed, check }, review }: { row: Brack
         changed && before && <p className="pt-0.5 text-center text-[12px] text-slate-500">{t('You had {x}-{y}', { x: before[0], y: before[1] })}</p>
       )}
     </li>
-  );
-}
-
-/** Photo of the bracket read from Standings → Playoffs. When it is not a bracket, `onOther` takes it. */
-export function BracketPhotoSheet({
-  season,
-  teams,
-  rows,
-  files,
-  onOther,
-  onClose,
-}: {
-  season: SeasonId;
-  teams: SeasonTeam[];
-  rows?: Record<string, WL>;
-  files: File[];
-  onOther: (files: File[]) => void;
-  onClose: () => void;
-}) {
-  const { t } = usePrefs();
-  const review = useBracketReview(season, teams, rows);
-  const [progress, setProgress] = useState<number | null>(0);
-  const [failed, setFailed] = useState(false);
-  const [url, setUrl] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
-  const started = useRef(false);
-  const alive = useRef(true);
-  const latest = useRef({ review, onOther });
-  latest.current = { review, onOther };
-
-  useEffect(() => {
-    alive.current = true;
-    const link = URL.createObjectURL(files[0]);
-    setUrl(link);
-    if (!started.current) {
-      started.current = true;
-      void (async () => {
-        const other: File[] = [];
-        try {
-          for (const [i, file] of files.entries()) {
-            const read = await latest.current.review.readPhoto(file, (p) => alive.current && setProgress((i + p) / files.length));
-            if (!alive.current) return;
-            if (read) latest.current.review.add(read);
-            else other.push(file);
-          }
-          if (other.length === files.length) return latest.current.onOther(other);
-        } catch {
-          if (alive.current) setFailed(true);
-        }
-        if (alive.current) setProgress(null);
-      })();
-    }
-    return () => {
-      alive.current = false;
-      URL.revokeObjectURL(link);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const reading = progress !== null;
-  const hidden = review.list.length - review.list.filter((r) => r.check || r.changed).length;
-  return (
-    <Sheet
-      title={t('Check the bracket')}
-      onClose={onClose}
-      footer={
-        <div className="flex gap-2">
-          <button type="button" onClick={onClose} className="h-11 flex-1 cursor-pointer rounded-xl border border-slate-200 text-sm font-semibold text-slate-800">
-            {t('Discard')}
-          </button>
-          <button
-            type="button"
-            disabled={reading || !review.has || !review.valid}
-            onClick={() => (review.apply(), onClose())}
-            className="h-11 flex-[2] cursor-pointer rounded-xl bg-brand-orange text-sm font-bold text-[#fff] disabled:cursor-default disabled:opacity-50"
-          >
-            {reading ? t('Reading…') : t('Save')}
-          </button>
-        </div>
-      }
-    >
-      {url && (
-        <div className="relative mt-1 h-[120px] overflow-hidden rounded-lg bg-slate-800">
-          <img src={url} alt="" className="h-full w-full object-cover" />
-          {reading && (
-            <span className="absolute inset-0 flex items-center justify-center gap-1.5 bg-black/55 text-[13px] font-semibold text-[#fff]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {Math.round(progress * 100)}%
-            </span>
-          )}
-        </div>
-      )}
-      {review.has && !reading && (
-        <>
-          <p className="pb-1 pt-2 text-[12.5px] leading-snug text-slate-500">
-            {t('{n} of 16 teams read.', { n: review.found })} {t('Tap a team or a number to correct it.')}
-          </p>
-          <BracketRows review={review} all={all} />
-          {hidden > 0 && (
-            <button type="button" onClick={() => setAll((v) => !v)} className="min-h-10 cursor-pointer text-[13px] font-semibold text-slate-700 underline">
-              {all ? t('Show fewer') : t('See the {n} series', { n: review.list.length })}
-            </button>
-          )}
-        </>
-      )}
-      {failed && <p className="mt-2 text-[13px] text-slate-600">{t('Could not read it')}. {t('Check your connection')}.</p>}
-      <p className="mt-2 text-[11.5px] leading-snug text-slate-500">
-        {t('The photo is read on your device and is neither saved nor sent. The first time, the reader is downloaded (about 7 MB).')}
-      </p>
-    </Sheet>
   );
 }

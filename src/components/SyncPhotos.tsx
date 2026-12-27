@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, Camera, ChevronDown, Images, Loader2, Network, Trophy, Users, X } from 'lucide-react';
+import { AlertTriangle, CalendarDays, Camera, ChevronDown, ClipboardList, Images, Loader2, Network, Trophy, Users, X } from 'lucide-react';
 import { ChangeEvent, ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
@@ -6,6 +6,7 @@ import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState } from '../types/nba';
 import { useTouch } from '../hooks/useTouch';
 import { readLineupsPhoto } from '../utils/lineupOcr';
+import { looksLikeBoxScore, readBoxScorePhoto } from '../utils/boxScoreOcr';
 import { bracketClues } from '../utils/bracketOcr';
 import { guessKind, photoClues, PhotoKind, readCalendarPhoto, readPhoto, readStandingsPhoto } from '../utils/photoOcr';
 import { agendaDateOf } from '../utils/agenda';
@@ -13,13 +14,14 @@ import { saveStandings, useStandings } from '../utils/standings';
 import { BracketRows, useBracketReview } from './BracketPhoto';
 import { CalendarRows, useCalendarReview } from './CalendarPhoto';
 import { useMatchup } from './GameDay';
+import { BoxScoreRows, useBoxScoreReview } from './PlayoffGames';
 import { photoLists } from './StandingsView';
 import { LineupSides, MovePlayer, useLineupReview } from './LineupPhoto';
 import { editRow, EditRow, mergeReadRows, MissingTeams, namesFor, ReviewRow, seasonTeams, validWL } from './StandingsView';
 
 /**
  * «Sync with photos»: one button in the Agenda for every screen of your save. You pick several
- * photos at once (Team Standings, Calendar, Playoff Tree, the lineups before a game); the app tells which
+ * photos at once (Team Standings, Calendar, Playoff Tree, Box Score, the lineups before a game); the app tells which
  * screen each one is and shows a single review with everything, applied with one tap.
  */
 export function SyncPhotosButton({
@@ -90,7 +92,7 @@ interface Photo {
   found: number;
 }
 
-function SyncSheet({
+export function SyncSheet({
   state,
   onSetDay,
   onMovePlayer,
@@ -119,10 +121,11 @@ function SyncSheet({
     () => ({ ...savedStandings, ...Object.fromEntries(standings.filter(validWL).map((r) => [r.id, { ...savedStandings[r.id], w: Number(r.w), l: Number(r.l) }])) }),
     [savedStandings, standings],
   );
-  const [use, setUse] = useState<Record<PhotoKind, boolean>>({ standings: true, calendar: true, playoffs: true, lineups: true });
-  const [open, setOpen] = useState<Record<PhotoKind, boolean>>({ standings: false, calendar: true, playoffs: false, lineups: false });
+  const [use, setUse] = useState<Record<PhotoKind, boolean>>({ standings: true, calendar: true, playoffs: true, boxScore: true, lineups: true });
+  const [open, setOpen] = useState<Record<PhotoKind, boolean>>({ standings: false, calendar: true, playoffs: false, boxScore: false, lineups: false });
 
   const bracket = useBracketReview(season, teams, use.standings ? rowsNow : savedStandings);
+  const boxScores = useBoxScoreReview(season, teams, use.standings ? rowsNow : savedStandings);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
   const queue = useRef<{ file: File; index: number }[]>([]);
@@ -134,8 +137,8 @@ function SyncSheet({
   const moreCamera = useRef<HTMLInputElement>(null);
   const touch = useTouch();
   // The latest values for the reading loop (it outlives renders).
-  const latest = useRef({ names, startYear, calendar, lineups, bracket });
-  latest.current = { names, startYear, calendar, lineups, bracket };
+  const latest = useRef({ names, startYear, calendar, lineups, bracket, boxScores });
+  latest.current = { names, startYear, calendar, lineups, bracket, boxScores };
 
   useEffect(() => {
     alive.current = true;
@@ -155,6 +158,14 @@ function SyncSheet({
     const clues = photoClues(first.text, first.words, n, year);
     // Doubtful photos are read again by each reader, starting from this first reading.
     const rest = (p: number) => progress(0.4 + p * 0.6);
+    const asBoxScore = async () => {
+      const read = await readBoxScorePhoto(file, n, rest, first);
+      if (read) latest.current.boxScores.add(read);
+      return read && { kind: 'boxScore' as const, found: Number(Boolean(read.away)) + Number(Boolean(read.home)) };
+    };
+    const box = looksLikeBoxScore(first.text);
+    const sureBox = box === 'yes' ? await asBoxScore() : null;
+    if (sureBox) return sureBox;
     const kind = guessKind(clues);
     if (kind === 'standings') {
       const read = await readStandingsPhoto(file, n, rest, first);
@@ -166,6 +177,8 @@ function SyncSheet({
       latest.current.calendar.merge(read);
       return { kind, found: read.games.length + read.matchups.filter((u) => !read.games.some((g) => g.day === u.day)).length };
     }
+    const maybeBox = box === 'maybe' ? await asBoxScore() : null;
+    if (maybeBox) return maybeBox;
     const asBracket = async (onProgress: (p: number) => void) => {
       const read = await latest.current.bracket.readPhoto(file, onProgress);
       if (read) latest.current.bracket.add(read);
@@ -237,11 +250,13 @@ function SyncSheet({
     standings: standings.length > 0,
     calendar: calendar.rows.length > 0 || calendar.known > 0,
     playoffs: bracket.has,
+    boxScore: boxScores.has,
     lineups: lineups.sides.length > 0,
   };
   const reading = photos.some((p) => p.status === 'waiting' || p.status === 'reading');
   const bracketOk = !(use.playoffs && bracket.has) || bracket.valid;
   const willApply =
+    (use.boxScore && boxScores.toSave.length > 0) ||
     (use.playoffs && bracket.has) ||
     (use.standings && standingsToSave.length > 0) || (use.calendar && calendar.toSave.length > 0) || (use.lineups && lineups.sides.length > 0);
 
@@ -249,6 +264,7 @@ function SyncSheet({
     if (use.standings && standingsToSave.length)
       saveStandings(ERA.id, season, Object.fromEntries(standingsToSave.map((r) => [r.id, { w: Number(r.w), l: Number(r.l) }])), photoLists(standingsToSave), agendaDateOf(state, season));
     if (use.playoffs && bracket.has) bracket.apply();
+    if (use.boxScore && boxScores.toSave.length) boxScores.apply();
     if (use.calendar && calendar.toSave.length) calendar.save();
     if (use.lineups && lineups.sides.length) lineups.apply();
     onClose();
@@ -258,6 +274,7 @@ function SyncSheet({
     standings: t('Standings'),
     calendar: t('Calendar'),
     playoffs: t('Playoffs'),
+    boxScore: t('Box Score'),
     lineups: t('Lineups'),
   };
   const foundLabel = (p: Photo) =>
@@ -265,7 +282,7 @@ function SyncSheet({
       ? t('{n} teams read', { n: p.found })
       : p.kind === 'calendar'
         ? t(calendar.own ? '{n} games read' : '{n} results read', { n: p.found })
-        : p.kind === 'playoffs'
+        : p.kind === 'playoffs' || p.kind === 'boxScore'
           ? t('{n} teams read', { n: p.found })
           : p.kind === 'lineups'
             ? t('{n} players read', { n: p.found })
@@ -350,7 +367,7 @@ function SyncSheet({
 
           {photos.some((p) => p.status === 'done' && !p.kind) && (
             <p className="text-[12px] text-amber-900 dark:text-amber-200 bg-amber-50 dark:bg-amber-500/10 rounded-lg px-2.5 py-1.5 mb-1">
-              {t('A photo was not recognised. Take it straighter and closer to the TV: Standings › Team Standings, the Calendar, the Playoff Tree, or the lineups before a game.')}
+              {t('A photo was not recognised. Take it straighter and closer to the TV: Standings › Team Standings, the Calendar, the Playoff Tree, a Box Score, or the lineups before a game.')}
             </p>
           )}
 
@@ -428,6 +445,22 @@ function SyncSheet({
             </Section>
           )}
 
+          {has.boxScore && (
+            <Section
+              icon={<ClipboardList className="w-4 h-4" />}
+              title={t('Results')}
+              badge={
+                boxScores.doubtful
+                  ? { text: t('{n} to check', { n: boxScores.doubtful }), tone: 'warn' }
+                  : { text: boxScores.toSave.length === 1 ? t('1 game') : t('{n} games', { n: boxScores.toSave.length }), tone: 'ok' }
+              }
+              on={use.boxScore}
+              onToggle={(v) => setUse((u) => ({ ...u, boxScore: v }))}
+            >
+              <BoxScoreRows review={boxScores} />
+            </Section>
+          )}
+
           {has.lineups && (
             <Section
               icon={<Users className="w-4 h-4" />}
@@ -467,7 +500,7 @@ function SyncSheet({
             </Section>
           )}
 
-          {!reading && photos.length > 0 && !has.standings && !has.calendar && !has.playoffs && !has.lineups && (
+          {!reading && photos.length > 0 && !has.standings && !has.calendar && !has.playoffs && !has.boxScore && !has.lineups && (
             <p className="mt-2 text-[13px] text-slate-600">{t('Nothing read yet. Try straighter photos, closer to the TV.')}</p>
           )}
           <p className="mt-3 text-[11.5px] text-slate-500">

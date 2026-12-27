@@ -13,7 +13,6 @@ import { agendaDateOf, postseasonStart } from '../utils/agenda';
 import { lastPlayedDay, placesOf, realPower, RealResult, realTable, simPower } from '../utils/realLeague';
 import { useMatchup } from './GameDay';
 import { RealGamePage } from './RealGamePage';
-import { BracketPhotoSheet } from './BracketPhoto';
 import { MyPlayoffs, RealPlayoffs } from './Playoffs';
 import { RealNewsStrip, RealPowerPanel, RealResultsPanel, RealStandingsTable, useDayLabel } from './RealLeague';
 import { conferencePlaces, hasRealNews, markRealSeen, newGamesSince, placeChanges, readRealSeen, snapshotOf } from '../utils/realNews';
@@ -38,6 +37,7 @@ import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { LeagueStories } from './LeagueStories';
 import { SimPowerPanel, SimResultsPanel } from './SimulatedLeague';
 import { DivisionTag, SpotLegend, SpotPlace } from './SpotMark';
+import { SyncSheet } from './SyncPhotos';
 import { TeamCrest } from './TeamCrest';
 
 type Mode = 'East' | 'West' | 'Division' | 'Power';
@@ -698,18 +698,8 @@ export function StandingsView({
 
 
       {bracketFiles && (
-        <BracketPhotoSheet
-          season={season}
-          teams={teams}
-          rows={saved?.rows}
-          files={bracketFiles}
-          // Not the bracket: it may well be the standings.
-          onOther={(files) => {
-            setBracketFiles(null);
-            setSheet({ files });
-          }}
-          onClose={() => setBracketFiles(null)}
-        />
+        // The bracket, the results of its games or the standings it comes from.
+        <SyncSheet state={state} onSetDay={onSetDay} files={bracketFiles} onClose={() => setBracketFiles(null)} />
       )}
       {sheet && (
         <ReviewSheet

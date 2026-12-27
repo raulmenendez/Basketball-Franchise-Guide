@@ -121,6 +121,16 @@ export interface SeriesScore {
   y: number;
 }
 
+/** Final score of a playoff game between other teams (yours are in Game Day). */
+export interface NotedGame {
+  away: string;
+  home: string;
+  /** Which game of the series it is, from 1. */
+  n: number;
+  /** Points of the visitors and of the home team. */
+  score: [number, number];
+}
+
 export interface SeasonPlayoffs {
   /**
    * Teams by seed (10 with play-in, else 8; '' = unknown). Until there is one, the bracket follows
@@ -137,6 +147,8 @@ export interface SeasonPlayoffs {
   playIn?: Partial<Record<Conf, PlayIn>>;
   /** By series key. A score only counts while the same two teams meet in that series. */
   series?: Record<string, SeriesScore>;
+  /** Games of other teams. Two teams meet in one series at most, so a game is known by them and its number. */
+  games?: NotedGame[];
 }
 
 type Stored = Record<string, SeasonPlayoffs>;
@@ -171,6 +183,13 @@ function clean(input: unknown): Stored {
       if (!isObj(v) || !str(v.a) || !str(v.b)) continue;
       const wins = (n: unknown) => Math.max(0, Math.min(4, Math.round(Number(n)) || 0));
       (s.series ??= {})[key] = { a: str(v.a), b: str(v.b), x: wins(v.x), y: wins(v.y) };
+    }
+    for (const g of Array.isArray(raw.games) ? raw.games : []) {
+      if (!isObj(g) || !str(g.away) || !str(g.home) || g.away === g.home || !Array.isArray(g.score)) continue;
+      const n = Number(g.n);
+      const score: [number, number] = [Number(g.score[0]), Number(g.score[1])];
+      if (!Number.isInteger(n) || n < 1 || n > 7 || !score.every((x) => Number.isInteger(x) && x >= 0) || score[0] === score[1]) continue;
+      s.games = withGame(s.games, { away: str(g.away), home: str(g.home), n, score });
     }
     if (s.seeds && raw.auto === true) s.auto = true;
     if (Object.keys(s).length) out[season] = s;
@@ -379,7 +398,34 @@ export const strayScores = (b: Bracket, saved: SeasonPlayoffs): SeriesScore[] =>
     .map(([, v]) => v);
 };
 
-/** Your save's bracket: the scores you typed and, in your series, the games of Game Day. */
+const samePair = (g: NotedGame, a: string, b: string) => (g.away === a && g.home === b) || (g.away === b && g.home === a);
+
+/** The games noted of a series between other teams, in order. */
+export const gamesBetween = (saved: SeasonPlayoffs, a: string, b: string): NotedGame[] =>
+  (saved.games ?? []).filter((g) => samePair(g, a, b)).sort((g, h) => g.n - h.n);
+
+/** The games with one more, in place of the one those teams had with that number. */
+export const withGame = (games: NotedGame[] | undefined, g: NotedGame): NotedGame[] => [
+  ...(games ?? []).filter((x) => !(x.n === g.n && samePair(x, g.away, g.home))),
+  g,
+];
+
+/**
+ * The score of a series with the noted games that come right after it: with 1-0, game 2 counts and
+ * game 4 waits for the third. A game the score already includes changes nothing.
+ */
+export function scoreWithGames(typed: [number, number] | undefined, list: NotedGame[], a: string, need: number): [number, number] | undefined {
+  let [x, y] = typed ?? [0, 0];
+  for (const g of list) {
+    if (x >= need || y >= need) break;
+    if (g.n !== x + y + 1) continue;
+    if ((g.score[0] > g.score[1] ? g.away : g.home) === a) x++;
+    else y++;
+  }
+  return typed || x + y ? [x, y] : undefined;
+}
+
+/** Your save's bracket: the scores and games you noted and, in your series, the games of Game Day. */
 export function myBracket(input: MyBracketInput): Bracket {
   const { season, saved, games, myTeam } = input;
   const seeds = mySeeds(input);
@@ -389,7 +435,7 @@ export function myBracket(input: MyBracketInput): Bracket {
     (key, a, b, round) => {
       const v = saved.series?.[key];
       const typed: [number, number] | undefined = !v ? undefined : v.a === a && v.b === b ? [v.x, v.y] : v.a === b && v.b === a ? [v.y, v.x] : undefined;
-      if (myTeam !== a && myTeam !== b) return typed;
+      if (myTeam !== a && myTeam !== b) return scoreWithGames(typed, gamesBetween(saved, a, b), a, winsNeeded(season, round));
       const [w, l] = playedScore(playoffGames(games, myTeam === a ? b : a, season), winsNeeded(season, round));
       if (typed && typed[0] + typed[1] > w + l) return typed;
       return myTeam === a ? [w, l] : [l, w];
@@ -595,7 +641,9 @@ export function withSeriesScore(saved: SeasonPlayoffs, seeds: Record<Conf, strin
   const series = { ...saved.series };
   if (x + y === 0) delete series[s.key];
   else series[s.key] = { a: s.a!, b: s.b!, x, y };
-  return { seeds, auto: saved.seeds ? saved.auto : true, series };
+  // Games after that score would add up again: they go with the score that is corrected.
+  const games = saved.games?.filter((g) => g.n <= x + y || g.n > s.x + s.y || !samePair(g, s.a!, s.b!));
+  return { seeds, auto: saved.seeds ? saved.auto : true, series, ...(games ? { games } : {}) };
 }
 
 /**
