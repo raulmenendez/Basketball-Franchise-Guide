@@ -2478,4 +2478,9 @@ export const ES: Record<string, string> = {
   "{name} in ~{n} days": "{name} en ~{n} días",
   "{name} in {n} days": "{name} en {n} días",
   "Games behind": "Partidos del 1.º",
+  "Free agents": "Libres",
+  "Opener": "Inicio",
+  "Key date": "Fecha clave",
+  "{r} this month": "{r} en el mes",
+  "{r} overall": "{r} en total",
 };
