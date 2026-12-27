@@ -1,10 +1,10 @@
 import { ChevronRight, ListOrdered, Minus, Plus, X } from 'lucide-react';
-import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, ReactNode, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
-import { useTeamLook } from '../teamLook';
+import { useBigLogo, useTeamLook } from '../teamLook';
 import '../teamCrest.css';
 import { SeasonId } from '../types/nba';
 import { playoffsStart, postseasonEnd } from '../utils/agenda';
@@ -29,6 +29,7 @@ import {
   PlayIn,
   playInGames,
   playoffGames,
+  SEED_SLOTS,
   seedOrder,
   seedsBehind,
   standingsSeeds,
@@ -41,10 +42,9 @@ import {
   withSeriesScore,
 } from '../utils/playoffs';
 import { WL } from '../utils/standings';
+import BracketArt, { type ArtSeries, type ArtTeam } from './BracketArt';
 import { PlayoffResults, SeriesGames } from './PlayoffGames';
 import type { SeasonTeam } from './StandingsView';
-
-const ACCENT = 'var(--color-brand-orange)';
 
 /* ------------------------------------------------------------------ */
 /* Pieces                                                               */
@@ -56,11 +56,10 @@ interface CrestProps {
   size: number;
   real?: boolean;
   dim?: boolean;
-  mine?: boolean;
 }
 
 /** Team badge at any size; a dashed box while the team is not known. */
-export function Crest({ id, season, size, real, dim, mine }: CrestProps) {
+export function Crest({ id, season, size, real, dim }: CrestProps) {
   const { getLook } = useTeamLook();
   const look = id ? getLook(id, season, real) : null;
   const box = { width: size, height: size };
@@ -74,10 +73,9 @@ export function Crest({ id, season, size, real, dim, mine }: CrestProps) {
       </span>
     );
   const dimmed = dim ? 'opacity-45 grayscale-[.6]' : '';
-  // Without a frame there is nothing to outline: in light your team is told by its coloured line.
   if (look.logo)
     return (
-      <span className={`crest-logo crest-fit ${mine ? 'crest-mine' : ''} ${dimmed}`} style={{ '--crest': `${size}px`, '--crest-line': look.secondary } as CSSProperties}>
+      <span className={`crest-logo crest-fit ${dimmed}`} style={{ '--crest': `${size}px`, '--crest-line': look.secondary } as CSSProperties}>
         <img src={look.logo} alt="" draggable={false} />
       </span>
     );
@@ -88,7 +86,6 @@ export function Crest({ id, season, size, real, dim, mine }: CrestProps) {
         fontSize: Math.round(size * 0.35),
         backgroundColor: look.primary,
         boxShadow: `inset 0 -2px 0 ${look.secondary}`,
-        ...(mine ? { outline: `2.5px solid ${ACCENT}`, outlineOffset: 1.5 } : {}),
       }}
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-[5px] font-mono font-semibold leading-none tracking-tight text-[#fff] select-none ${dimmed}`}
     >
@@ -129,248 +126,63 @@ export function useSeriesText(season: SeasonId, real?: boolean) {
 /* The bracket, drawn                                                   */
 /* ------------------------------------------------------------------ */
 
-interface DrawProps {
+interface PanelProps {
   bracket: Bracket;
   season: SeasonId;
-  width: number;
   myTeam: string | null;
   real?: boolean;
   onOpen: (s: Series) => void;
+  /** Without its own frame, inside another card. */
+  bare?: boolean;
 }
 
 const isIn = (s: Series, team: string | null) => Boolean(team && (s.a === team || s.b === team));
 const lost = (s: Series, id?: string) => Boolean(s.winner && s.winner !== id);
 
-/** Line of the bracket: grey, darker once the series is decided, in your color along your way. */
-const stroke = (mine: boolean, done: boolean) =>
-  mine ? { stroke: ACCENT, strokeWidth: 3 } : { stroke: done ? 'var(--color-slate-500)' : 'var(--color-slate-300)', strokeWidth: 1.5 };
-
-/** Phones: West at the top going down, East at the bottom going up, the Finals in the middle. */
-function VerticalBracket({ bracket, season, width: W, myTeam, real, onOpen }: DrawProps) {
-  const { t } = usePrefs();
-  const text = useSeriesText(season, real);
-  const col = W / 8;
-  const size = Math.min(34, Math.floor(col) - 7);
-  const row = 62;
-  const middle = 26;
-  const half = 20 + row * 3 + size;
-  const lines: ReactNode[] = [];
-  const nodes: ReactNode[] = [];
-  const final = bracket.final;
-
-  const draw = (c: Conf) => {
-    const top = c === 'W';
-    const y0 = top ? 20 : half + middle + row * 3;
-    const yOf = (r: number) => y0 + (top ? 1 : -1) * r * row;
-    bracket.rounds[c].forEach((list, r) => {
-      const n = 8 >> r;
-      const y = yOf(r);
-      const from = top ? y + size : y;
-      const to = top ? yOf(r + 1) : yOf(r + 1) + size;
-      const mid = (from + to) / 2;
-      list.forEach((s, i) => {
-        const cx = ((i + 0.5) * W) / (n / 2);
-        ([s.a, s.b] as const).forEach((id, k) => {
-          const x = ((i * 2 + k + 0.5) * W) / n;
-          const mine = Boolean(id && id === myTeam);
-          lines.push(<path key={`${s.key}${k}`} d={`M${x} ${from}V${mid}H${cx}`} fill="none" {...stroke(mine, Boolean(id && s.winner === id))} />);
-          nodes.push(
-            <span key={`${s.key}${k}`} className="absolute" style={{ left: x - size / 2, top: y }}>
-              <Crest id={id} season={season} size={size} real={real} dim={lost(s, id)} mine={mine} />
-            </span>,
-          );
-          if (r === 0)
-            nodes.push(
-              <span
-                key={`${s.key}${k}n`}
-                className="absolute w-6 text-center text-[11px] leading-none text-slate-500 tabular-nums"
-                style={{ left: x - 12, top: top ? y - 16 : y + size + 6 }}
-              >
-                {[1, 8, 4, 5, 3, 6, 2, 7][i * 2 + k]}
-              </span>,
-            );
-        });
-        lines.push(<path key={`${s.key}w`} d={`M${cx} ${mid}V${to}`} fill="none" {...stroke(Boolean(s.winner && s.winner === myTeam), Boolean(s.winner))} />);
-        nodes.push(<Pill key={`${s.key}p`} s={s} x={cx} y={mid} mine={isIn(s, myTeam)} />);
-        if (s.a && s.b) {
-          const span = W / n + size + 6;
-          nodes.push(
-            <SeriesButton
-              key={`${s.key}b`}
-              label={`${text.title(s)}: ${text.line(s)}`}
-              onClick={() => onOpen(s)}
-              style={{ left: cx - span / 2, top: top ? y - 3 : mid - 11, width: span, height: mid - from > 0 ? size + mid - from + 14 : size + from - mid + 14 }}
-            />,
-          );
-        }
-      });
-    });
-    // The conference champion.
-    const id = top ? final.a : final.b;
-    nodes.push(
-      <span key={`${c}champion`} className="absolute" style={{ left: W / 2 - size / 2, top: yOf(3) }}>
-        <Crest id={id} season={season} size={size} real={real} dim={lost(final, id)} mine={Boolean(id && id === myTeam)} />
-      </span>,
-    );
-  };
-  // Your team's lines go on top of the others.
-  draw('W');
-  draw('E');
-  const cy = half + middle / 2;
-  return (
-    <div className="relative" style={{ width: W, height: half * 2 + middle }}>
-      <svg width={W} height={half * 2 + middle} className="absolute inset-0" aria-hidden="true">
-        {lines}
-      </svg>
-      {nodes}
-      <Pill s={final} x={W / 2} y={cy} mine={isIn(final, myTeam)} />
-      {final.a && final.b && (
-        <SeriesButton
-          label={`${t('Finals')}: ${text.line(final)}`}
-          onClick={() => onOpen(final)}
-          style={{ left: W / 2 - 26, top: cy - 13 - size, width: 52, height: size * 2 + 26 }}
-        />
-      )}
-      <span className="absolute left-0 text-[13px] font-bold text-slate-900" style={{ top: cy - 32 }}>
-        {t('West')} <span className="font-normal text-slate-500">↑</span>
-      </span>
-      <span className="absolute left-0 text-[13px] font-bold text-slate-900" style={{ top: cy + 12 }}>
-        {t('East')} <span className="font-normal text-slate-500">↓</span>
-      </span>
-      <span className="absolute right-0 max-w-[36%] text-right text-[13px] leading-tight" style={{ top: cy - 16 }}>
-        <b className="text-slate-900">🏆 {t('Finals')}</b>
-        {final.winner && <span className="block text-[12px] text-slate-600">{text.name(final.winner)}</span>}
-      </span>
-    </div>
-  );
-}
-
-function Pill({ s, x, y, mine }: { s: Series; x: number; y: number; mine: boolean }) {
-  if (!s.a || !s.b || s.x + s.y === 0) return null;
-  const live = !s.winner;
-  return (
-    <span
-      className={`absolute h-5 w-[38px] rounded-full border text-center text-[12px] font-bold leading-[18px] tabular-nums ${
-        !live
-          ? 'border-slate-300 bg-white text-slate-600'
-          : mine
-            ? 'border-brand-orange bg-brand-orange text-[#fff]'
-            : 'border-slate-900 bg-slate-900 text-white'
-      }`}
-      style={{ left: x - 19, top: y - 10 }}
-    >
-      {s.x}-{s.y}
-    </span>
-  );
-}
-
-function SeriesButton({ label, onClick, style }: { label: string; onClick: () => void; style: React.CSSProperties }) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      style={style}
-      className="absolute cursor-pointer rounded-lg hover:bg-slate-900/5 focus-visible:outline-2 focus-visible:outline-brand-orange"
-    />
-  );
-}
-
-/** Tablet and PC: West on the left, East on the right, the Finals in the middle. */
-function WideBracket({ bracket, season, width: W, myTeam, real, onOpen }: DrawProps) {
+/** The bracket of the season, with the West first (BracketArt.tsx draws it). */
+export function BracketPanel({ bracket, season, myTeam, real, onOpen, bare }: PanelProps) {
   const { t } = usePrefs();
   const text = useSeriesText(season, real);
   const { getLook } = useTeamLook();
-  const cw = W / 7;
-  const bw = cw - 14;
-  const top = 30;
-  const H = 470;
-  const short = bw < 112;
-  const yOf = (r: number, i: number) => top + ((i + 0.5) * (H - top)) / (4 >> Math.min(r, 2));
-  const lines: ReactNode[] = [];
-  const boxes: ReactNode[] = [];
+  const { final } = bracket;
+  const [bigA, bigB] = [final.a, final.b].map((id) => (id ? getLook(id, season, real) : null));
+  const [logoA, logoB] = [useBigLogo(bigA).src, useBigLogo(bigB).src];
 
-  const box = (s: Series, column: number, y: number) => {
-    const rowOf = (id: string | undefined, wins: number) => (
-      <span className={`flex h-[33px] items-center gap-1.5 px-1.5 text-[12.5px] ${lost(s, id) ? 'text-slate-400' : 'text-slate-900'} ${id && id === myTeam ? 'font-bold' : 'font-medium'}`}>
-        <Crest id={id} season={season} size={24} real={real} dim={lost(s, id)} />
-        <span className="min-w-0 flex-1 truncate text-left">{id ? (short || (bw < 145 && text.name(id).length > 10) ? getLook(id, season, real)?.abbr : text.name(id)) : '–'}</span>
-        <b className="text-[15px] tabular-nums">{s.a && s.b ? wins : ''}</b>
-      </span>
-    );
-    boxes.push(
-      <button
-        key={s.key}
-        type="button"
-        disabled={!s.a || !s.b}
-        onClick={() => onOpen(s)}
-        aria-label={s.a && s.b ? `${text.title(s)}: ${text.line(s)}` : text.title(s)}
-        style={{ left: column * cw + 7, top: y - 34, width: bw }}
-        className={`absolute h-[68px] overflow-hidden rounded-[10px] border bg-white ${
-          isIn(s, myTeam) ? 'border-brand-orange ring-1 ring-brand-orange' : 'border-slate-200'
-        } ${s.a && s.b ? 'cursor-pointer hover:border-slate-400' : ''}`}
-      >
-        {rowOf(s.a, s.x)}
-        {rowOf(s.b, s.y)}
-      </button>,
-    );
+  const team = (id?: string, seed?: number, big?: string): ArtTeam | undefined => {
+    const look = id ? getLook(id, season, real) : null;
+    if (!id || !look) return undefined;
+    return { id, abbr: look.abbr, name: look.name, logo: big ?? look.logo ?? undefined, color: look.primary, color2: look.secondary, seed: seed ? String(seed) : undefined };
   };
-  for (const c of CONFS) {
-    const left = c === 'W';
-    bracket.rounds[c].forEach((list, r) =>
-      list.forEach((s, i) => {
-        const column = left ? r : 6 - r;
-        const y = yOf(r, i);
-        box(s, column, y);
-        const y2 = r < 2 ? yOf(r + 1, i >> 1) : y;
-        const x1 = left ? column * cw + 7 + bw : column * cw + 7;
-        const x2 = left ? x1 + 14 : x1 - 14;
-        const mine = s.winner ? s.winner === myTeam : isIn(s, myTeam);
-        lines.push(<path key={s.key} d={`M${x1} ${y}H${(x1 + x2) / 2}V${y2}H${x2}`} fill="none" {...stroke(mine, Boolean(s.winner))} />);
+  const seedOf: Record<string, number> = {};
+  for (const c of CONFS)
+    bracket.rounds[c][0].forEach((s, i) =>
+      [s.a, s.b].forEach((id, k) => {
+        if (id) seedOf[id] = SEED_SLOTS[i * 2 + k];
       }),
     );
-  }
-  const middle = yOf(2, 0);
-  box(bracket.final, 3, middle);
-  const heads = ['First round', 'Semifinals', 'West final', 'Finals', 'East final', 'Semifinals', 'First round'];
+  const art = (s: Series): ArtSeries => ({
+    key: s.key,
+    a: team(s.a, s.a ? seedOf[s.a] : undefined, s.round === 4 ? logoA : undefined),
+    b: team(s.b, s.b ? seedOf[s.b] : undefined, s.round === 4 ? logoB : undefined),
+    x: s.x,
+    y: s.y,
+    winner: s.winner,
+    label: s.a && s.b ? `${text.title(s)}: ${text.line(s)}` : text.title(s),
+  });
+  const side = (c: Conf) => ({ name: t(conferenceOf(c)), rounds: bracket.rounds[c].map((list) => list.map(art)) });
   return (
-    <div className="relative" style={{ width: W, height: H }}>
-      <svg width={W} height={H} className="absolute inset-0" aria-hidden="true">
-        {lines}
-      </svg>
-      {heads.map((h, i) => (
-        <span key={i} className="absolute top-0 truncate text-center text-[12px] font-semibold text-slate-500" style={{ left: i * cw, width: cw }}>
-          {t(h)}
-        </span>
-      ))}
-      <span className="absolute text-center" style={{ left: 3 * cw, width: cw, top: middle - 88 }}>
-        <span className="block text-[28px] leading-none">🏆</span>
-        {bracket.final.winner && <b className="block truncate pt-1 text-[13px] text-slate-900">{text.name(bracket.final.winner)}</b>}
-      </span>
-      {boxes}
-    </div>
-  );
-}
-
-/** `bare`: without its own frame, inside another card. */
-export function BracketPanel({ bare, ...props }: Omit<DrawProps, 'width'> & { bare?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setWidth(el.clientWidth);
-    update();
-    const o = new ResizeObserver(update);
-    o.observe(el);
-    return () => o.disconnect();
-  }, []);
-  return (
-    <section className={bare ? 'pb-1 pt-1.5' : 'rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4'}>
-      <div ref={ref} className="overflow-hidden">
-        {width > 0 && (width < 600 ? <VerticalBracket {...props} width={Math.min(width, 460)} /> : <WideBracket {...props} width={width} />)}
-      </div>
+    <section className={bare ? 'overflow-hidden px-1 pb-1.5 pt-1.5' : 'rounded-2xl border border-slate-200 bg-white p-2.5 sm:p-4'}>
+      <BracketArt
+        sides={[side('W'), side('E')]}
+        final={art(final)}
+        finalName={t('Finals')}
+        heads={['First round', 'Semifinals', 'West final', 'East final', 'Semifinals', 'First round'].map((h) => t(h))}
+        me={myTeam}
+        onOpen={(key) => {
+          const s = allSeries(bracket).find((x) => x.key === key);
+          if (s) onOpen(s);
+        }}
+      />
     </section>
   );
 }
