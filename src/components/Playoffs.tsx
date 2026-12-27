@@ -24,6 +24,7 @@ import {
   myBracket,
   mySeeds,
   nextGameDay,
+  NotedGame,
   playedScore,
   PlayIn,
   playInGames,
@@ -40,6 +41,7 @@ import {
   withSeriesScore,
 } from '../utils/playoffs';
 import { WL } from '../utils/standings';
+import { PlayoffResults, SeriesGames } from './PlayoffGames';
 import type { SeasonTeam } from './StandingsView';
 
 const ACCENT = 'var(--color-brand-orange)';
@@ -450,7 +452,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
   const known = seeds.W.some(Boolean) || seeds.E.some(Boolean);
   const incomplete = CONFS.some((c) => Array.from({ length: count }, (_, i) => seeds[c][i]).some((id) => !id));
   const shown = open ? allSeries(bracket).find((s) => s.key === open && s.a && s.b) : undefined;
-  const started = Boolean(saved.series || saved.playIn);
+  const started = Boolean(saved.series || saved.playIn || saved.games?.length);
   // Noting a result keeps the seeds, but the bracket goes on following the standings unless you corrected them.
   const noted = { seeds, auto: saved.seeds ? saved.auto : true };
   const now = useMemo(() => standingsSeeds({ season, teams, rows, saved }), [season, teams, rows, saved]);
@@ -537,6 +539,8 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
 
       {hasPlayIn(season) && <PlayInCard season={season} seeds={seeds} playIn={saved.playIn} myTeam={myTeam} onPick={(p) => save({ ...noted, playIn: p })} />}
 
+      <PlayoffResults bracket={bracket} season={season} saved={saved} games={games} myTeam={myTeam} onOpen={(s) => setOpen(s.key)} />
+
       <p className="mt-2.5 px-1 text-[12.5px] leading-snug text-slate-500">
         {(!saved.seeds || saved.auto) && `${t('The bracket follows your standings, also if you correct them later.')} `}
         {stray.length > 0 &&
@@ -566,6 +570,8 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
           agendaDay={agendaDay}
           typed={Boolean(saved.series?.[shown.key])}
           onScore={(x, y) => save(withSeriesScore(saved, seeds, shown, x, y))}
+          games={saved.games ?? []}
+          onGames={(all) => save({ ...noted, games: all })}
           onClose={() => setOpen(null)}
         />
       )}
@@ -720,6 +726,8 @@ export function SeriesSheet({
   typed,
   noting,
   onScore,
+  games: others,
+  onGames,
   onDay,
   onClose,
 }: {
@@ -734,6 +742,9 @@ export function SeriesSheet({
   /** Opens with the next game ready to type. */
   noting?: boolean;
   onScore: (x: number, y: number) => void;
+  /** Games noted between other teams, and how to change them. */
+  games?: NotedGame[];
+  onGames?: (all: NotedGame[]) => void;
   /** Day of a game just noted. */
   onDay?: (day: string) => void;
   onClose: () => void;
@@ -751,7 +762,8 @@ export function SeriesSheet({
       <Scoreboard s={s} bracket={bracket} season={season} first={mine ? myTeam! : undefined} />
       {scoreOnly ? (
         <>
-          <ScoreEditor s={s} season={season} first={mine ? myTeam! : undefined} onSave={(x, y) => (onScore(x, y), onClose())} />
+          <ScoreEditor key={`${s.x}-${s.y}`} s={s} season={season} first={mine ? myTeam! : undefined} onSave={(x, y) => (onScore(x, y), onClose())} />
+          {!mine && others && onGames && <SeriesGames s={s} bracket={bracket} season={season} rows={rows} games={others} onSave={onGames} />}
           {mine && (
             <button
               type="button"

@@ -938,7 +938,7 @@ export async function readCalendarPhoto(
 /* Which screen of the game a photo shows                               */
 /* ------------------------------------------------------------------ */
 
-export type PhotoKind = 'standings' | 'calendar' | 'playoffs' | 'lineups';
+export type PhotoKind = 'standings' | 'calendar' | 'playoffs' | 'boxScore' | 'lineups';
 
 /** Clues of each screen in a first reading of the photo (the usual one: readPhoto without options). */
 export interface PhotoClues {
