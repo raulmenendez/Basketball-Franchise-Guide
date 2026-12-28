@@ -1195,41 +1195,6 @@ function StarDuelCard({ d, myTeam, rival, season, myHome }: { d: StarDuel; myTea
   );
 }
 
-/** Compact duel for the Agenda card. */
-function StarDuelStrip({ d, myTeam, rival, myHome }: { d: StarDuel; myTeam: string; rival: string; myHome: boolean }) {
-  const { t } = usePrefs();
-  const { getLook } = useTeamLook();
-  const ca = getLook(myTeam)?.primary ?? '#334155';
-  const cb = getLook(rival)?.primary ?? '#334155';
-  const side = (p: PlayerProfile, right?: boolean) => (
-    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
-      <div className="text-[14px] font-bold text-slate-900 truncate">
-        {lastName(p)}
-      </div>
-      <div className="text-[11px] text-slate-500 tabular-nums">{t('{pts} pts', { pts: p.pts.toFixed(1) })}</div>
-    </div>
-  );
-  return (
-    <div className="px-3 pt-2.5 pb-1">
-      <div
-        className="flex items-center gap-2 rounded-xl px-2.5 py-2"
-        style={{ background: `linear-gradient(90deg, ${ca}22, transparent 45%, transparent 55%, ${cb}22)` }}
-        aria-label={t('Star duel')}
-      >
-        <Jersey p={d.mine} teamId={myTeam} home={myHome} size={40} />
-        {side(d.mine)}
-        <div className="text-center text-[10px] font-extrabold uppercase leading-tight text-brand-ink shrink-0">
-          ⭐
-          <br />
-          {t('Duel')}
-        </div>
-        {side(d.theirs, true)}
-        <Jersey p={d.theirs} teamId={rival} home={!myHome} size={40} />
-      </div>
-    </div>
-  );
-}
-
 /** Under the score of the Agenda card: the full preview, in your team's colour, and noting the result. */
 function CardActions({ onPreview, played, onNote, note }: { onPreview?: () => void; /** The game has its report to read. */ played?: boolean; onNote: () => void; note: ReactNode }) {
   const { t } = usePrefs();
@@ -1301,17 +1266,6 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
                 {t('Not this one? Correct the seeds')}
               </button>
             </p>
-          )}
-          {m.data && (
-            <>
-              {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={run.rival} myHome={!next.game.away} />}
-              <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={run.rival} onOpen={onOpen} />
-              {m.keys[0] && (
-                <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
-                  <KeyLine k={m.keys[0]} />
-                </div>
-              )}
-            </>
           )}
         </section>
       ) : (
@@ -1512,18 +1466,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
   }
 
   const { focus } = m;
-  const details = (
-    <>
-      {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
-      <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={m.rival} onOpen={onOpen} />
-      {m.keys[0] && (
-        <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
-          <KeyLine k={m.keys[0]} />
-        </div>
-      )}
-      <Upcoming list={m.upcoming} />
-    </>
-  );
+  const details = <Upcoming list={m.upcoming} />;
   return (
     <JerseySeason.Provider value={m.season}>
     <section className="gd-bare mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
@@ -1554,12 +1497,13 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
         onNote={() => setScoring(m.focus)}
         note={<><Pencil className="w-4 h-4 shrink-0" />{t(m.game.result ? 'Change' : 'Result')}</>}
       />
-      {between ? <div className="pb-2" /> : details}
+      <div className="pb-2" />
+      {!between && details}
       {editor}
     </section>
     {between}
-    {between && (
-      <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label={t('Game preview')}>
+    {between && m.upcoming.length > 0 && (
+      <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden [&>:first-child]:border-t-0" aria-label={t('Next rivals')}>
         {details}
       </section>
     )}
@@ -1799,41 +1743,6 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome, open, onToggle }: {
         </div>
       )}
     </li>
-  );
-}
-
-/** The five matchups at a glance for the Agenda card: a small tug of war per position. */
-function MatchupStrip({ mine, theirs, myTeam, rival, onOpen }: { mine: PlayerProfile[]; theirs: PlayerProfile[]; myTeam: string; rival: string; onOpen: () => void }) {
-  const { t } = usePrefs();
-  const { ca, cb } = useMatchupColors(myTeam, rival);
-  const pairs = mine.map((p, i) => [p, theirs[i]] as const).filter(([, q]) => q);
-  if (!pairs.length) return null;
-  const wins = pairs.filter(([p, q]) => p.ovr > q.ovr).length;
-  const losses = pairs.filter(([p, q]) => q.ovr > p.ovr).length;
-  return (
-    <button type="button" onClick={onOpen} className="block w-full text-left px-3 pt-2 pb-2.5 cursor-pointer" aria-label={t('Matchups by position')}>
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">{t('Matchups by position')}</span>
-        <span className="text-[12px] text-slate-600 whitespace-nowrap">
-          {t('You win')} <b className="tabular-nums" style={{ color: ca }}>{wins}</b>-{losses}
-        </span>
-      </div>
-      <div className="space-y-1">
-        {pairs.map(([p, q]) => {
-          const w = winnerOf(p, q);
-          return (
-            <div key={p.player.id} className="grid grid-cols-[minmax(0,1fr)_24px_26px_minmax(56px,1.3fr)_24px_minmax(0,1fr)] gap-1.5 items-center text-[12px]">
-              <span className={`text-right truncate ${w === 'a' ? 'font-bold text-slate-900' : 'text-slate-400'}`} title={p.player.name}>{lastName(p)}</span>
-              <b className="text-right tabular-nums" style={{ color: w === 'a' ? ca : '#94a3b8' }}>{p.ovr}</b>
-              <span className="font-condensed text-[11px] font-extrabold text-[#fff] bg-slate-400 rounded px-0.5 text-center leading-[15px]">{slotOf(p)}</span>
-              <TugBar a={p.ovr} b={q.ovr} ca={ca} cb={cb} scale={22} thin />
-              <b className="tabular-nums" style={{ color: w === 'b' ? cb : '#94a3b8' }}>{q.ovr}</b>
-              <span className={`truncate ${w === 'b' ? 'font-bold text-slate-900' : 'text-slate-400'}`} title={q.player.name}>{lastName(q)}</span>
-            </div>
-          );
-        })}
-      </div>
-    </button>
   );
 }
 
