@@ -116,8 +116,8 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
               notes={
                 (stars || missing || debut.length > 0) && (
                   <>
-                    {stars && <span className="font-semibold text-indigo-700 dark:text-indigo-300">{stars}</span>}
-                    {missing && <span className="font-semibold text-amber-800 dark:text-amber-300">{t('Not tracked · create if missing')}</span>}
+                    {stars && <span className="font-semibold rt-info">{stars}</span>}
+                    {missing && <span className="font-semibold rt-warn">{t('Not tracked · create if missing')}</span>}
                     {debut.map((x) => (
                       <span key={x}>{x}</span>
                     ))}
@@ -169,7 +169,7 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
               }
             >
               <p className="rt-tip">
-                {lead.missing && <strong className="block text-amber-800 dark:text-amber-300">{t('Not tracked · create if missing')}</strong>}
+                {lead.missing && <strong className="block rt-warn">{t('Not tracked · create if missing')}</strong>}
                 <strong>{t('To match real life:')}</strong>{' '}
                 {t('load the {year} class (Scouting › Load Draft Class).', { year })}{' '}
                 {firstTeam &&

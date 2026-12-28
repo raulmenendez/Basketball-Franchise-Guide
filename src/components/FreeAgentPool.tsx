@@ -1,5 +1,5 @@
 import { PenLine, UserX } from 'lucide-react';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useMemo, useState } from 'react';
 import { ERA, TEAM_MAP, TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
@@ -7,8 +7,7 @@ import { useTeamLook } from '../teamLook';
 import { FreeAgentEntry, LeagueLedgerState, Player } from '../types/nba';
 import { profileOf, useGameDayData, useGameDaySaved } from '../utils/gameDay';
 import { computeFreeAgentPool, isTeamActiveInSeason } from '../utils/rosterEngine';
-import { longestWord, RosterBox, RosterChips, RosterHero, RosterRow } from './RosterArt';
-import { inkOn, isHex } from './SeasonMonth';
+import { actStyle, longestWord, RosterBox, RosterChips, RosterHero, RosterRow } from './RosterArt';
 
 interface FreeAgentPoolProps {
   state: LeagueLedgerState;
@@ -24,9 +23,8 @@ function SignFor({ player, teams, onSign }: { player: Player; teams: { id: strin
   const mine = teams.some((tm) => tm.id === myTeam) ? myTeam ?? '' : '';
   const target = other || mine;
   const look = target ? getLook(target) : undefined;
-  const style = look && isHex(look.primary) ? ({ '--rt-act': look.primary, '--rt-act-on': inkOn(look.primary) } as CSSProperties) : undefined;
   return (
-    <div className="rt-sign" style={style}>
+    <div className="rt-sign" style={actStyle(look?.primary)}>
       <button type="button" disabled={!target} onClick={() => onSign(target)}>
         <PenLine className="w-3.5 h-3.5 shrink-0" />
         {look ? t('Sign for {team}', { team: look.name }) : t('Sign')}
