@@ -1267,15 +1267,6 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
               </button>
             </p>
           )}
-          {m.data && (
-            <>
-              {m.keys[0] && (
-                <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
-                  <KeyLine k={m.keys[0]} />
-                </div>
-              )}
-            </>
-          )}
         </section>
       ) : (
         <RunCard run={run} bracket={bracket} season={m.season} myTeam={m.myTeam} onPlayIn={savePlayIn} onOpenSeries={openSeries} onOpenSeasons={onOpenSeasons} />
@@ -1475,16 +1466,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
   }
 
   const { focus } = m;
-  const details = (
-    <>
-      {m.keys[0] && (
-        <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
-          <KeyLine k={m.keys[0]} />
-        </div>
-      )}
-      <Upcoming list={m.upcoming} />
-    </>
-  );
+  const details = <Upcoming list={m.upcoming} />;
   return (
     <JerseySeason.Provider value={m.season}>
     <section className="gd-bare mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden" aria-label="Game Day">
@@ -1520,8 +1502,8 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
       {editor}
     </section>
     {between}
-    {between && (m.keys.length > 0 || m.upcoming.length > 0) && (
-      <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden [&>:first-child]:border-t-0" aria-label={t('Game preview')}>
+    {between && m.upcoming.length > 0 && (
+      <section className="mt-2.5 rounded-2xl border border-slate-200 bg-white overflow-hidden [&>:first-child]:border-t-0" aria-label={t('Next rivals')}>
         {details}
       </section>
     )}
