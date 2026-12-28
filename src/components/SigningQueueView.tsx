@@ -77,7 +77,7 @@ export function SigningQueueView({
     <div className="space-y-4 sm:space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+          <h1 className="ui-title">
             {t('Free-Agent Signings')}
             {selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
@@ -180,7 +180,7 @@ export function SigningQueueView({
             </div>
           ) : (
             <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
-              <h3 className="font-display text-base font-semibold text-slate-900">{t('No matching signings')}</h3>
+              <h3 className="ui-h text-slate-900">{t('No matching signings')}</h3>
               <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
                 {t('Try clearing your search query or resetting the status filter.')}
               </p>

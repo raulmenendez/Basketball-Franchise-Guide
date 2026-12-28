@@ -171,7 +171,7 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
         <div className="bg-white rounded-xl p-6 text-center">
           <p className="text-sm text-slate-600">{t('Could not load the rumors. Check your connection and try again.')}</p>
           <button type="button" onClick={() => load(true)}
-            className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 min-h-10 rounded-md bg-slate-900 text-white text-xs font-medium cursor-pointer">
+            className="mt-3 inline-flex items-center gap-1.5 px-3 py-2 min-h-10 ui-go text-xs font-bold cursor-pointer">
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
             {t('Try again')}
           </button>

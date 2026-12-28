@@ -83,7 +83,7 @@ export function SourcesDialog() {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3 pl-5 pr-3 py-3 border-b border-slate-200">
-          <h2 id="sources-title" className="font-display text-lg font-bold leading-tight">{t('Sources and licenses')}</h2>
+          <h2 id="sources-title" className="ui-h">{t('Sources and licenses')}</h2>
           <button
             type="button"
             autoFocus

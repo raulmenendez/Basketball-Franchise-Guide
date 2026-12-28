@@ -97,7 +97,7 @@ export function FreeAgentPool({ state, onSignFreeAgent }: FreeAgentPoolProps) {
         <div className="text-xs font-medium text-slate-500 mb-1">
           {t('{season} · Live Simulated League', { season: seasonLabel(state.activeSeason) })}
         </div>
-        <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+        <h1 className="ui-title">
           {t('Free-Agent Pool')}
         </h1>
         <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">

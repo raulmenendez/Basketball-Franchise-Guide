@@ -187,7 +187,7 @@ function MyTeamPicker({
         <div className="flex items-start justify-between gap-3">
           <div>
             <div className="font-condensed text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{t(ERA.name)}</div>
-            <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">{t('Which team are you playing with?')}</h2>
+            <h2 className="ui-h text-slate-900">{t('Which team are you playing with?')}</h2>
           </div>
           <button
             type="button"

@@ -26,7 +26,7 @@ function Card({ icon: Icon, title, aside, children }: { icon: typeof Database; t
   return (
     <section className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="flex items-center gap-2 font-display text-base font-semibold text-slate-900">
+        <h2 className="flex items-center gap-2 ui-h text-slate-900">
           <Icon className="w-4 h-4 shrink-0 self-center text-red-700" aria-hidden="true" />
           {title}
         </h2>
@@ -47,7 +47,7 @@ export function DataView({ state, onSetDay, onMovePlayer, onExportJson, onImport
     <div className="space-y-4 max-w-3xl">
       <div>
         <div className="text-xs font-medium text-slate-500 mb-1">{t(ERA.name)}</div>
-        <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Data and league')}</h1>
+        <h1 className="ui-title">{t('Data and league')}</h1>
         <p className="mt-1 text-sm text-slate-600">{t('Import logos, photos and backups, and set up the teams of your league.')}</p>
       </div>
 

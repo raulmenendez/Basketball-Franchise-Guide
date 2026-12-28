@@ -27,16 +27,14 @@ export function HomeTabs({ mode, season, wide = false, onMode, onReal, badge }: 
       role="tab"
       aria-selected={mode === m}
       onClick={() => onMode(m)}
-      className={`flex-auto min-w-0 px-0.5 rounded-lg text-[13px] whitespace-nowrap cursor-pointer transition-colors ${wide ? 'min-h-9' : 'min-h-[42px]'} ${
-        mode === m ? 'bg-white text-slate-900 font-semibold shadow-sm' : 'text-slate-500 font-medium hover:text-slate-900'
-      }`}
+      className={wide ? '!min-h-9' : ''}
     >
       {text}
     </button>
   );
   return (
     <div className="flex items-stretch gap-1.5 min-[375px]:gap-2.5 mb-4">
-      <div role="tablist" aria-label={t('Season agenda')} className="flex-1 min-w-0 flex p-[3px] rounded-xl bg-slate-100">
+      <div role="tablist" aria-label={t('Season agenda')} className="ui-tabs flex-1 min-w-0">
         {tab('date', t(wide ? 'Your day' : 'Day'))}
         {tab('team', t('Your team'))}
         {!wide && tab('league', t('League'))}

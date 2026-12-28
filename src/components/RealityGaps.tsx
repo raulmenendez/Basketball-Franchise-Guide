@@ -157,7 +157,7 @@ export function RealityGapsSheet({ seasonText, gaps, leftMidSeason, handlers, on
       >
         <div className="px-4 sm:px-5 pt-4 pb-3 border-b border-slate-200 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h2 id="reality-gaps-title" className="font-display text-base font-bold text-slate-900">
+            <h2 id="reality-gaps-title" className="ui-h text-slate-900">
               {t('What’s missing for 100%')}
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">

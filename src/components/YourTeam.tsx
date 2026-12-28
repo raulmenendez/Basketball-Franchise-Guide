@@ -80,9 +80,9 @@ function Season({ state, team, onAdd }: { state: LeagueLedgerState; team: string
 
   return (
     <div ref={top} className="@container scroll-mt-32">
-      <div role="tablist" aria-label={t('Your team')} className="mb-3 flex rounded-xl bg-slate-100 p-1">
+      <div role="tablist" aria-label={t('Your team')} className="ui-tabs mb-3">
         {PARTS.map((x) => (
-          <button key={x} type="button" role="tab" aria-selected={part === x} onClick={() => setPart(x)} className={`h-8 flex-1 cursor-pointer rounded-lg text-[13px] font-semibold ${part === x ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}>
+          <button key={x} type="button" role="tab" aria-selected={part === x} onClick={() => setPart(x)}>
             {t(LABEL[x])}
           </button>
         ))}

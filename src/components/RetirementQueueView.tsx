@@ -124,7 +124,7 @@ export function RetirementQueueView({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+          <h1 className="ui-title">
             {t('Retirements')}
             {selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
@@ -229,7 +229,7 @@ export function RetirementQueueView({
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
-          <h3 className="font-display text-base font-semibold text-slate-900">
+          <h3 className="ui-h text-slate-900">
             {t('No matching retirements')}
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
@@ -247,7 +247,7 @@ export function RetirementQueueView({
                 setScope('all');
                 onSelectTeamFilter('ALL');
               }}
-              className="px-4 py-2 min-h-11 sm:min-h-10 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 min-h-11 sm:min-h-10 ui-go text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               {t('Show All {range} Retirements', { range: ERA.range })}
             </button>

@@ -94,13 +94,13 @@ export function AgendaPage({ mode, tabs, onModeChange: setMode, league, wide = f
               </>
             )}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Season agenda')}</h1>
+          <h1 className="ui-title">{t('Season agenda')}</h1>
           {synced && <div className="mt-1">{synced}</div>}
         </header>
       )}
       {/* On phones only the home screen has them, so the other pages do not pile up bars: the Agenda button comes back here */}
       {(wide || mode === 'date') && tabs}
-      {!wide && mode === 'team' && teamId && <h1 className="mb-3 font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t('Your team')}</h1>}
+      {!wide && mode === 'team' && teamId && <h1 className="mb-3 ui-title">{t('Your team')}</h1>}
       {byDate && !inHero && !inBand && (
         <section className="wk-card" aria-label={t('Your save is on')}>
           {week}

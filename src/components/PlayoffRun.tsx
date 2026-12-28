@@ -13,7 +13,7 @@ import '../teamHero.css';
 /** Pieces of the Agenda during the playoffs: your way through the rounds, your series and the others. */
 
 const HEAD = 'font-condensed text-[15px] font-bold leading-tight text-slate-900';
-const PRIMARY = 'w-full min-h-11 rounded-lg bg-brand-navy px-3 text-[13.5px] font-bold text-[#fff] cursor-pointer';
+const PRIMARY = 'w-full min-h-11 ui-go px-3 text-[13.5px] font-bold cursor-pointer';
 const SECONDARY = 'w-full min-h-10 rounded-lg border border-slate-200 bg-white px-3 text-[13.5px] font-semibold text-slate-900 cursor-pointer hover:border-slate-400';
 
 /** Your rounds, for the line over the week: which ones you have reached and the score of the current one. */

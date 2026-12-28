@@ -278,7 +278,7 @@ export function TransactionLogView({
           <div className="text-xs font-medium text-slate-500 mb-1">
             {t('Commissioner Audit Trail')}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+          <h1 className="ui-title">
             {t('Transaction Log')}
           </h1>
           <p className="mt-1.5 text-sm text-slate-600 max-w-2xl">
@@ -374,7 +374,7 @@ export function TransactionLogView({
         </>
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
-          <h3 className="font-display text-base font-semibold text-slate-900">
+          <h3 className="ui-h text-slate-900">
             {t('No transactions logged yet')}
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
@@ -384,7 +384,7 @@ export function TransactionLogView({
             <button
               type="button"
               onClick={onGoToQueue}
-              className="px-4 py-2 min-h-11 sm:min-h-10 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+              className="px-4 py-2 min-h-11 sm:min-h-10 ui-go text-xs font-bold cursor-pointer"
             >
               {t('Open Trades')}
             </button>

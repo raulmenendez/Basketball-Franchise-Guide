@@ -184,7 +184,7 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
             </>
           )}
         </div>
-        <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">{t('The story of your save')}</h1>
+        <h1 className="ui-title">{t('The story of your save')}</h1>
         <p className="mt-1 text-sm leading-snug text-slate-600">{t('What happened in your league and in real life, season by season.')}</p>
       </header>
 
@@ -281,7 +281,7 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
   );
 }
 
-const PRIMARY = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange';
+const PRIMARY = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center ui-go px-4 text-[14.5px] font-bold active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange';
 
 const recordOf = (o: SeasonOutcome | null) => (o?.w !== undefined && o.l !== undefined ? `${o.w}-${o.l}` : null);
 
