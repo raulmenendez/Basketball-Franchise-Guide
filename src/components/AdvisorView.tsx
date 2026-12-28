@@ -1,14 +1,17 @@
-import { ArrowLeftRight, ChevronDown, FileSignature, Pencil, PenLine, Target, TrendingDown, Users, X } from 'lucide-react';
+import { ArrowLeftRight, ChevronDown, Pencil, X } from 'lucide-react';
 import { ReactNode, useEffect, useState } from 'react';
 import { useAdvice } from '../hooks/useAdvice';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { useTeamLook } from '../teamLook';
 import type { LeagueLedgerState } from '../types/nba';
-import { endYear, Need, Note, Option, Rated, STRATEGIES, Strategy } from '../utils/advisor';
+import { endYear, Note, Option, Rated, STRATEGIES, Strategy } from '../utils/advisor';
 import type { Contract } from '../utils/gameDay';
 import type { CustomTradeSeed } from './CustomTradeModal';
 import { HonorBadge } from './HonorBadge';
+import { useTableTeam } from './RealLeague';
+import { actStyle, longestWord, RosterBox, RosterHead, RosterHero, RosterList, RosterPlayer, RosterRow } from './RosterArt';
+import type { TableTeam } from './TableArt';
 import { TeamCrest } from './TeamCrest';
 
 interface AdvisorViewProps {
@@ -32,6 +35,26 @@ function useNote() {
   return (n: Note) => t(n.text, n.vars && typeof n.vars.money === 'number' ? { ...n.vars, money: money(n.vars.money) } : n.vars);
 }
 
+/** «SF · 26 years old · ≈35 M$ · last year» */
+function useFacts() {
+  const { t } = usePrefs();
+  const money = useMoney();
+  return (r: Rated) =>
+    [
+      r.player.pos,
+      r.age ? t('{n} years old', { n: r.age }) : '',
+      `${r.salaryFromUser ? '' : '≈'}${money(r.salary)} M$`,
+      r.yearsLeft ? (r.yearsLeft === 1 ? t('last year') : t('{n} years left', { n: r.yearsLeft })) : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+}
+
+const ovrText = (r: Rated) => (r.unknown ? '?' : r.ovr);
+const gainText = (o: Option) => `+${Math.max(1, Math.round(o.gain))}`;
+/** Nobody's player: no team colours */
+const FREE = { id: '', name: '', color: '#3f4654', color2: '#8a93a5' };
+
 /** Trades → Advisor: what to improve in your team, whom to go after and what to offer. */
 export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorViewProps) {
   const { t } = usePrefs();
@@ -42,6 +65,10 @@ export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorV
   const season = state.activeSeason;
   const { advice, failed, strategy, setStrategy, contracts, savePlayer } = useAdvice(state);
   const [editing, setEditing] = useState<Rated | null>(null);
+  const [open, setOpen] = useState('');
+  const toggle = (id: string) => setOpen((v) => (v === id ? '' : id));
+  const facts = useFacts();
+  const team = useTableTeam(season);
 
   if (!teamId) {
     return (
@@ -64,10 +91,14 @@ export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorV
       teamBOutgoingPlayerIds: get ? [get.player.id] : [],
       ...(pick ? { teamBPicksIn: `${endYear(season)} 1st Rd Pick` } : {}),
     });
-  const actions = { onEdit: setEditing, onTrade: trade, onSign: (r: Rated) => onSignFreeAgent(r.player.id, teamId) };
+  const actions = { mine: team(teamId), onEdit: setEditing, onTrade: trade, onSign: (r: Rated) => onSignFreeAgent(r.player.id, teamId) };
+  const who = (o: Option) => (o.kind === 'free' ? t('Free agent') : team(o.teamId).name);
+  // In large, the best option for the first position to improve
+  const leadNeed = advice.needs.find((n) => n.options.length);
+  const lead = leadNeed?.options[0];
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div className="space-y-2">
         <div className="flex p-1 bg-slate-100 rounded-lg sm:max-w-md" role="radiogroup" aria-label={t('Strategy')}>
           {STRATEGIES.map((s) => (
@@ -85,71 +116,137 @@ export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorV
         </p>
       </div>
 
-      <Title icon={Target}>{t('What to improve first')}</Title>
       {advice.needs.length === 0 && (
         <p className="bg-white border border-slate-200 rounded-xl p-4 text-sm text-slate-600">
           {t('No position is below the league and nobody within reach makes you better. Try another strategy.')}
         </p>
       )}
-      <div className="space-y-2">
-        {advice.needs.map((n, i) => (
-          <NeedCard key={`${teamId}-${season}-${n.pos}`} n={n} first={i === 0} startOpen={i < 2} {...actions} />
-        ))}
-      </div>
+      {lead && leadNeed && (
+        <RosterHero
+          team={lead.kind === 'free' ? { ...FREE, abbr: '' } : team(lead.teamId)}
+          big={ovrText(lead.target)}
+          kicker={`${t('Your best signing')} · ${leadNeed.pos}`}
+          name={lead.target.player.name}
+          longest={longestWord(lead.target.player.name)}
+          line={
+            <>
+              {who(lead)} · {gainText(lead)} OVR <HonorBadge playerId={lead.target.player.id} />
+            </>
+          }
+        >
+          <p className="text-[13px] text-slate-600">{facts(lead.target)}</p>
+          <OptionBody o={lead} {...actions} />
+        </RosterHero>
+      )}
+      {advice.needs.map((n) => {
+        const others = n.options.filter((o) => o !== lead);
+        return (
+          <section key={n.pos}>
+            <RosterHead title={n.pos} note={n.urgent ? (n === leadNeed ? t('First thing') : t('To improve')) : t('Can get better')} />
+            <RosterBox>
+              <div className="rt-why">
+                <strong>{n.starter ? `${n.starter.player.name} · ${n.level}` : t('No starter')}</strong>
+                <span className="block text-slate-500">
+                  {t('No. {r} of {of} in the league · average {x}', { r: n.rank, of: n.of, x: Math.round(n.league) })}
+                </span>
+                <Hints list={n.reasons} />
+                {n.options.length === 0 && <p>{t('I see nobody within reach who improves this position with what you can offer.')}</p>}
+              </div>
+              {others.map((o) => {
+                const id = `${n.pos}-${o.target.player.id}`;
+                const line = `${who(o)} · ${facts(o.target)}`;
+                return (
+                  <RosterRow
+                    key={id}
+                    team={{ ...(o.kind === 'free' ? { ...FREE, abbr: t('FREE') } : team(o.teamId)), name: o.target.player.name }}
+                    line={line}
+                    openLine={who(o)}
+                    mark={<HonorBadge playerId={o.target.player.id} />}
+                    gain={gainText(o)}
+                    gainTitle={t('What your team gains')}
+                    value={ovrText(o.target)}
+                    open={open === id}
+                    onToggle={() => toggle(id)}
+                  >
+                    <p className="text-[13px] text-slate-600">{facts(o.target)}</p>
+                    <OptionBody o={o} {...actions} />
+                  </RosterRow>
+                );
+              })}
+            </RosterBox>
+          </section>
+        );
+      })}
 
       {advice.sales.length > 0 && (
-        <>
-          <Title icon={TrendingDown}>{t('Whom you can sell')}</Title>
-          <ul className="space-y-2">
-            {advice.sales.map(({ target, reason, teams }) => (
-              <li key={target.player.id} className="bg-white border border-slate-200 rounded-xl p-3">
-                <PlayerLine r={target} onEdit={setEditing} />
-                <p className="mt-1.5 text-sm text-slate-700">{note(reason)}</p>
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <span className="text-xs text-slate-500">{t('He would make better:')}</span>
-                  {teams.map((id) => (
-                    <button key={id} type="button" onClick={() => trade([target], id)}
-                      aria-label={t('Prepare trade with {team}', { team: fullName(id) })}
-                      className="inline-flex items-center gap-1.5 min-h-11 px-2.5 rounded-md border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50 cursor-pointer">
-                      <TeamCrest teamId={id} size="sm" />
-                      {id}
-                      <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
-                    </button>
-                  ))}
-                </div>
-              </li>
-            ))}
-          </ul>
-        </>
+        <section>
+          <RosterHead title={t('Whom you can sell')} />
+          <RosterBox>
+            {advice.sales.map(({ target, reason, teams }) => {
+              const id = `sale-${target.player.id}`;
+              return (
+                <RosterRow
+                  key={id}
+                  team={{ ...team(teamId), logo: undefined, abbr: target.player.pos, name: target.player.name }}
+                  line={note(reason)}
+                  openLine={facts(target)}
+                  mark={<HonorBadge playerId={target.player.id} />}
+                  value={ovrText(target)}
+                  open={open === id}
+                  onToggle={() => toggle(id)}
+                >
+                  <p className="text-sm">{note(reason)}</p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <span className="text-xs text-slate-500">{t('He would make better:')}</span>
+                    {teams.map((other) => (
+                      <button key={other} type="button" onClick={() => trade([target], other)}
+                        aria-label={t('Prepare trade with {team}', { team: fullName(other) })}
+                        className="inline-flex items-center gap-1.5 min-h-11 px-2.5 rounded-md border border-slate-200 text-xs font-semibold text-slate-800 hover:bg-slate-50">
+                        <TeamCrest teamId={other} size="sm" />
+                        {other}
+                        <ArrowLeftRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
+                      </button>
+                    ))}
+                    <EditButton r={target} onEdit={setEditing} labelled />
+                  </div>
+                </RosterRow>
+              );
+            })}
+          </RosterBox>
+        </section>
       )}
 
       {advice.renewals.length > 0 && (
-        <>
-          <Title icon={FileSignature}>{t('Contracts that end')}</Title>
-          <ul className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 px-3">
-            {advice.renewals.map(({ target, keep, reason, source }) => (
-              <li key={target.player.id} className="py-2.5">
-                <PlayerLine r={target} onEdit={setEditing} />
-                <p className={`mt-1 text-sm ${keep ? 'text-emerald-700' : 'text-amber-700'}`}>{note(reason)}</p>
-                {source === 'real' && <p className="text-xs text-slate-500">{t('In real life he changed team that summer. Check his years in your 2K.')}</p>}
-              </li>
-            ))}
-          </ul>
-        </>
+        <section>
+          <RosterHead title={t('Contracts that end')} />
+          <RosterBox>
+            <ul>
+              {advice.renewals.map(({ target, keep, reason, source }) => (
+                <PlayerLine key={target.player.id} r={target} team={team(teamId)} onEdit={setEditing}>
+                  <span className={`block font-semibold ${keep ? 'text-emerald-700' : 'text-amber-700'}`}>{note(reason)}</span>
+                  {source === 'real' && <span className="block">{t('In real life he changed team that summer. Check his years in your 2K.')}</span>}
+                </PlayerLine>
+              ))}
+            </ul>
+          </RosterBox>
+        </section>
       )}
 
-      <details className="group bg-white border border-slate-200 rounded-xl">
-        <summary className="flex items-center gap-2 px-3 min-h-12 text-sm font-semibold text-slate-900 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-          <Users className="w-4 h-4 text-slate-500" aria-hidden="true" />
-          {t('Fine-tune your players')}
-          <ChevronDown className="w-4 h-4 ml-auto text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
+      <details className="group">
+        <summary className="flex items-center gap-2 cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+          <span className="flex-1 min-w-0">
+            <RosterHead title={t('Fine-tune your players')} />
+          </span>
+          <ChevronDown className="w-4 h-4 mb-2 text-slate-400 transition-transform group-open:rotate-180" aria-hidden="true" />
         </summary>
-        <p className="px-3 text-xs text-slate-500">{t('Tap a player to type his OVR, salary and years from your 2K. The more you type, the better the advice.')}</p>
-        <ul className="px-3 pb-2 divide-y divide-slate-100">
-          {advice.mine.map((r) => (
-            <li key={r.player.id} className="py-1"><PlayerLine r={r} onEdit={setEditing} /></li>
-          ))}
-        </ul>
+        <p className="mb-2 text-xs text-slate-500">{t('Tap a player to type his OVR, salary and years from your 2K. The more you type, the better the advice.')}</p>
+        <RosterBox>
+          <ul>
+            {advice.mine.map((r) => (
+              <PlayerLine key={r.player.id} r={r} team={team(teamId)} onEdit={setEditing} />
+            ))}
+          </ul>
+        </RosterBox>
       </details>
 
       <details className="text-sm text-slate-600">
@@ -185,133 +282,101 @@ const Empty = ({ text, children }: { text: string; children?: ReactNode }) => (
   </div>
 );
 
-const Title = ({ icon: Icon, children }: { icon: typeof Target; children: ReactNode }) => (
-  <h2 className="flex items-center gap-2 pt-1 font-display text-base font-bold text-slate-900">
-    <Icon className="w-4 h-4 text-slate-500" aria-hidden="true" />
-    {children}
-  </h2>
-);
-
 interface Actions {
+  /** Your team, for the colours */
+  mine: TableTeam;
   onEdit: (r: Rated) => void;
   onTrade: (give: Rated[], teamId: string, get: Rated, pick: boolean) => void;
   onSign: (r: Rated) => void;
 }
 
-function NeedCard({ n, first, startOpen, ...actions }: { n: Need; first: boolean; startOpen: boolean } & Actions) {
-  const { t } = usePrefs();
+function Hints({ list }: { list: Note[] }) {
   const note = useNote();
-  const [open, setOpen] = useState(startOpen);
+  if (!list.length) return null;
   return (
-    <section className={`bg-white border border-slate-200 rounded-xl ${n.urgent ? 'border-l-4 border-l-amber-500' : ''}`}>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="w-full flex items-center gap-2.5 p-3 min-h-14 text-left cursor-pointer">
-        <span className="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-md bg-slate-100 font-mono text-xs font-bold text-slate-700">{n.pos}</span>
-        <span className="flex-1 min-w-0">
-          <span className="block text-sm font-semibold text-slate-900 leading-snug">
-            {n.starter ? `${n.starter.player.name} · ${n.level}` : t('No starter')}
-          </span>
-          <span className="block text-xs text-slate-500">
-            {t('No. {r} of {of} in the league · average {x}', { r: n.rank, of: n.of, x: Math.round(n.league) })}
-          </span>
-        </span>
-        <span className={`shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold ${n.urgent ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
-          {n.urgent ? (first ? t('First thing') : t('To improve')) : t('Can get better')}
-        </span>
-        <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="px-3 pb-3">
-          {n.reasons.length > 0 && <Notes list={n.reasons.map((r) => ({ text: note(r), tone: r.tone }))} />}
-          {n.options.length === 0 && (
-            <p className="text-sm text-slate-500">{t('I see nobody within reach who improves this position with what you can offer.')}</p>
-          )}
-          {n.options.map((o) => <OptionRow key={o.target.player.id} o={o} {...actions} />)}
-        </div>
-      )}
-    </section>
+    <ul className="rt-hints">
+      {list.map((n) => (
+        <li key={note(n)} className={n.tone}>{note(n)}</li>
+      ))}
+    </ul>
   );
 }
 
-const Notes = ({ list }: { list: { text: string; tone?: Note['tone'] }[] }) => (
-  <ul className="mt-1.5 space-y-0.5 list-disc pl-4 marker:text-slate-300 text-[13px] leading-snug">
-    {list.map((x) => (
-      <li key={x.text} className={x.tone === 'good' ? 'text-emerald-700' : x.tone === 'bad' ? 'text-amber-700' : 'text-slate-600'}>{x.text}</li>
-    ))}
-  </ul>
-);
-
-function OptionRow({ o, onEdit, onTrade, onSign }: { o: Option } & Actions) {
-  const { t, pick } = usePrefs();
-  const { fullName } = useTeamLook();
-  const money = useMoney();
-  const note = useNote();
-  return (
-    <div className="mt-3 pt-3 border-t border-slate-100">
-      <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
-        {o.kind === 'free' ? (
-          <><PenLine className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />{t('Free agent')}</>
-        ) : (
-          <><TeamCrest teamId={o.teamId} size="sm" /><span className="min-w-0 truncate">{t('Trade with {team}', { team: fullName(o.teamId) })}</span></>
-        )}
-        <span className="ml-auto shrink-0 font-bold text-emerald-700" title={t('What your team gains')}>+{Math.max(1, Math.round(o.gain))} OVR</span>
-      </div>
-      <PlayerLine r={o.target} onEdit={onEdit} />
-      {o.kind === 'trade' && (
-        <div className="mt-1 rounded-lg bg-slate-50 p-2.5">
-          <div className="text-xs font-semibold text-slate-500">{t('Offer')}</div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {o.offer.map((r) => (
-              <button key={r.player.id} type="button" onClick={() => onEdit(r)}
-                className="inline-flex items-center gap-1.5 min-h-10 px-2.5 rounded-md border border-slate-200 bg-white text-[13px] text-slate-900 text-left cursor-pointer hover:border-slate-300">
-                <b className="font-mono">{r.ovr}</b> {r.player.name}
-                <span className="text-xs text-slate-500">{r.player.pos}{r.age ? ` · ${r.age}` : ''}</span>
-              </button>
-            ))}
-            {o.pick && (
-              <span className="inline-flex items-center min-h-10 px-2.5 rounded-md border border-dashed border-slate-300 text-[13px] text-slate-700">
-                {pick('1st Rd Pick')}
-              </span>
-            )}
-          </div>
-          <div className="mt-1.5 text-xs text-slate-500">
-            {t('Salaries: you send ≈{a} M$, you get ≈{b} M$', { a: money(o.salaryOut), b: money(o.salaryIn) })}
-          </div>
-        </div>
-      )}
-      {o.notes.length > 0 && <Notes list={o.notes.map((x) => ({ text: note(x), tone: x.tone }))} />}
-      <button type="button"
-        onClick={() => (o.kind === 'free' ? onSign(o.target) : onTrade(o.offer, o.teamId, o.target, o.pick))}
-        className="mt-2.5 w-full sm:w-auto px-4 min-h-11 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
-        {o.kind === 'free' ? t('Sign') : t('Prepare this trade')}
-      </button>
-    </div>
-  );
-}
-
-function PlayerLine({ r, onEdit }: { r: Rated; onEdit: (r: Rated) => void }) {
+function EditButton({ r, onEdit, labelled }: { r: Rated; onEdit: (r: Rated) => void; labelled?: boolean }) {
   const { t } = usePrefs();
-  const money = useMoney();
-  const facts = [
-    r.player.pos,
-    r.age ? t('{n} years old', { n: r.age }) : '',
-    `${r.salaryFromUser ? '' : '≈'}${money(r.salary)} M$`,
-    r.yearsLeft ? (r.yearsLeft === 1 ? t('last year') : t('{n} years left', { n: r.yearsLeft })) : '',
-  ].filter(Boolean);
+  const label = t('Type his numbers from your 2K');
   return (
-    <button type="button" onClick={() => onEdit(r)} title={t('Type his numbers from your 2K')}
-      className="w-full flex items-center gap-3 min-h-12 text-left cursor-pointer">
-      <span className={`shrink-0 w-9 text-center font-display text-xl font-bold tabular-nums ${r.ovrFromUser ? 'text-brand-ink' : 'text-slate-900'}`}>
-        {r.unknown ? '?' : r.ovr}
-      </span>
-      <span className="flex-1 min-w-0">
-        <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-          <span className="truncate">{r.player.name}</span>
-          <HonorBadge playerId={r.player.id} />
-        </span>
-        <span className="block text-xs text-slate-500">{facts.join(' · ')}</span>
-      </span>
-      <Pencil className="w-3.5 h-3.5 shrink-0 text-slate-300" aria-hidden="true" />
+    <button type="button" className={labelled ? 'inline-flex items-center gap-1.5 min-h-11 px-2 text-xs font-semibold text-slate-600' : 'rt-dots'} onClick={() => onEdit(r)} title={label} aria-label={`${label}: ${r.player.name}`}>
+      <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+      {labelled && t('Edit numbers')}
     </button>
+  );
+}
+
+/** What to offer for him, what to bear in mind and the button to do it. */
+function OptionBody({ o, mine, onEdit, onTrade, onSign }: { o: Option } & Actions) {
+  const { t, pick } = usePrefs();
+  const money = useMoney();
+  return (
+    <>
+      {o.kind === 'trade' && (
+        <>
+          <div className="rt-cap mt-2">
+            <span>{t('Offer')}</span>
+          </div>
+          <RosterList
+            team={mine}
+            players={[
+              ...o.offer.map((r) => ({
+                id: r.player.id,
+                pos: r.player.pos,
+                name: r.player.name,
+                extra: r.age ? t('{n} years old', { n: r.age }) : undefined,
+                value: ovrText(r),
+                onClick: () => onEdit(r),
+              })),
+              ...(o.pick ? [{ id: 'pick', pos: '+', name: pick('1st Rd Pick') }] : []),
+            ]}
+          />
+          <p className="mt-1 text-xs text-slate-500">{t('Salaries: you send ≈{a} M$, you get ≈{b} M$', { a: money(o.salaryOut), b: money(o.salaryIn) })}</p>
+        </>
+      )}
+      <Hints list={o.notes} />
+      <div className="rt-sign mt-2" style={actStyle(mine.color)}>
+        <button type="button" onClick={() => (o.kind === 'free' ? onSign(o.target) : onTrade(o.offer, o.teamId, o.target, o.pick))}>
+          {o.kind === 'free' ? t('Sign for {team}', { team: mine.name }) : t('Prepare this trade')}
+        </button>
+        <button type="button" className="second" onClick={() => onEdit(o.target)} title={t('Type his numbers from your 2K')}>
+          <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
+          {t('Edit numbers')}
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** One of your players; the pencil opens his numbers. */
+function PlayerLine({ r, team, onEdit, children }: { r: Rated; team: TableTeam; onEdit: (r: Rated) => void; children?: ReactNode }) {
+  const facts = useFacts();
+  return (
+    <RosterPlayer
+      team={team}
+      num={r.player.pos}
+      name={
+        <button type="button" className="text-left" onClick={() => onEdit(r)}>
+          {r.player.name} <HonorBadge playerId={r.player.id} />
+        </button>
+      }
+      sub={
+        <>
+          {facts(r)}
+          {children}
+        </>
+      }
+      value={<span className={r.ovrFromUser ? 'text-brand-ink' : undefined}>{ovrText(r)}</span>}
+    >
+      <EditButton r={r} onEdit={onEdit} />
+    </RosterPlayer>
   );
 }
 

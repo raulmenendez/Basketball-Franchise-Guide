@@ -14,6 +14,9 @@ const paint = (team: TableTeam) => {
   return { '--c': c, '--c2': c2, '--on': inkOn(c), '--on2': inkOn(c2), '--len': Math.max(7, team.name.length) } as CSSProperties;
 };
 
+/** Colours of the main button: those of the team that acts. */
+export const actStyle = (color?: string) => (isHex(color) ? ({ '--rt-act': color, '--rt-act-on': inkOn(color) } as CSSProperties) : undefined);
+
 export const longestWord = (name: string) => Math.max(...name.split(' ').map((w) => w.length));
 
 /** Heading of a group of teams, such as a division. */
@@ -35,6 +38,11 @@ interface RowProps {
   /** Amber mark, such as how many players are missing */
   badge?: string;
   injured?: { n: number; label: string };
+  /** Beside the name */
+  mark?: ReactNode;
+  /** Green mark, such as what your team gains */
+  gain?: string;
+  gainTitle?: string;
   /** Number in large, on the right */
   value?: ReactNode;
   valueTitle?: string;
@@ -43,7 +51,7 @@ interface RowProps {
   children: ReactNode;
 }
 
-export function RosterRow({ team, line, openLine, badge, injured, value, valueTitle, open, onToggle, children }: RowProps) {
+export function RosterRow({ team, line, openLine, badge, injured, mark, gain, gainTitle, value, valueTitle, open, onToggle, children }: RowProps) {
   const bodyId = useId();
   return (
     <div className={`rt-item ${open ? 'open' : ''}`} style={paint(team)}>
@@ -51,13 +59,20 @@ export function RosterRow({ team, line, openLine, badge, injured, value, valueTi
         <button type="button" className="rt-row" onClick={onToggle} aria-expanded={open} aria-controls={bodyId}>
           <span className="rt-slab">{team.logo ? <img src={team.logo} alt="" draggable={false} /> : team.abbr}</span>
           <span className="rt-name">
-            <b>{team.name}</b>
+            <b>
+              {team.name} {mark}
+            </b>
             <small>{open ? openLine : line}</small>
           </span>
           {injured && injured.n > 0 && (
             <span className="rt-hurt" title={injured.label}>
               <Cross size={12} aria-label={injured.label} />
               {injured.n}
+            </span>
+          )}
+          {gain && (
+            <span className="rt-gain" title={gainTitle}>
+              {gain}
             </span>
           )}
           {badge && <span className="rt-miss">{badge}</span>}
@@ -82,15 +97,22 @@ export interface RosterLine {
   /** In grey before the number in large */
   extra?: string;
   value?: ReactNode;
+  onClick?: () => void;
 }
 
-export const RosterList = ({ players }: { players: RosterLine[] }) => (
-  <ul className="rt-list">
+export const RosterList = ({ players, team }: { players: RosterLine[]; /** When they are not from the team of the row */ team?: TableTeam }) => (
+  <ul className="rt-list" style={team && paint(team)}>
     {players.map((p) => (
       <li key={p.id}>
         <span className="rt-pos">{p.pos}</span>
         <b>
-          {p.name}
+          {p.onClick ? (
+            <button type="button" onClick={p.onClick}>
+              {p.name}
+            </button>
+          ) : (
+            p.name
+          )}
           {p.note && <small> {p.note}</small>}
         </b>
         {p.mark}
@@ -130,16 +152,16 @@ interface HeroProps {
   big?: ReactNode;
   kicker: string;
   name: ReactNode;
-  /** To fit the longest word of the name on one line */
-  longest: number;
+  /** To fit the longest word of the name on one line; without it, the name is a headline and goes smaller */
+  longest?: number;
   line?: ReactNode;
   children?: ReactNode;
 }
 
 /** The one who matters most on the page, such as the first pick or the best free agent. */
 export const RosterHero = ({ team, big, kicker, name, longest, line, children }: HeroProps) => (
-  <article className="rt" style={{ ...paint(team), '--word': Math.max(6, longest) } as CSSProperties}>
-    <div className="rt-band hero">
+  <article className="rt" style={{ ...paint(team), '--word': Math.max(6, longest ?? 0) } as CSSProperties}>
+    <div className={`rt-band hero ${longest ? '' : 'news'}`}>
       {big != null ? <i>{big}</i> : team.logo ? <img src={team.logo} alt="" draggable={false} /> : <i aria-hidden="true">{team.abbr}</i>}
       <h2>
         <small>{kicker}</small> <strong>{name}</strong>
@@ -165,6 +187,21 @@ export const RosterPick = ({ team, title, num, name, sub, notes }: { team: Table
   </li>
 );
 
+/** A headline about one or more teams; the whole row opens it. */
+export const RosterNews = ({ team, title, href, lang, sub, meta, action }: { team: TableTeam; title: string; href: string; lang?: string; sub: string; meta: ReactNode; action?: ReactNode }) => (
+  <li className="rt-pl news" style={paint(team)}>
+    <span className="rt-slab">{team.logo ? <img src={team.logo} alt="" draggable={false} /> : team.abbr}</span>
+    <span className="rt-name">
+      <a href={href} target="_blank" rel="noopener noreferrer" lang={lang}>
+        {title}
+      </a>
+      <small>{sub}</small>
+      <small className="rt-meta">{meta}</small>
+    </span>
+    {action}
+  </li>
+);
+
 /** Filter in a single line, with how many there are of each. */
 export const RosterChips = ({ items, value, onPick }: { items: { id: string; label: string; n: number }[]; value: string; onPick: (id: string) => void }) => (
   <div className="rt-chips">
@@ -178,8 +215,8 @@ export const RosterChips = ({ items, value, onPick }: { items: { id: string; lab
 
 export const RosterSection = ({ children }: { children: ReactNode }) => <h3 className="rt-sec">{children}</h3>;
 
-export const RosterPlayer = ({ num, name, sub, value, children }: { num: string; name: ReactNode; sub: ReactNode; value?: ReactNode; children?: ReactNode }) => (
-  <li className="rt-pl">
+export const RosterPlayer = ({ team, num, name, sub, value, children }: { /** Without it, the colours of the sheet it is in */ team?: TableTeam; num: ReactNode; name: ReactNode; sub: ReactNode; value?: ReactNode; children?: ReactNode }) => (
+  <li className="rt-pl" style={team && paint(team)}>
     <span className="rt-slab">{num}</span>
     <span className="rt-name">
       <b>{name}</b>

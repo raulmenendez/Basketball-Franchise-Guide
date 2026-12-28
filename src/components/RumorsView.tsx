@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, ExternalLink, RefreshCw } from 'lucide-react';
+import { ArrowRight, ChevronDown, RefreshCw } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { markRumorsSeen, readRumors, refreshRumors, Rumor, RumorKind, RumorList, tradeForRumor, unseenRumorIds } from '../data/modern/rumors';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -8,6 +8,8 @@ import { useStickyState } from '../hooks/useStickyState';
 import { SeasonId } from '../types/nba';
 import { isRegionFilter, matchesTeamFilter, REGION_FILTERS, RegionFilter, regionName } from '../utils/region';
 import { RegionOptions } from './FilterBar';
+import { useTableTeam } from './RealLeague';
+import { RosterBox, RosterHead, RosterHero, RosterNews } from './RosterArt';
 
 const SCOPES = ['all', 'mine', ...REGION_FILTERS] as const;
 
@@ -18,11 +20,13 @@ const KIND_LABEL: Record<RumorKind, string> = {
   other: 'Rumor',
 };
 const KIND_STYLE: Record<RumorKind, string> = {
-  trade: 'bg-amber-100 text-amber-800',
-  signing: 'bg-sky-100 text-sky-800',
-  injury: 'bg-rose-100 text-rose-800',
-  other: 'bg-slate-100 text-slate-700',
+  trade: 'rt-warn',
+  signing: 'rt-info',
+  injury: 'rt-warn',
+  other: '',
 };
+/** Days are shown whole until there are this many headlines; the rest, on demand. */
+const FIRST_HEADLINES = 25;
 
 function useRelativeTime() {
   const { lang } = usePrefs();
@@ -46,7 +50,7 @@ interface RumorsViewProps {
 
 /** Traspasos → Rumores (Modern Era): what the real NBA is talking about, with links to the source. */
 export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const { teamId: myTeam, openPicker } = useMyTeam();
   const ago = useRelativeTime();
   const [list, setList] = useState<RumorList | null>(readRumors);
@@ -88,6 +92,32 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
       return true;
     });
   }, [list, scope, region, season, myTeam, tradesOnly]);
+
+  const team = useTableTeam(season);
+  const teamOf = (r: Rumor) => (r.teams.length ? team(r.teams[0]) : { id: '', abbr: 'NBA', name: '', color: '#3f4654', color2: '#8a93a5' });
+  // In large, the latest about your team; without any, the latest
+  const mine = myTeam ? items.find((r) => r.teams.includes(myTeam)) : undefined;
+  const lead = mine ?? items[0];
+  const [allDays, setAllDays] = useState(false);
+  const days: { day: string; date: Date; rumors: Rumor[] }[] = [];
+  for (const r of items) {
+    if (r === lead) continue;
+    const date = new Date(r.date);
+    const day = date.toDateString();
+    const last = days[days.length - 1];
+    if (last?.day === day) last.rumors.push(r);
+    else days.push({ day, date, rumors: [r] });
+  }
+  let shown = 0;
+  const shownDays = allDays ? days : days.filter((d) => shown < FIRST_HEADLINES && (shown += d.rumors.length));
+  const hidden = days.slice(shownDays.length).reduce((n, d) => n + d.rumors.length, 0);
+  const dayName = (date: Date) => {
+    const today = new Date();
+    if (date.toDateString() === today.toDateString()) return t('Today');
+    today.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) return t('Yesterday');
+    return date.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', { weekday: 'long', day: 'numeric' });
+  };
 
   const color = (teamId: string) => resolveIdentity(teamId, season)?.primary ?? '#94a3b8';
   const chip = (on: boolean) =>
@@ -154,11 +184,53 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
         </p>
       )}
 
-      <div className="space-y-2">
-        {items.map((r) => (
-          <RumorCard key={r.id} rumor={r} isNew={fresh.has(r.id)} color={color} ago={ago} onOpenTrade={onOpenTrade} />
-        ))}
-      </div>
+      {lead && (
+        <RosterHero
+          team={mine ? team(myTeam!) : teamOf(lead)}
+          kicker={mine ? t('Latest about your team') : t('Latest')}
+          name={
+            <a href={lead.link} target="_blank" rel="noopener noreferrer" lang="en">
+              {lead.title}
+            </a>
+          }
+          line={`${t(KIND_LABEL[lead.kind])} · ${ago(lead.date)} · ${lead.source}`}
+        >
+          <RealTrade rumor={lead} onOpenTrade={onOpenTrade} />
+        </RosterHero>
+      )}
+
+      {shownDays.map(({ day, date, rumors }) => (
+        <section key={day} className="pt-3">
+          <RosterHead title={dayName(date)} note={rumors.length === 1 ? t('1 headline') : t('{n} headlines', { n: rumors.length })} />
+          <RosterBox>
+            <ul>
+              {rumors.map((r) => (
+                <RosterNews
+                  key={r.id}
+                  team={teamOf(r)}
+                  title={r.title}
+                  href={r.link}
+                  lang="en"
+                  sub={[r.teams.map((id) => team(id).name).join(', '), r.source].filter(Boolean).join(' · ')}
+                  meta={
+                    <>
+                      <b className={KIND_STYLE[r.kind]}>{t(KIND_LABEL[r.kind])}</b>
+                      {fresh.has(r.id) && <span className="rt-new">{t('New')}</span>}
+                      <span>{ago(r.date)}</span>
+                      <RealTrade rumor={r} onOpenTrade={onOpenTrade} />
+                    </>
+                  }
+                />
+              ))}
+            </ul>
+          </RosterBox>
+        </section>
+      ))}
+      {hidden > 0 && (
+        <button type="button" className="rt-more" onClick={() => setAllDays(true)}>
+          {t('Show earlier days ({n})', { n: hidden })}
+        </button>
+      )}
 
       {list && (
         <p className="text-[11px] text-slate-500 text-center leading-relaxed px-2">
@@ -177,61 +249,15 @@ export function RumorsView({ season, onOpenTrade }: RumorsViewProps) {
   );
 }
 
-function RumorCard({ rumor, isNew, color, ago, onOpenTrade }: {
-  rumor: Rumor;
-  isNew: boolean;
-  color: (teamId: string) => string;
-  ago: (iso: string) => string;
-  onOpenTrade: (playerName: string) => void;
-}) {
+/** A rumor that came true: the way to its trade. */
+function RealTrade({ rumor, onOpenTrade }: { rumor: Rumor; onOpenTrade: (playerName: string) => void }) {
   const { t } = usePrefs();
   const real = useMemo(() => tradeForRumor(rumor), [rumor]);
+  if (!real) return null;
   return (
-    <article className="bg-white rounded-xl border-l-4 p-3" style={{ borderLeftColor: color(rumor.teams[0] ?? '') }}>
-      <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-slate-500">
-        {real ? (
-          <span className="px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800">
-            {t('Now real')}
-          </span>
-        ) : (
-          <span className={`px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wider ${KIND_STYLE[rumor.kind]}`}>
-            {t(KIND_LABEL[rumor.kind])}
-          </span>
-        )}
-        {isNew && (
-          <span className="px-1.5 py-px rounded text-[10px] font-bold uppercase tracking-wider bg-red-600 text-white">
-            {t('New')}
-          </span>
-        )}
-        <span>{rumor.source} · {ago(rumor.date)}</span>
-      </div>
-      <a href={rumor.link} target="_blank" rel="noopener noreferrer"
-        className="block mt-1 font-semibold text-[15px] leading-snug text-slate-900 hover:underline" lang="en">
-        {rumor.title}
-      </a>
-      <div className="mt-2 flex items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-x-2.5 gap-y-1 min-w-0">
-          {rumor.teams.map((id) => (
-            <span key={id} className="inline-flex items-center gap-1 font-mono text-[11px] font-bold text-slate-700">
-              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: color(id) }} aria-hidden="true" />
-              {id}
-            </span>
-          ))}
-        </div>
-        {real ? (
-          <button type="button" onClick={() => onOpenTrade(real.player)}
-            className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-brand-ink cursor-pointer min-h-8">
-            {t('See in Trades')}
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
-        ) : (
-          <a href={rumor.link} target="_blank" rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center gap-1 text-xs font-semibold text-brand-ink min-h-8">
-            {t('Read')}
-            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-          </a>
-        )}
-      </div>
-    </article>
+    <button type="button" onClick={() => onOpenTrade(real.player)} className="inline-flex items-center gap-1 min-h-9 font-bold text-emerald-700">
+      {t('Now real')} · {t('See in Trades')}
+      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+    </button>
   );
 }
