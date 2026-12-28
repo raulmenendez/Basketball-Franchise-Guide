@@ -1,5 +1,4 @@
 import { ArrowLeftRight, BookOpen, Check, ChevronRight } from 'lucide-react';
-import { BenchFold } from './BenchFold';
 import { openSources } from './SourcesDialog';
 import { ERA } from '../data/era';
 import { RosterPlayerEntry } from '../types/nba';
@@ -28,54 +27,11 @@ export function RealMatchChip({ comparison, compact = false }: { comparison: Tea
   );
 }
 
-const recordText = (real: RealTeamSeason, t: ReturnType<typeof usePrefs>['t']) =>
+/** "55-27 · Playoffs" */
+export const realRecord = (real: RealTeamSeason, t: ReturnType<typeof usePrefs>['t']) =>
   real.w == null
     ? ''
     : `${real.w}-${real.l}${real.playoffs ? ` · ${t('Playoffs')}` : real.playoffs === false ? ` · ${t('No playoffs')}` : ''}`;
-
-/** Card body for the "Real" mode in the all-teams grid. */
-export function RealTeamCardBody({ real }: { real: RealTeamSeason | undefined }) {
-  const { t } = usePrefs();
-  if (!real) {
-    return <p className="mt-3 text-xs text-slate-500">{t('No real-life data for this team and season.')}</p>;
-  }
-  const starters = real.players.slice(0, 5);
-  const bench = real.players.slice(5);
-  // Season in progress: no starts nor minutes published yet, so these are the expected ones.
-  const expected = real.players.every((p) => p[4] === 0);
-  return (
-    <>
-      <div className="mt-3 space-y-1.5">
-        <div className="flex items-baseline justify-between text-[11px] font-semibold text-slate-500 tracking-wide">
-          <span>{expected ? t('Expected starting 5') : t('Most frequent starting 5')}</span>
-          {!expected && <span className="font-mono font-normal">{t('GS · MIN')}</span>}
-        </div>
-        <ul className="space-y-1 text-xs">
-          {starters.map(([name, pos, , gs, mpg]) => (
-            <li key={name} className="flex items-baseline justify-between gap-2">
-              <span className="font-medium text-slate-900 truncate">{name}</span>
-              <span className="font-mono text-[11px] text-slate-500 tabular-nums shrink-0">
-                {pos}{mpg > 0 && ` · ${gs} · ${mpg.toFixed(1)}`}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-      {bench.length > 0 && (
-        <BenchFold label={expected ? t('Expected rotation') : t('Rotation (by minutes)')} count={bench.length}>
-          {bench.map(([name, pos, , , mpg]) => mpg > 0 ? `${name} (${pos}, ${mpg.toFixed(1)})` : `${name} (${pos})`).join(', ')}
-        </BenchFold>
-      )}
-    </>
-  );
-}
-
-/** One-line team record shown under the team name in Real mode. */
-export function RealRecord({ real }: { real: RealTeamSeason | undefined }) {
-  const { t } = usePrefs();
-  if (!real || real.w == null) return null;
-  return <>{t('Real record: {record}', { record: recordText(real, t) })}</>;
-}
 
 interface RealTeamPanelProps {
   teamId: string;
@@ -170,7 +126,7 @@ export function RealTeamPanel({
               : t('Real {season} roster', { season: realSeasonText })}
           </h3>
           <p className="text-xs text-slate-500 mt-0.5">
-            {real.w != null && <span className="font-mono tabular-nums">{recordText(real, t)} · </span>}
+            {real.w != null && <span className="font-mono tabular-nums">{realRecord(real, t)} · </span>}
             {ERA.id === 'modern'
               ? t('Expected five and rotation: last season’s minutes and who leads each game this season.')
               : t('Starters by games started, rotation by minutes.')}{' '}
