@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Check, ChevronLeft, PenLine, Target } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, ChevronLeft, Target } from 'lucide-react';
 import { useState } from 'react';
 import { ERA } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
@@ -7,7 +7,9 @@ import { boardAt, expectedGoal, goalHint, goalLimit, goalShort, goalTag, goalTit
 import { GOAL_IDS, type GoalId, setGoal } from '../utils/goals';
 import { gamesOf } from '../utils/progress';
 import { recordAt, type SeasonView } from '../utils/seasonView';
-import { CARD, HEAD, TEXT, TITLE } from './LeagueStories';
+import { TEXT, TITLE } from './LeagueStories';
+import { useTableTeam } from './RealLeague';
+import { actStyle, longestWord, RosterHero, RosterNums, RosterSection } from './RosterArt';
 
 const TONE = {
   ok: { text: 'text-[#15803d] dark:text-[#4ade80]', bar: 'bg-[#15803d] dark:bg-[#4ade80]' },
@@ -52,52 +54,58 @@ export function Signs({ list }: { list: Reason[] }) {
   );
 }
 
-/** What the board thinks of your season, or the way to set its goal. */
-export function BoardCard({ view, onGoal }: { view: SeasonView; onGoal: () => void }) {
+type Nums = [value: string, label: string][];
+
+/** What the board thinks of your season, or the way to set its goal. `nums`: your record, under the band. */
+export function BoardCard({ view, nums, onGoal }: { view: SeasonView; nums: Nums; onGoal: () => void }) {
   const { t } = usePrefs();
   const { goal } = view;
+  const team = useTableTeam(view.season)(view.me);
+  const numbers = nums.length > 0 && <RosterNums items={nums} />;
   if (!goal)
     return (
-      <section className={CARD}>
-        <h2 className={HEAD}>{t('The board')}</h2>
-        <h3 className={`${TITLE} mt-2`}>{t('Set a goal for the season')}</h3>
-        <p className={`mt-1 ${TEXT}`}>{t('The board will measure you by it, and the news will tell whether you are close or far. It only gives its opinion: nothing in your save changes.')}</p>
-        <button type="button" onClick={onGoal} className={`${PRIMARY} mt-3`}><Target className="h-[18px] w-[18px]" aria-hidden="true" />{t('Choose a goal')}</button>
-      </section>
+      <RosterHero team={team} kicker={t('The board')} name={t('Set a goal for the season')}>
+        {numbers}
+        <p className="rt-text">{t('The board will measure you by it, and the news will tell whether you are close or far. It only gives its opinion: nothing in your save changes.')}</p>
+        <div className="rt-sign mt-2.5" style={actStyle(team.color)}>
+          <button type="button" onClick={onGoal}><Target size={17} aria-hidden="true" />{t('Choose a goal')}</button>
+        </div>
+      </RosterHero>
     );
   const b = boardAt(view, goal, view.done);
   const request = b.request && requestText(view, b.request);
+  const mood = t(MOODS[b.mood]);
   return (
-    <section className={`${CARD} border-2 !border-brand-orange`}>
-      <GoalLine goal={goal.id} />
-      <h3 className={`mt-1.5 font-condensed text-[26px] font-bold leading-none ${toneOf(b.mood).text}`}>{t(MOODS[b.mood])}</h3>
+    <RosterHero team={team} kicker={t('The board')} name={mood} longest={Math.max(9, longestWord(mood))} line={t('Goal: {goal}', { goal: t(goalShort[goal.id]) })}>
+      {numbers}
       <MoodBar mood={b.mood} />
-      <p className={TEXT}>{b.lead}</p>
+      <p className="rt-text">{b.lead}</p>
       {b.reasons.length > 0 && <Signs list={b.reasons} />}
       {request && (
-        <div className={`mt-3 rounded-xl px-3.5 py-3 ${TINT}`}>
+        <div className={`mt-3 rounded-lg px-3 py-2.5 ${TINT}`}>
           <p className={`text-[13px] font-bold ${TONE.mid.text}`}>{t('What they ask for')}</p>
           <h4 className={`${TITLE} my-0.5`}>{request.title}</h4>
           <p className={TEXT}>{request.text}</p>
         </div>
       )}
       {gamesOf(recordAt(view, view.done)) < goalLimit(goal) && (
-        <button type="button" onClick={onGoal} className="-mb-1.5 mt-1.5 inline-flex min-h-10 cursor-pointer items-center gap-1.5 text-[13.5px] font-semibold text-slate-900 hover:underline">
-          <PenLine className="h-4 w-4" aria-hidden="true" />{t('Change the goal')}
-        </button>
+        <div className="rt-sign mt-3">
+          <button type="button" className="second" onClick={onGoal}>{t('Change the goal')}</button>
+        </div>
       )}
-    </section>
+    </RosterHero>
   );
 }
 
-/** «THE BOARD · Goal: make the playoffs». */
-export function GoalLine({ goal }: { goal: GoalId }) {
+/** The games are over but not the season: the board waits to see how it ends. */
+export function BoardWaits({ view, goal, nums }: { view: SeasonView; goal: GoalId; nums: Nums }) {
   const { t } = usePrefs();
+  const team = useTableTeam(view.season)(view.me);
   return (
-    <div className="flex items-baseline justify-between gap-3">
-      <h2 className={`shrink-0 ${HEAD}`}>{t('The board')}</h2>
-      <span className="text-right text-[13px] leading-snug text-slate-500">{t('Goal: {goal}', { goal: t(goalShort[goal]) })}</span>
-    </div>
+    <RosterHero team={team} kicker={t('The board')} name={t('The verdict, when your season ends')} line={t('Goal: {goal}', { goal: t(goalShort[goal]) })}>
+      {nums.length > 0 && <RosterNums items={nums} />}
+      <p className="rt-text">{t('It will show up here as soon as the playoff bracket says how far you got.')}</p>
+    </RosterHero>
   );
 }
 
@@ -148,37 +156,33 @@ export function GoalPage({ view, place, ovr, onBack }: { view: SeasonView; place
 }
 
 /** What the board says of a season that is over. `next`: what it expects from the next one, while it has not started. */
-export function VerdictCard({ season, verdict, next }: { season: SeasonId; verdict: Verdict; next?: GoalId }) {
+export function VerdictCard({ season, team: id, verdict, nums = [], next }: { season: SeasonId; team: string; verdict: Verdict; nums?: Nums; next?: GoalId }) {
   const { t, seasonShort } = usePrefs();
+  const team = useTableTeam(season)(id);
   return (
-    <section className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <header className="bg-brand-navy px-4 py-3.5 text-[#fff]">
-        <p className="text-[13px] text-[#fff]/80">{t('The verdict of the board')} · {seasonShort(season)}</p>
-        <h2 className="mt-0.5 font-condensed text-[26px] font-bold leading-[1.1] text-balance">{verdict.title}</h2>
-      </header>
-      <div className="px-4 py-3.5">
-        <p className={TEXT}>{verdict.text}</p>
-        {verdict.exams.length > 0 && (
-          <>
-            <h3 className={`${HEAD} mb-2 mt-4`}>{t('The reviews')}</h3>
-            <ol className="grid grid-cols-4 gap-1.5">
-              {verdict.exams.map((x) => (
-                <li key={x.game} className="min-w-0">
-                  <i className={`block h-1.5 rounded-[3px] ${toneOf(x.mood).bar}`} />
-                  <b className={`mt-1.5 block font-condensed text-[15px] leading-tight max-[359px]:text-[13px] ${toneOf(x.mood).text}`}>{t(MOODS[x.mood])}</b>
-                  <span className="text-[12px] text-slate-500">{t('Game {n}', { n: x.game })}</span>
-                </li>
-              ))}
-            </ol>
-          </>
-        )}
-        {next && (
-          <p className={`mt-4 flex gap-2 border-t border-slate-200 pt-3 ${TEXT}`}>
-            <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            {t('For next season, the board expects you to {goal}. You can choose your goal once you close this one.', { goal: t(goalShort[next]) })}
-          </p>
-        )}
-      </div>
-    </section>
+    <RosterHero team={team} kicker={`${t('The verdict of the board')} · ${seasonShort(season)}`} name={verdict.title}>
+      {nums.length > 0 && <RosterNums items={nums} />}
+      <p className="rt-text">{verdict.text}</p>
+      {verdict.exams.length > 0 && (
+        <>
+          <div className="-mx-3 mb-2.5 mt-3"><RosterSection>{t('The reviews')}</RosterSection></div>
+          <ol className="grid grid-cols-4 gap-1.5">
+            {verdict.exams.map((x) => (
+              <li key={x.game} className="min-w-0">
+                <i className={`block h-1.5 rounded-[3px] ${toneOf(x.mood).bar}`} />
+                <b className={`mt-1.5 block font-condensed text-[15px] leading-tight max-[359px]:text-[13px] ${toneOf(x.mood).text}`}>{t(MOODS[x.mood])}</b>
+                <span className="text-[12px] text-slate-500">{t('Game {n}', { n: x.game })}</span>
+              </li>
+            ))}
+          </ol>
+        </>
+      )}
+      {next && (
+        <p className="rt-text mt-3 flex gap-2 border-t border-slate-200 pt-2.5">
+          <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          {t('For next season, the board expects you to {goal}. You can choose your goal once you close this one.', { goal: t(goalShort[next]) })}
+        </p>
+      )}
+    </RosterHero>
   );
 }

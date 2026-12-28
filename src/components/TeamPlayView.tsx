@@ -6,6 +6,8 @@ import { useMyTeam } from '../myTeam';
 import { LeagueLedgerState } from '../types/nba';
 import { totalRecord, useGameDaySaved } from '../utils/gameDay';
 import { useStandings } from '../utils/standings';
+import { useTableTeam } from './RealLeague';
+import { actStyle, RosterBox, RosterHead, RosterHero, RosterNums } from './RosterArt';
 import { AdviceId, playAdvice, PlayAdvice, playedGames, WinLoss, winLossOf } from '../utils/teamPlay';
 
 interface Text {
@@ -62,82 +64,91 @@ function usePlayed(state: LeagueLedgerState) {
   return { list, total: row && row.w + row.l > 0 ? row : totalRecord(records[season], winLossOf(list)) };
 }
 
-/** Your record: whole, at home, away and lately. */
-export function PlayTiles({ state }: { state: LeagueLedgerState }) {
+/** Your record: whole, at home, away and lately; nothing without games. */
+export function useTeamNums(state: LeagueLedgerState): [value: string, label: string][] {
   const { t } = usePrefs();
   const { list, total } = usePlayed(state);
-  if (!list.length) return null;
-  const tiles: [string, string][] = [
+  if (!list.length) return [];
+  return [
     [wl(total), t('Record')],
     [wl(winLossOf(list.filter((g) => !g.game.away))), t('At home')],
     [wl(winLossOf(list.filter((g) => g.game.away))), t('Away')],
     [wl(winLossOf(list.slice(-10))), t('Last 10')],
   ];
-  return (
-    <div className="mb-3 grid grid-cols-4 gap-1.5">
-      {tiles.map(([value, label]) => (
-        <div key={label} className="rounded-xl border border-slate-200 bg-white px-1 py-2 text-center">
-          <b className="block whitespace-nowrap font-condensed text-[22px] leading-none text-slate-900">{value}</b>
-          <small className="text-[11.5px] text-slate-500">{label}</small>
-        </div>
-      ))}
-    </div>
-  );
 }
 
 /** Home → Your team → Your play: what repeats itself in the games of your save, and what to try. */
 export function TeamPlayView({ state, onAdd }: { state: LeagueLedgerState; onAdd: () => void }) {
   const { t } = usePrefs();
+  const { teamId } = useMyTeam();
+  const team = useTableTeam(state.activeSeason)(teamId ?? '');
+  const nums = useTeamNums(state);
   const { list } = usePlayed(state);
   const advice = useMemo(() => playAdvice(list), [list]);
-  const button = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff]';
   const n = list.length;
   const withStats = list.filter((g) => g.game.stats).length;
-  return (
+  const kind = (a: PlayAdvice) => t(textOf(a).good ? 'What works for you' : 'To improve');
+  const legend = (
+    <p className="flex gap-x-4 text-[12.5px] text-slate-500" aria-hidden>
+      {([['w', t('Wins')], ['l', t('Losses')]] as const).map(([k, label]) => (
+        <span key={k} className="flex items-center gap-1.5">
+          <i className={`h-2.5 w-2.5 rounded-[3px] ${COLOR[k]}`} />
+          {label}
+        </span>
+      ))}
+    </p>
+  );
+  const body = (a: PlayAdvice) => (
     <>
-      {advice.length > 0 && (
-        <div className="mb-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-slate-500" aria-hidden>
-          {([['w', t('Wins')], ['l', t('Losses')]] as const).map(([k, label]) => (
-            <span key={k} className="flex items-center gap-1.5">
-              <i className={`h-2.5 w-2.5 rounded-[3px] ${COLOR[k]}`} />
-              {label}
-            </span>
-          ))}
-        </div>
+      {textOf(a).groups.map((label, i) => (
+        <Split key={label} label={t(label)} rec={a.groups[i]} />
+      ))}
+      <p className="mt-3 border-t border-slate-200 pt-2.5 text-sm leading-snug">
+        <b>{t('Try this:')}</b> {t(textOf(a).todo)}
+      </p>
+    </>
+  );
+  const [first, ...rest] = advice;
+  return (
+    <div className="space-y-3">
+      {first ? (
+        <RosterHero team={team} kicker={kind(first)} name={t(textOf(first).title)}>
+          <RosterNums items={nums} />
+          {legend}
+          {body(first)}
+        </RosterHero>
+      ) : (
+        n > 0 && <RosterBox><RosterNums items={nums} /></RosterBox>
       )}
-      {advice.map((a) => {
-        const x = textOf(a);
+      {rest.length > 0 && <RosterHead title={t('It also repeats itself')} />}
+      {rest.map((a) => {
+        const Icon = textOf(a).good ? Check : TriangleAlert;
         return (
-          <section key={a.id} className="mb-3 rounded-xl border border-slate-200 bg-white p-3.5">
-            <h2 className="mb-2.5 flex items-center gap-2 font-condensed text-[22px] font-bold leading-[1.1] text-slate-900">
-              <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${x.good ? 'bg-[#15803d] text-[#fff] dark:bg-[#3fae6b] dark:text-[#0e1828]' : 'bg-[#c98a1b] text-[#13233f] dark:bg-[#d9a441]'}`}>
-                {x.good ? <Check className="h-4 w-4" strokeWidth={3} aria-hidden /> : <TriangleAlert className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden />}
-              </span>
-              {t(x.title)}
-            </h2>
-            {x.groups.map((label, i) => (
-              <Split key={label} label={t(label)} rec={a.groups[i]} />
-            ))}
-            <p className="mt-3 border-t border-slate-200 pt-2.5 text-sm leading-snug text-slate-900">
-              <b>{t('Try this:')}</b> {t(x.todo)}
-            </p>
-          </section>
+          <RosterBox key={a.id}>
+            <div className="rt-top">
+              <Icon size={18} className={textOf(a).good ? 'shrink-0 text-emerald-700 dark:text-emerald-400' : 'rt-warn shrink-0'} aria-label={kind(a)} />
+              <h3 className="!whitespace-normal py-1">{t(textOf(a).title)}</h3>
+            </div>
+            <div className="rt-body !pt-0">{body(a)}</div>
+          </RosterBox>
         );
       })}
       {(!advice.length || !withStats) && (
-        <section className="mb-3 rounded-xl border border-slate-200 bg-white p-3.5 text-sm leading-normal text-slate-700">
-          <p className="mb-3">
-            {!n
-              ? t('Note the results of your games and you will see here what goes with your wins and your losses.')
-              : !advice.length
-                ? t('Nothing clearly repeats itself in your games yet. Advice shows up as you note more of them.')
-                : t('This advice comes from the results alone.')}{' '}
-            {!withStats && t('With the team stats of your games (Game Day, by photo or by hand), the app also looks at shooting, rebounds, turnovers and the bench.')}
-          </p>
-          <button type="button" onClick={onAdd} className={button}>
-            {t('Add games or stats')}
-          </button>
-        </section>
+        <RosterBox>
+          <div className="rt-body">
+            <p className="rt-text">
+              {!n
+                ? t('Note the results of your games and you will see here what goes with your wins and your losses.')
+                : !advice.length
+                  ? t('Nothing clearly repeats itself in your games yet. Advice shows up as you note more of them.')
+                  : t('This advice comes from the results alone.')}{' '}
+              {!withStats && t('With the team stats of your games (Game Day, by photo or by hand), the app also looks at shooting, rebounds, turnovers and the bench.')}
+            </p>
+            <div className="rt-sign mt-2.5" style={actStyle(team.color)}>
+              <button type="button" onClick={onAdd}>{t('Add games or stats')}</button>
+            </div>
+          </div>
+        </RosterBox>
       )}
       {n > 0 && (
         <p className="px-2 text-center text-[12.5px] leading-snug text-slate-500">
@@ -145,6 +156,6 @@ export function TeamPlayView({ state, onAdd }: { state: LeagueLedgerState; onAdd
           {withStats > 0 && `, ${t('{n} with stats', { n: withStats })}`}. {t('Two things happening together does not always mean that one causes the other.')}
         </p>
       )}
-    </>
+    </div>
   );
 }

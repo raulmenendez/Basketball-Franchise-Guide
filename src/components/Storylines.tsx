@@ -7,7 +7,9 @@ import { conferenceCuts } from '../utils/standings';
 import { type SeasonView, standingIn } from '../utils/seasonView';
 import type { Storyline, Tone } from '../utils/storylines';
 import { Signs } from './Board';
-import { CARD, FOLD, HEAD, TEXT, TITLE } from './LeagueStories';
+import { HEAD, TEXT, TITLE } from './LeagueStories';
+import { useTableTeam } from './RealLeague';
+import { RosterBox, RosterHead, RosterHero, RosterSection } from './RosterArt';
 
 /** Closed stories shown before unfolding the rest. */
 const CLOSED = 2;
@@ -15,34 +17,49 @@ const DOT: Record<Tone, string> = { ok: 'bg-[#15803d] dark:bg-[#4ade80]', bad: '
 
 const spanOf = (view: SeasonView, from: string, to?: string) => (to && to !== from ? `${view.voice.date(from)} – ${view.voice.date(to)}` : view.voice.date(from));
 
-/** The stories of your season that last for weeks, chapter by chapter: the open ones in full and the ones that are over, folded. */
+/** The stories of your season that last for weeks, chapter by chapter: the open ones in full, the first one in large, and the ones that are over, folded. */
 export function StorylineCards({ view, list, over }: { view: SeasonView; list: Storyline[]; /** The season is over */ over?: boolean }) {
   const { t } = usePrefs();
   const [all, setAll] = useState(false);
+  const team = useTableTeam(view.season)(view.me);
+  const [first, ...rest] = list.filter((s) => s.open);
   const closed = list.filter((s) => !s.open);
+  const kicker = (s: Storyline) => `${t('Open story')} · ${s.chapters.length === 1 ? t('1 chapter') : t('{n} chapters', { n: s.chapters.length })}`;
   return (
-    <>
-      {list.filter((s) => s.open).map((s) => (
-        <section key={s.id} className={CARD}>
-          <h2 className={HEAD}>{t('Open story')} · {s.chapters.length === 1 ? t('1 chapter') : t('{n} chapters', { n: s.chapters.length })}</h2>
-          <h3 className={`${TITLE} mt-1.5`}>{s.title}</h3>
-          <p className={`mt-1 ${TEXT}`}>{s.text}</p>
-          <Told view={view} story={s} />
-        </section>
+    <div className="space-y-3">
+      {first && (
+        <RosterHero team={team} kicker={kicker(first)} name={first.title}>
+          <p className="rt-text">{first.text}</p>
+          <Told view={view} story={first} />
+        </RosterHero>
+      )}
+      {rest.map((s) => (
+        <RosterBox key={s.id}>
+          <RosterSection>{kicker(s)}</RosterSection>
+          <div className="rt-body">
+            <h3 className={TITLE}>{s.title}</h3>
+            <p className="rt-text mt-1">{s.text}</p>
+            <Told view={view} story={s} />
+          </div>
+        </RosterBox>
       ))}
       {closed.length > 0 && (
-        <section className={CARD}>
-          <h2 className={HEAD}>{over ? t('The stories of the year') : t('Closed stories')}</h2>
-          {(all ? closed : closed.slice(0, CLOSED)).map((s) => <Closed key={s.id} view={view} story={s} />)}
-          {closed.length > CLOSED && (
-            <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className={FOLD}>
-              {all ? t('See only the latest') : t('See {n} more', { n: closed.length - CLOSED })}
-              <ChevronDown className={`h-4 w-4 transition-transform ${all ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </button>
-          )}
-        </section>
+        <>
+          <RosterHead title={over ? t('The stories of the year') : t('Closed stories')} />
+          <RosterBox>
+            <div className="px-3">
+              {(all ? closed : closed.slice(0, CLOSED)).map((s) => <Closed key={s.id} view={view} story={s} />)}
+              {closed.length > CLOSED && (
+                <button type="button" aria-expanded={all} onClick={() => setAll(!all)} className="rt-foot !mt-0">
+                  {all ? t('See only the latest') : t('See {n} more', { n: closed.length - CLOSED })}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${all ? 'rotate-180' : ''}`} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          </RosterBox>
+        </>
       )}
-    </>
+    </div>
   );
 }
 

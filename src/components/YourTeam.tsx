@@ -10,11 +10,12 @@ import { frontPage } from '../utils/leagueStory';
 import { myOutcome, teamsOf, useHistory, useSaveChanges } from '../utils/seasonHistory';
 import { useStandings } from '../utils/standings';
 import { storylines } from '../utils/storylines';
-import { BoardCard, GoalLine, GoalPage, VerdictCard } from './Board';
+import { BoardCard, BoardWaits, GoalPage, VerdictCard } from './Board';
 import { useMatchup } from './GameDay';
-import { CARD, HEAD, Item, TEXT, TITLE } from './LeagueStories';
+import { StoryRow } from './LeagueStories';
+import { RosterBox, RosterHead, RosterNums } from './RosterArt';
 import { StorylineCards } from './Storylines';
-import { PlayTiles, TeamPlayView } from './TeamPlayView';
+import { TeamPlayView, useTeamNums } from './TeamPlayView';
 
 const PARTS = ['goal', 'stories', 'play'] as const;
 type Part = (typeof PARTS)[number];
@@ -26,11 +27,13 @@ export function YourTeam({ state, onAdd }: { state: LeagueLedgerState; /** Goes 
   const { teamId, openPicker } = useMyTeam();
   if (!teamId)
     return (
-      <section className={CARD}>
-        <h2 className={TITLE}>{t('Your team')}</h2>
-        <p className={`mb-3 mt-1 ${TEXT}`}>{t('Pick the team you play with to set its goal and follow its stories.')}</p>
-        <button type="button" onClick={openPicker} className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff]">{t('Choose your team')}</button>
-      </section>
+      <RosterBox>
+        <div className="rt-top"><h2>{t('Your team')}</h2></div>
+        <div className="rt-body !pt-0">
+          <p className="rt-text">{t('Pick the team you play with to set its goal and follow its stories.')}</p>
+          <div className="rt-sign mt-2.5"><button type="button" onClick={openPicker}>{t('Choose your team')}</button></div>
+        </div>
+      </RosterBox>
     );
   return <Season key={`${teamId}-${state.activeSeason}`} state={state} team={teamId} onAdd={onAdd} />;
 }
@@ -69,6 +72,7 @@ function Season({ state, team, onAdd }: { state: LeagueLedgerState; team: string
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [view, over, voice.lang, season, saved, ovrs, m.realSchedule, team, day],
   );
+  const nums = useTeamNums(state);
   if (!view) return null;
   const place = rosterPlace(ovrs, season, team);
   if (choosing) return <div ref={top} className="scroll-mt-32"><GoalPage view={view} place={place} ovr={ovrs[team]} onBack={() => setChoosing(false)} /></div>;
@@ -83,21 +87,27 @@ function Season({ state, team, onAdd }: { state: LeagueLedgerState; team: string
           </button>
         ))}
       </div>
-      {part !== 'stories' && <PlayTiles state={state} />}
       {part === 'goal' && (
-        <>
-          {verdict ? <VerdictCard season={season} verdict={verdict} next={expectedGoal(place?.roster, place?.of)} /> : !over && <BoardCard view={view} onGoal={() => setChoosing(true)} />}
-          {/* The games are over but not the season: the board waits to see how it ends. */}
-          {!verdict && over && view.goal && (
-            <section className={CARD}>
-              <GoalLine goal={view.goal.id} />
-              <h3 className={`${TITLE} mt-2`}>{t('The verdict, when your season ends')}</h3>
-              <p className={`mt-1 ${TEXT}`}>{t('It will show up here as soon as the playoff bracket says how far you got.')}</p>
-            </section>
+        <div className="space-y-3">
+          {verdict ? (
+            <VerdictCard season={season} team={team} verdict={verdict} nums={nums} next={expectedGoal(place?.roster, place?.of)} />
+          ) : !over ? (
+            <BoardCard view={view} nums={nums} onGoal={() => setChoosing(true)} />
+          ) : view.goal ? (
+            <BoardWaits view={view} goal={view.goal.id} nums={nums} />
+          ) : (
+            <>
+              {nums.length > 0 && <RosterBox><RosterNums items={nums} /></RosterBox>}
+              <p className={note}>{t('You played this season without a goal. You can choose one when the next one starts.')}</p>
+            </>
           )}
-          {over && !view.goal && <p className={note}>{t('You played this season without a goal. You can choose one when the next one starts.')}</p>}
-          {mine && <section className={CARD}><h2 className={HEAD}>{t('How you are doing')}</h2><Item story={mine} season={season} /></section>}
-        </>
+          {mine && (
+            <>
+              <RosterHead title={t('How you are doing')} />
+              <RosterBox><ul><StoryRow story={mine} season={season} /></ul></RosterBox>
+            </>
+          )}
+        </div>
       )}
       {part === 'stories' && (
         <>
