@@ -485,7 +485,7 @@ export function LeagueRostersView({
                 ? t('{season} · Real NBA reference', { season: seasonLabel(state.activeSeason) })
                 : t('{season} · Live Simulated League', { season: seasonLabel(state.activeSeason) })}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+          <h1 className="ui-title">
             {rosterViewMode === 'baseline-2k27'
               ? t(ERA.rosters.title)
               : rosterViewMode === 'real'
@@ -503,25 +503,22 @@ export function LeagueRostersView({
 
         {/* Mode + Layout Controls — one compact row on every screen size */}
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <div className="inline-flex items-center p-0.5 bg-slate-100 rounded-md">
+          <div className="ui-tabs sm min-w-0 flex-1 sm:flex-none">
             <button type="button" onClick={() => setRosterViewMode('baseline-2k27')}
               aria-pressed={rosterViewMode === 'baseline-2k27'}
-              title={t('2K Start ({start})', { start: ERA.id === 'modern' ? '' : ERA.startLabel })}
-              className={`inline-flex items-center justify-center gap-1 px-2 max-[359px]:px-1.5 sm:px-2.5 h-8 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${rosterViewMode === 'baseline-2k27' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
-              <Lock className="w-3 h-3 max-[359px]:hidden" />
+              title={t('2K Start ({start})', { start: ERA.id === 'modern' ? '' : ERA.startLabel })}>
+              <Lock className="w-3 h-3 max-sm:hidden" />
               <span className="sm:hidden">{t('2K Start')}</span>
               <span className="hidden sm:inline">{t('2K Start ({start})', { start: ERA.id === 'modern' ? '' : ERA.startLabel })}</span>
             </button>
             <button type="button" onClick={() => setRosterViewMode('live')}
-              aria-pressed={rosterViewMode === 'live'}
-              className={`px-2 max-[359px]:px-1.5 sm:px-2.5 h-8 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${rosterViewMode === 'live' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
+              aria-pressed={rosterViewMode === 'live'}>
               {t('Live Simulated')}
             </button>
             <button type="button" onClick={() => setRosterViewMode('real')}
               aria-pressed={rosterViewMode === 'real'}
-              title={t('Real {season}', { season: realSeasonText })}
-              className={`inline-flex items-center justify-center gap-1 px-2 max-[359px]:px-1.5 sm:px-2.5 h-8 text-xs font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${rosterViewMode === 'real' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}>
-              <BookOpen className="w-3 h-3 max-[359px]:hidden" />
+              title={t('Real {season}', { season: realSeasonText })}>
+              <BookOpen className="w-3 h-3 max-sm:hidden" />
               <span className="sm:hidden">{t('Real')}</span>
               <span className="hidden sm:inline">{t('Real {season}', { season: realSeasonText })}</span>
             </button>
@@ -731,7 +728,7 @@ export function LeagueRostersView({
                   selectedSnapshot.draftPicksAcquired.length > 0) && (
                   <div className="p-4 sm:p-6 border-t border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-6">
                     <div>
-                      <h3 className="font-display text-xs font-semibold text-slate-500 tracking-wide mb-2.5">
+                      <h3 className="ui-h sm text-slate-500 mb-2.5">
                         {t('Left {team}', { team: selectedSnapshot.team.id })}
                       </h3>
                       {selectedSnapshot.departedPlayers.length > 0 ? (
@@ -763,7 +760,7 @@ export function LeagueRostersView({
                     </div>
 
                     <div>
-                      <h3 className="font-display text-xs font-semibold text-slate-500 tracking-wide mb-2.5">
+                      <h3 className="ui-h sm text-slate-500 mb-2.5">
                         {t('Retired From {team}', { team: selectedSnapshot.team.id })}
                       </h3>
                       {selectedSnapshot.retiredPlayers.length > 0 ? (
@@ -800,7 +797,7 @@ export function LeagueRostersView({
                     </div>
 
                     <div>
-                      <h3 className="font-display text-xs font-semibold text-slate-500 tracking-wide mb-2.5">
+                      <h3 className="ui-h sm text-slate-500 mb-2.5">
                         {t('Draft Picks & Rights Acquired')}
                       </h3>
                       {selectedSnapshot.draftPicksAcquired.length > 0 ? (
@@ -846,7 +843,7 @@ export function LeagueRostersView({
             <div className="px-6 py-4 border-b border-slate-200 flex items-center justify-between">
               <h2
                 id="add-player-title"
-                className="font-display text-base font-bold text-slate-900"
+                className="ui-h text-slate-900"
               >
                 {t('Add Player to {team}', { team: selectedTeamId })}
               </h2>
@@ -998,7 +995,7 @@ export function LeagueRostersView({
                   <Cross className="w-3.5 h-3.5" aria-hidden="true" />
                   {t('{player} injured', { player: subPick.player.name })}
                 </div>
-                <h2 id="sub-pick-title" className="font-display text-base font-bold text-slate-900 mt-0.5">
+                <h2 id="sub-pick-title" className="ui-h text-slate-900 mt-0.5">
                   {t('Who starts in his place?')}
                 </h2>
               </div>

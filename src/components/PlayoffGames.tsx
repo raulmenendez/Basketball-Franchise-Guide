@@ -387,7 +387,7 @@ export function SeriesGames({ s, bracket, season, rows, games, onSave }: { s: Se
                 {t('Cancel')}
               </button>
             )}
-            <button type="submit" disabled={!game} className="h-11 flex-1 cursor-pointer rounded-lg bg-brand-orange text-sm font-bold text-[#fff] disabled:cursor-default disabled:opacity-40">
+            <button type="submit" disabled={!game} className="h-11 flex-1 cursor-pointer ui-go text-sm font-bold disabled:cursor-default disabled:opacity-40">
               {t('Save')}
             </button>
           </div>

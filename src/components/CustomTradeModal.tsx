@@ -201,7 +201,7 @@ export function CustomTradeModal({
           <div>
             <h2
               id="custom-trade-modal-title"
-              className="font-display text-lg font-bold text-slate-900"
+              className="ui-h text-slate-900"
             >
               {t('Manual League Trade Composer')}
             </h2>
@@ -475,7 +475,7 @@ export function CustomTradeModal({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 min-h-11 sm:min-h-10 rounded-md bg-red-700 hover:bg-red-800 text-white text-xs font-semibold cursor-pointer"
+              className="px-4 py-2 min-h-11 sm:min-h-10 ui-go text-xs font-bold cursor-pointer"
             >
               {t('Execute Custom Trade')}
             </button>

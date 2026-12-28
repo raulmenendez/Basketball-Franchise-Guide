@@ -138,7 +138,7 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
           <GraduationCap className="w-3.5 h-3.5" />
           {t(ERA.name)} · {t('Draft {year}', { year })}
         </div>
-        <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+        <h1 className="ui-title">
           {t('Stars of the {year} Draft', { year })}
         </h1>
         <p className="mt-1 text-sm text-slate-600 max-w-2xl">

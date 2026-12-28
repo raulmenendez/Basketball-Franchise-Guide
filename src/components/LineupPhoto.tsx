@@ -242,7 +242,7 @@ function LineupPhotoSheet({
         <div className="px-4 pt-2">
           <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">{t('Check the lineups')}</h2>
+            <h2 className="ui-h text-slate-900">{t('Check the lineups')}</h2>
             <button
               type="button"
               onClick={onClose}
@@ -335,7 +335,7 @@ function LineupPhotoSheet({
               type="button"
               onClick={apply}
               disabled={status !== 'done' || sides.length === 0}
-              className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
+              className="flex-[2] h-11 ui-go text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
             >
               {status === 'reading' ? t('Reading…') : t('Apply')}
             </button>

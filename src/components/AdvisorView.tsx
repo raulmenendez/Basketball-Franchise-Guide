@@ -73,7 +73,7 @@ export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorV
   if (!teamId) {
     return (
       <Empty text={t('Pick the team you play with and the advisor will tell you what to improve.')}>
-        <button type="button" onClick={openPicker} className="mt-3 px-4 min-h-11 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">
+        <button type="button" onClick={openPicker} className="mt-3 px-4 min-h-11 ui-go text-sm font-bold cursor-pointer">
           {t('Choose my team')}
         </button>
       </Empty>
@@ -100,12 +100,9 @@ export function AdvisorView({ state, onPrepareTrade, onSignFreeAgent }: AdvisorV
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <div className="flex p-1 bg-slate-100 rounded-lg sm:max-w-md" role="radiogroup" aria-label={t('Strategy')}>
+        <div className="ui-tabs sm sm:max-w-md" role="radiogroup" aria-label={t('Strategy')}>
           {STRATEGIES.map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={strategy === s} onClick={() => setStrategy(s)}
-              className={`flex-1 px-2 min-h-10 rounded-md text-xs sm:text-sm font-semibold cursor-pointer transition-colors ${
-                strategy === s ? 'bg-white text-brand-navy shadow-xs dark:text-brand-cream' : 'text-slate-600 hover:text-slate-900'
-              }`}>
+            <button key={s} type="button" role="radio" aria-checked={strategy === s} onClick={() => setStrategy(s)}>
               {t(STRATEGY_LABEL[s])}
             </button>
           ))}
@@ -425,7 +422,7 @@ function PlayerEditor({ r, contract, seasonEnd, onClose, onSave }: {
         className="bg-white w-full sm:max-w-md rounded-t-2xl sm:rounded-xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="flex items-start gap-2">
           <div className="flex-1 min-w-0">
-            <h2 id="advisor-player" className="font-display text-lg font-bold text-slate-900">{r.player.name}</h2>
+            <h2 id="advisor-player" className="ui-h text-slate-900">{r.player.name}</h2>
             <p className="text-xs text-slate-500">{t('Type what you see in your 2K. Leave it empty to use the estimate.')}</p>
           </div>
           <button type="button" onClick={onClose} aria-label={t('Close')} className="-mr-2 -mt-2 w-11 h-11 inline-flex items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 cursor-pointer">
@@ -438,7 +435,7 @@ function PlayerEditor({ r, contract, seasonEnd, onClose, onSave }: {
           {field('adv-years', t('Years left'), years, setYears, '—', 'numeric')}
         </div>
         <p className="mt-2 text-xs text-slate-500">{t('Years: count this season too (1 = his contract ends this season).')}</p>
-        <button type="submit" className="mt-4 w-full min-h-11 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold cursor-pointer">{t('Save')}</button>
+        <button type="submit" className="mt-4 w-full min-h-11 ui-go text-sm font-bold cursor-pointer">{t('Save')}</button>
       </form>
     </div>
   );

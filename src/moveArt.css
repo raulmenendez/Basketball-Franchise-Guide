@@ -73,8 +73,7 @@
 .mv-more { display: grid; gap: 10px; padding: 10px; border-radius: 9px; background: var(--mv-soft); color: var(--color-slate-600); font-size: 13px; line-height: 1.55; }
 .mv-act { position: relative; z-index: 1; display: flex; gap: 6px; }
 .mv-act button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 13px; border-radius: 9px; font-size: 13.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
-.mv-act .go { flex: 1; max-width: 340px; background: var(--color-brand-navy); color: #fff; }
-:is([data-theme='dark'], .dark) .mv-act .go { background: var(--color-brand-cream); color: #13233f; }
+.mv-act .go { flex: 1; max-width: 340px; background: var(--ui-main, var(--color-brand-navy, #13233f)); box-shadow: inset 0 0 0 1px var(--ui-edge, transparent); color: #fff; }
 .mv-act .no { border: 1px solid var(--mv-line); }
 .mv-act .no:hover { border-color: var(--mv-muted); }
 .mv-act .mo { width: 40px; margin-left: auto; padding: 0; color: var(--mv-muted); }

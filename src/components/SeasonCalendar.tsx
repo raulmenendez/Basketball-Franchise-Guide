@@ -208,7 +208,7 @@ export function SeasonCalendarSheet({
           <>
             <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
             <div className="flex items-start justify-between gap-3">
-              <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">{t('What day is your MyNBA save on?')}</h2>
+              <h2 className="ui-h text-slate-900">{t('What day is your MyNBA save on?')}</h2>
               <button type="button" onClick={onClose} className="w-9 h-9 -mr-1 inline-flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 cursor-pointer shrink-0" aria-label={t('Close')}>
                 <X className="w-5 h-5" />
               </button>
@@ -395,7 +395,7 @@ export function SeasonCalendarSheet({
             onSetDay(sel);
             onClose();
           }}
-          className="w-full min-h-12 rounded-xl bg-brand-orange text-brand-navy text-[15px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
+          className="w-full min-h-12 ui-go text-[15px] font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
         >
           <MapPin className="w-4 h-4" />
           {due > 0

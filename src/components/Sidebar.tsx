@@ -54,7 +54,7 @@ export function Sidebar({
         className="relative z-50 h-full overflow-y-auto flex flex-col bg-white border-r border-slate-200 w-[280px] max-w-[85vw]"
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <h2 className="font-display text-lg font-extrabold text-slate-900">{t('Menu')}</h2>
+          <h2 className="ui-h text-slate-900">{t('Menu')}</h2>
           <button
             type="button"
             onClick={onCloseMobile}

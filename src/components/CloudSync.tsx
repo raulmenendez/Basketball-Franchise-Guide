@@ -116,7 +116,7 @@ export function CloudConflictDialog() {
           <button
             type="button"
             onClick={() => resolveConflict('cloud')}
-            className="h-10 rounded-md bg-brand-navy text-white text-xs font-semibold cursor-pointer"
+            className="h-10 ui-go text-xs font-semibold cursor-pointer"
           >
             {t('Use the one in my account')}
           </button>

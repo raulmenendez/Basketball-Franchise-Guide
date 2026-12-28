@@ -539,7 +539,7 @@ export function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
               <div className="font-condensed text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
                 {fmt(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
               </div>
-              <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 leading-snug">
+              <h2 className="ui-h text-slate-900">
                 {game ? t('Edit game') : t('Who do you play?')}
               </h2>
             </div>
@@ -597,7 +597,7 @@ export function GameEditor({ day, game, season, myTeam, onSave, onClose }: {
             type="button"
             disabled={!rival}
             onClick={save}
-            className="flex-1 min-h-11 rounded-lg bg-brand-navy text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default"
+            className="flex-1 min-h-11 ui-go text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default"
           >
             {rival ? t('Save game') : t('Pick the rival')}
           </button>
@@ -783,7 +783,7 @@ export function ScoreSheet({ day: firstDay, games, myTeam, onSave, onEditGame, o
           )}
         </p>
         <div className="flex gap-2 mt-2">
-          <button type="submit" disabled={!valid} className="flex-1 min-h-11 rounded-lg bg-brand-navy text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default">
+          <button type="submit" disabled={!valid} className="flex-1 min-h-11 ui-go text-sm font-bold cursor-pointer disabled:opacity-40 disabled:cursor-default">
             {t('Save')}
           </button>
           {next && (
@@ -844,7 +844,7 @@ export function RecordEditor({ record: rec, manual, fromGames, onSave }: {
           type="button"
           disabled={!valid}
           onClick={() => onSave({ w: Number(w), l: Number(l) })}
-          className="h-9 px-3 rounded-md bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer disabled:opacity-40"
+          className="h-9 px-3 ui-go text-[13px] font-bold cursor-pointer disabled:opacity-40"
         >
           {t('Save')}
         </button>
@@ -890,7 +890,7 @@ export function ScheduleImport({ m, onDone }: { m: ReturnType<typeof useMatchup>
           type="button"
           disabled={!text.trim()}
           onClick={run}
-          className="h-9 px-3 rounded-md bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer disabled:opacity-40"
+          className="h-9 px-3 ui-go text-[13px] font-bold cursor-pointer disabled:opacity-40"
         >
           {t('Import')}
         </button>
@@ -1201,7 +1201,7 @@ function CardActions({ onPreview, played, onNote, note }: { onPreview?: () => vo
   return (
     <div className="flex gap-2 px-3 pt-3 pb-1">
       {onPreview && (
-        <button type="button" onClick={onPreview} className="flex-[1.2] min-w-0 min-h-[46px] rounded-lg bg-brand-orange px-1.5 text-[#fff] text-[14.5px] max-[359px]:text-[13.5px] font-bold leading-tight cursor-pointer inline-flex items-center justify-center gap-1">
+        <button type="button" onClick={onPreview} className="flex-[1.2] min-w-0 min-h-[46px] ui-go px-1.5 text-[14.5px] max-[359px]:text-[13.5px] font-bold leading-tight cursor-pointer inline-flex items-center justify-center gap-1">
           {t(played ? 'Read the report' : 'Full preview')}
           <ChevronRight className="w-4 h-4 shrink-0 max-[359px]:hidden" />
         </button>
@@ -1444,7 +1444,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
         <div className="flex gap-2 mt-2">
           {m.myTeam ? (
             <>
-              <button type="button" onClick={() => setEditing(true)} className="flex-1 min-h-9 px-3 rounded-lg bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer">
+              <button type="button" onClick={() => setEditing(true)} className="flex-1 min-h-9 px-3 ui-go text-[13px] font-bold cursor-pointer">
                 {t("Today's game")}
               </button>
               <button type="button" onClick={openCalendar} className="flex-1 min-h-9 px-3 rounded-lg border border-slate-200 text-[13px] font-semibold text-slate-900 cursor-pointer inline-flex items-center justify-center gap-1.5">
@@ -1453,7 +1453,7 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
               </button>
             </>
           ) : (
-            <button type="button" onClick={m.openMyTeamPicker} className="min-h-9 px-3 rounded-lg bg-brand-navy text-[#fff] text-[13px] font-bold cursor-pointer">
+            <button type="button" onClick={m.openMyTeamPicker} className="min-h-9 px-3 ui-go text-[13px] font-bold cursor-pointer">
               {t('Your team')}
             </button>
           )}
@@ -1537,7 +1537,7 @@ function OvrEditor({ p, onSave, onClose }: { p: PlayerProfile; onSave: (v: numbe
         onKeyDown={(e) => e.key === 'Enter' && commit()}
         className="w-16 h-8 rounded-md border border-slate-300 bg-white px-2 text-slate-900 tabular-nums"
       />
-      <button type="button" onClick={commit} className="h-8 px-3 rounded-md bg-brand-navy text-[#fff] font-bold cursor-pointer">{t('Save')}</button>
+      <button type="button" onClick={commit} className="h-8 px-3 ui-go font-bold cursor-pointer">{t('Save')}</button>
       {p.ovrFromUser && (
         <button type="button" onClick={() => { onSave(null); onClose(); }} className="h-8 px-2 text-slate-500 underline cursor-pointer">
           {t('Use the estimate')}
@@ -1792,7 +1792,7 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
           </>
         )}
       </div>
-      <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Game Day</h1>
+      <h1 className="ui-title">Game Day</h1>
     </header>
   );
 
@@ -1806,7 +1806,7 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
             ? t('Game Day is only ready for the first season of the Jordan Era (1991-92) for now.')
             : t('Pick your team to preview your games.')}
           {available && (
-            <button type="button" onClick={m.openMyTeamPicker} className="mt-3 flex min-h-10 px-4 rounded-lg bg-brand-navy text-[#fff] text-[13.5px] font-bold cursor-pointer items-center">
+            <button type="button" onClick={m.openMyTeamPicker} className="mt-3 flex min-h-10 px-4 ui-go text-[13.5px] font-bold cursor-pointer items-center">
               {t('Your team')}
             </button>
           )}
@@ -1915,7 +1915,7 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
             <ChevronLeft className="w-4 h-4" />
             {t('Agenda')}
           </button>
-          <h1 className="max-lg:sr-only font-display text-2xl font-bold tracking-tight text-slate-900">Game Day</h1>
+          <h1 className="max-lg:sr-only"><span className="ui-title">Game Day</span></h1>
         </div>
         <div className="flex items-center">
           <button type="button" disabled={!before} onClick={() => before && setSelected(before)} aria-label={t('Previous game')} className={arrow}>

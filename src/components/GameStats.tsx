@@ -42,7 +42,7 @@ function PhotoButtons({ label, quiet, onFiles, children }: { label: string; quie
       <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={onChange} />
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onChange} />
       {/* On a phone or tablet the camera opens straight away; on a PC, the files. */}
-      <button type="button" onClick={() => (touch ? camera : input).current?.click()} className={`${BUTTON} flex-1 ${quiet ? 'border border-slate-300 text-slate-800' : 'bg-brand-navy text-[#fff] dark:bg-brand-cream dark:text-brand-navy'}`}>
+      <button type="button" onClick={() => (touch ? camera : input).current?.click()} className={`${BUTTON} flex-1 ${quiet ? 'border border-slate-300 text-slate-800' : 'ui-go'}`}>
         <Camera className="h-4 w-4" aria-hidden="true" />
         {label}
       </button>
@@ -339,7 +339,7 @@ function StatsSheet({ game, myTeam, season, rosters, files, onSave, onClose }: P
       <button type="button" className="absolute inset-0 cursor-default bg-[#050a14]/55" aria-label={t('Close')} onClick={onClose} />
       <div className="relative flex max-h-[92vh] w-full flex-col rounded-t-2xl bg-white shadow-2xl sm:max-w-md sm:rounded-2xl">
         <div className="flex items-center justify-between gap-3 px-4 pt-3">
-          <h2 className="font-display text-lg font-bold text-slate-900">{t('Game stats')}</h2>
+          <h2 className="ui-h text-slate-900">{t('Game stats')}</h2>
           <button type="button" onClick={onClose} className="-mr-1 inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label={t('Close')}>
             <X className="h-5 w-5" />
           </button>
@@ -434,7 +434,7 @@ function StatsSheet({ game, myTeam, season, rosters, files, onSave, onClose }: P
               onSave(clean ?? null, cleanBox(box));
               onClose();
             }}
-            className={`${BUTTON} flex-1 bg-brand-navy text-[#fff] disabled:cursor-default disabled:opacity-40 dark:bg-brand-cream dark:text-brand-navy`}
+            className={`${BUTTON} flex-1 ui-go disabled:cursor-default disabled:opacity-40`}
           >
             {t('Save')}
           </button>

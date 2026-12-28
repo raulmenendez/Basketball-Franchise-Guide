@@ -143,7 +143,7 @@ export function TradeQueueView({
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+          <h1 className="ui-title">
             {t('Trades')}
             {view !== 'advisor' && selectedTeamFilter !== 'ALL' && TEAM_MAP[selectedTeamFilter] && (
               <span className="text-slate-500 font-semibold">
@@ -162,24 +162,21 @@ export function TradeQueueView({
 
       </div>
 
-      <div className="flex p-1 bg-slate-100 rounded-lg" role="tablist" aria-label={t('Trades')}>
+      <div className="ui-tabs" role="tablist" aria-label={t('Trades')}>
         {([
           { id: 'done', label: t('Happened'), n: HISTORICAL_TRADES.filter((tr) => tr.season === state.activeSeason).length },
           ...(hasRumors ? [{ id: 'rumors' as const, label: t('Rumors'), n: rumorCount, fresh: view === 'rumors' ? 0 : newRumors }] : []),
           { id: 'advisor', label: t('Advisor'), n: 0 },
         ] as const).map((tab) => (
-          <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}
-            className={`flex-1 inline-flex items-center justify-center gap-1.5 py-2 min-h-10 rounded-md text-sm font-semibold cursor-pointer transition-colors ${
-              view === tab.id ? 'bg-white text-brand-navy shadow-xs dark:text-brand-cream' : 'text-slate-600 hover:text-slate-900'
-            }`}>
+          <button key={tab.id} type="button" role="tab" aria-selected={view === tab.id} onClick={() => setView(tab.id)}>
             {tab.label}
             {'fresh' in tab && tab.fresh > 0 ? (
-              <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-white bg-red-600"
+              <span className="px-1.5 rounded-full text-[11px] leading-[18px] font-bold text-[#fff] bg-[#dc2626]"
                 aria-label={tab.fresh === 1 ? t('1 new') : t('{n} new', { n: tab.fresh })}>
                 {tab.fresh}
               </span>
             ) : tab.n > 0 && (
-              <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-white ${view === tab.id ? 'bg-brand-navy dark:bg-brand-ink' : 'bg-slate-400'}`}>
+              <span className={`px-1.5 rounded-full text-[11px] leading-[18px] text-[#fff] ${view === tab.id ? 'bg-[#000]/30' : 'bg-[#64748b]'}`}>
                 {tab.n}
               </span>
             )}
@@ -290,7 +287,7 @@ export function TradeQueueView({
         </div>
       ) : (
         <div className="bg-white border border-slate-200 rounded-lg p-10 text-center">
-          <h3 className="font-display text-base font-semibold text-slate-900">
+          <h3 className="ui-h text-slate-900">
             {t('No matching trades')}
           </h3>
           <p className="mt-1 text-sm text-slate-500 max-w-md mx-auto">
@@ -306,7 +303,7 @@ export function TradeQueueView({
                 setScope('all');
                 onSelectTeamFilter('ALL');
               }}
-              className="px-4 py-2 min-h-10 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium whitespace-nowrap cursor-pointer"
+              className="px-4 py-2 min-h-10 ui-go text-xs font-bold whitespace-nowrap cursor-pointer"
             >
               {t('Show All {range} Trades', { range: ERA.range })}
             </button>

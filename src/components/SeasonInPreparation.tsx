@@ -11,7 +11,7 @@ export function SeasonInPreparation({ season, message }: { season: SeasonId; mes
       <span className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-50 text-red-700 mb-3">
         <Clock className="w-6 h-6" />
       </span>
-      <h3 className="font-display text-base font-semibold text-slate-900">
+      <h3 className="ui-h text-slate-900">
         {t('{season}: data in preparation', { season: seasonLabel(season) })}
       </h3>
       <p className="mt-2 text-sm text-slate-600 max-w-lg mx-auto">{eraNote(season)}</p>

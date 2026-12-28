@@ -119,7 +119,7 @@ export function RealTeamPanel({
     <div className="bg-white border border-slate-200 rounded-lg overflow-hidden">
       <div className="px-4 sm:px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="font-display text-sm font-bold text-slate-900 flex items-center gap-2">
+          <h3 className="ui-h sm text-slate-900 flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-slate-500 shrink-0" />
             {compare
               ? t('Compare with real {season}', { season: realSeasonText })
@@ -230,7 +230,7 @@ export function RealityMeter({ pct, pending, onOpenGaps, starters, startersOf, r
             <div className={`h-full rounded-full ${tone}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
-        <div className={`font-display text-xl sm:text-2xl font-bold tabular-nums shrink-0 ${text}`}>{pct}%</div>
+        <div className={`font-condensed text-3xl font-extrabold tabular-nums shrink-0 ${text}`}>{pct}%</div>
       </div>
       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-mono text-slate-500 tabular-nums">
         <span>{t('{n}/{of} real starters in place', { n: starters, of: startersOf })}</span>
@@ -275,7 +275,7 @@ export function RealityStripMeter({ pct, starters, startersOf, rotation, rotatio
           <div className={`h-full rounded-full ${tone}`} style={{ width: `${pct}%` }} />
         </div>
       </div>
-      <div className={`font-display text-2xl font-bold tabular-nums shrink-0 ${text}`}>{pct}%</div>
+      <div className={`font-condensed text-3xl font-extrabold tabular-nums shrink-0 ${text}`}>{pct}%</div>
     </div>
   );
 }

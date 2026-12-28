@@ -43,7 +43,7 @@ export function PWAInstallButton({ variant = 'full' }: PWAInstallButtonProps) {
         <button
           type="button"
           onClick={handleClick}
-          className="w-full inline-flex items-center justify-center gap-2 min-h-10 px-3 py-2 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 min-h-10 px-3 py-2 ui-go text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           <Download className="w-3.5 h-3.5 shrink-0" />
           <span>{isIOS ? t('Install on iPhone / iPad') : t('Install Mobile App')}</span>
@@ -62,7 +62,7 @@ export function PWAInstallButton({ variant = 'full' }: PWAInstallButtonProps) {
               <div>
                 <h2
                   id="ios-install-title"
-                  className="font-display text-base font-bold text-slate-900"
+                  className="ui-h text-slate-900"
                 >
                   {t('Install on iPhone / iPad')}
                 </h2>
@@ -110,7 +110,7 @@ export function PWAInstallButton({ variant = 'full' }: PWAInstallButtonProps) {
             <button
               type="button"
               onClick={() => setShowIOSGuide(false)}
-              className="w-full min-h-11 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium cursor-pointer"
+              className="w-full min-h-11 ui-go text-xs font-bold cursor-pointer"
             >
               {t('Got It')}
             </button>

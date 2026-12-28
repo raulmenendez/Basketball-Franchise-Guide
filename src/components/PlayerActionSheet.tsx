@@ -65,7 +65,7 @@ export function PlayerActionSheet({
       >
         <div className="px-5 pt-4 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2">
-            <h2 id="player-action-sheet-title" className="font-display text-base font-bold text-slate-900">
+            <h2 id="player-action-sheet-title" className="ui-h text-slate-900">
               {player.name}
             </h2>
             <HonorBadge playerId={player.id} />

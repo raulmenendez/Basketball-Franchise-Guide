@@ -175,7 +175,7 @@ function SeasonPickerPanel({
       >
         {!pos && <div className="mx-auto mb-3 w-10 h-1.5 rounded-full bg-slate-200" aria-hidden="true" />}
         <div className={`flex items-center justify-between mb-3 ${pos ? 'sr-only' : ''}`}>
-          <h2 className="font-display text-lg font-extrabold text-slate-900">{t('Era and season')}</h2>
+          <h2 className="ui-h text-slate-900">{t('Era and season')}</h2>
           <button
             type="button"
             onClick={onClose}

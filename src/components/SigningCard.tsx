@@ -96,7 +96,7 @@ export function SigningCard({
                   setEditing(false);
                   setAltTeam('');
                 }}
-                className="h-10 px-4 rounded-md bg-red-700 hover:bg-red-800 disabled:opacity-40 text-white text-xs font-semibold cursor-pointer"
+                className="h-10 px-4 ui-go disabled:opacity-40 text-xs font-bold cursor-pointer"
               >
                 {t('Apply')}
               </button>

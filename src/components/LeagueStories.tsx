@@ -208,14 +208,13 @@ function Progression({ tracks: list, season, myTeam, voice }: { tracks: Track[];
     <RosterBox>
     <div className="rt-body">
       {list.length > 1 && (
-        <div role="group" aria-label={t('Conference')} className="mb-3 flex gap-1.5">
+        <div role="group" aria-label={t('Conference')} className="ui-tabs sm mb-3">
           {list.map((d) => (
             <button
               key={d.conference}
               type="button"
               aria-pressed={d === track}
               onClick={() => { setConference(d.conference); setPicked(''); setAt(null); }}
-              className={`min-h-10 flex-1 cursor-pointer rounded-full border text-[13px] font-semibold ${d === track ? 'border-brand-orange bg-brand-orange text-[#fff]' : 'border-slate-200 text-slate-800'}`}
             >
               {t(d.conference)}
             </button>

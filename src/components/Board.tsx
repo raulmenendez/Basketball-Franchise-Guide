@@ -17,7 +17,7 @@ const TONE = {
   bad: { text: 'text-[#b91c1c] dark:text-[#ff8a80]', bar: 'bg-[#b91c1c] dark:bg-[#ff8a80]' },
 };
 const toneOf = (m: Mood) => TONE[m === 1 ? 'bad' : m === 2 ? 'mid' : 'ok'];
-const PRIMARY = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff] active:scale-[0.99]';
+const PRIMARY = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 ui-go px-4 text-[14.5px] font-bold active:scale-[0.99]';
 const TINT = 'bg-[color-mix(in_srgb,#f5b301_16%,transparent)]';
 
 /** The five steps of the board's mood, from «at the limit» to «thrilled». */

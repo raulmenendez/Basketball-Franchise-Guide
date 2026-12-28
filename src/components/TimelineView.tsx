@@ -144,7 +144,7 @@ function SettingsBlock({
   return (
     <div className="pt-4 border-t border-slate-100 space-y-3">
       <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-        <h4 className="font-display text-xs font-semibold text-slate-900 tracking-wide">{title}</h4>
+        <h4 className="ui-h sm text-slate-900">{title}</h4>
         <span className="font-mono text-[11px] text-slate-500">{path}</span>
       </div>
 
@@ -226,7 +226,7 @@ function SectionHeader({
     <div className="flex items-center justify-between gap-2">
       <div className="flex items-center gap-2">
         <Icon className="w-4 h-4 text-red-700 shrink-0" />
-        <h2 className="font-display text-base font-semibold text-slate-900">
+        <h2 className="ui-h text-slate-900">
           <span className="font-condensed text-lg font-bold text-red-700 mr-2">{num}</span>
           {title}
         </h2>
@@ -278,7 +278,7 @@ export function TimelineView({ state, onOpenHistory, onOpenData }: TimelineViewP
             <div className="text-xs font-medium text-slate-500 mb-1">
               {t('NBA 2K MyNBA {era} Blueprint', { era: t(ERA.name) })}
             </div>
-            <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 text-balance">
+            <h1 className="ui-title">
               {t('Era Setup & Simulation Guide ({range})', range)}
             </h1>
             <p className="mt-1 text-sm text-slate-600 max-w-2xl">
@@ -323,7 +323,7 @@ export function TimelineView({ state, onOpenHistory, onOpenData }: TimelineViewP
             {/* Part A */}
             <div className="p-4 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                <h3 className="font-display text-sm font-semibold text-slate-900">
+                <h3 className="ui-h sm text-slate-900">
                   {t('A. MyNBA Settings (Zero Pre-Edit Roster Method)')}
                 </h3>
                 <span className="text-xs text-slate-500">{t('Set once at save creation')}</span>
@@ -360,7 +360,7 @@ export function TimelineView({ state, onOpenHistory, onOpenData }: TimelineViewP
             {/* Part B */}
             <div className="p-4 sm:p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                <h3 className="font-display text-sm font-semibold text-slate-900">
+                <h3 className="ui-h sm text-slate-900">
                   {t(g.partBTitle)}
                 </h3>
                 <span className="text-xs text-slate-500">{t(g.partBRange)}</span>
@@ -387,7 +387,7 @@ export function TimelineView({ state, onOpenHistory, onOpenData }: TimelineViewP
             {/* Team logos */}
             <div className="p-4 sm:p-6 space-y-3 border-t border-slate-200">
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
-                <h3 className="font-display text-sm font-semibold text-slate-900">
+                <h3 className="ui-h sm text-slate-900">
                   {t('C. Team Logos (Optional · Device Only)')}
                 </h3>
                 <span className="text-xs text-slate-500">{t('Stored on this device')}</span>
@@ -602,7 +602,7 @@ export function TimelineView({ state, onOpenHistory, onOpenData }: TimelineViewP
           <button
             type="button"
             onClick={onOpenHistory}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-11 sm:min-h-9 rounded-md bg-brand-orange hover:brightness-110 text-brand-navy text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-11 sm:min-h-9 ui-go text-xs font-semibold whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
           >
             <History className="w-4 h-4" />
             {t('Open Seasons')}

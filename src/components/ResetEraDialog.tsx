@@ -53,7 +53,7 @@ export function ResetEraDialog({
             <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 id="reset-era-title" className="font-display text-lg font-bold leading-tight">
+            <h2 id="reset-era-title" className="ui-h">
               {t('Reset the {era}?', { era: eraName })}
             </h2>
             <p id="reset-era-desc" className="mt-1 text-sm text-slate-600 leading-snug">

@@ -1,5 +1,5 @@
 import { AlertTriangle, Camera, Check, ChevronDown, ChevronUp, Images, Loader2, PenLine, Trophy, X } from 'lucide-react';
-import { ChangeEvent, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, ChangeEvent, Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { useTeamOvrs } from '../hooks/useSeasonView';
@@ -314,7 +314,7 @@ export function StandingsView({
   const updated = saved ? new Date(saved.updated) : null;
 
   const modeTabs = (
-    <div role="tablist" className="flex p-1 rounded-xl bg-slate-100 mb-3">
+    <div role="tablist" className="ui-tabs mb-3">
       {MODES.map((m) => (
         <button
           key={m}
@@ -322,9 +322,6 @@ export function StandingsView({
           role="tab"
           aria-selected={mode === m}
           onClick={() => pick(m)}
-          className={`flex-1 h-8 rounded-lg text-[13px] font-semibold cursor-pointer ${
-            mode === m ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'
-          }`}
         >
           {t(m)}
         </button>
@@ -339,9 +336,7 @@ export function StandingsView({
     </span>
   );
   const tabBar = (
-    // Fits all the tabs on a 320px phone without scrolling: on phones each tab takes its label's
-    // width plus a share of what is left.
-    <div role="tablist" className={`flex sm:gap-1 mb-3 border-b ${inReal ? 'border-sky-200 dark:border-sky-500/30' : 'border-slate-200'}`}>
+    <div role="tablist" className="ui-tabs mb-3">
       {tabs.map((v) => (
         <button
           key={v}
@@ -349,16 +344,9 @@ export function StandingsView({
           role="tab"
           aria-selected={shownTab === v}
           onClick={() => pickTab(v)}
-          className={`relative flex-auto sm:flex-none min-w-0 px-0.5 sm:px-3 h-10 -mb-px border-b-2 text-[13px] sm:text-[13.5px] font-semibold cursor-pointer whitespace-nowrap ${
-            shownTab !== v
-              ? 'border-transparent text-slate-500 hover:text-slate-800'
-              : inReal
-                ? 'border-[#0369a1] dark:border-sky-400 text-sky-800 dark:text-sky-300'
-                : 'border-brand-orange text-slate-900'
-          }`}
         >
           {t(!inReal && v === 'results' ? 'Games of the day' : TAB_LABEL[v])}
-          {inReal && v === 'results' && shownTab !== 'results' && newBadge && <span className="ml-1">{newBadge}</span>}
+          {inReal && v === 'results' && shownTab !== 'results' && newBadge && newBadge}
         </button>
       ))}
     </div>
@@ -466,7 +454,7 @@ export function StandingsView({
         type="button"
         // On a phone or tablet the camera opens straight away; on a PC, the files.
         onClick={() => (touch ? camera : fileInput).current?.click()}
-        className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold shadow-sm cursor-pointer active:scale-[0.98]"
+        className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3.5 ui-go text-sm font-bold cursor-pointer active:scale-[0.98]"
       >
         <Camera className="w-4 h-4" />
         {t('Read photo')}
@@ -503,13 +491,14 @@ export function StandingsView({
             {!isCurrentSeason(season) && ` · ${season}`}
             {inReal && hasRealLeague && realDay && ` · ${t('Up to {date}', { date: dayLabel(realDay) })}`}
           </div>
-          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">{t(inReal ? 'Real NBA' : 'Your league')}</h1>
+          <h1 className="ui-title">{t(inReal ? 'Real NBA' : 'Your league')}</h1>
         </div>
         {tools}
       </header>}
 
+      {/* The real league keeps its own blue, whatever your team */}
       {inReal && (
-        <div className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">
+        <div style={{ '--ui-main': '#0369a1' } as CSSProperties} className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">
           {tabBar}
           {shownTab === 'table' && realStandings}
           {shownTab === 'playoffs' && <RealPlayoffs {...playoffProps} />}
@@ -616,7 +605,7 @@ export function StandingsView({
                   })}
                 </div>
               </div>
-              <div className="font-display text-3xl font-extrabold text-slate-900 tabular-nums">
+              <div className="font-condensed text-4xl font-extrabold text-slate-900 tabular-nums">
                 {Math.round((close / compared.length) * 100)}%
               </div>
             </div>
@@ -894,7 +883,7 @@ function ReviewSheet({
         <div className="px-4 pt-2">
           <div className="w-10 h-1 rounded bg-slate-300 mx-auto mb-3 sm:hidden" />
           <div className="flex items-start justify-between gap-3">
-            <h2 className="font-display text-lg font-bold text-slate-900 leading-snug">
+            <h2 className="ui-h text-slate-900">
               {only ? t('Correct the team') : manual ? t('Standings by hand') : t('Check what was read')}
             </h2>
             <button
@@ -1056,7 +1045,7 @@ function ReviewSheet({
               type="button"
               onClick={save}
               disabled={reading || toSave.length === 0}
-              className="flex-[2] h-11 rounded-xl bg-brand-orange text-[#fff] text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
+              className="flex-[2] h-11 ui-go text-sm font-bold cursor-pointer disabled:opacity-50 disabled:cursor-default"
             >
               {reading ? t('Reading…') : only ? t('Save') : t('Save standings')}
             </button>

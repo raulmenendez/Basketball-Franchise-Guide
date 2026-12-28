@@ -3,6 +3,7 @@ import { initPwaUpdates } from './pwaUpdate';
 import { initCloudSync } from './cloud/sync';
 import { EraRoot } from './EraRoot';
 import './index.css';
+import './ui.css';
 import { PreferencesProvider } from './i18n/PreferencesContext';
 
 initPwaUpdates();

@@ -321,7 +321,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
             </p>
           )}
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => save({ seeds: now, auto: true, seen: undefined })} className="h-10 flex-1 cursor-pointer rounded-[10px] bg-brand-orange px-3 text-[13px] font-bold text-[#fff]">
+            <button type="button" onClick={() => save({ seeds: now, auto: true, seen: undefined })} className="h-10 flex-1 cursor-pointer ui-go px-3 text-[13px] font-bold">
               {t('Update the bracket')}
             </button>
             <button type="button" onClick={() => save({ seen: now })} className="h-10 cursor-pointer rounded-[10px] border border-slate-300 bg-white px-3 text-[13px] font-semibold text-slate-800">
@@ -348,7 +348,7 @@ export function MyPlayoffs({ season, teams, rows, agendaDay }: ViewProps) {
               type="button"
               onClick={() => setOpen(mine.key)}
               className={`h-10 shrink-0 cursor-pointer rounded-[10px] px-3.5 text-[13px] font-bold ${
-                mine.winner ? 'border border-slate-200 text-slate-800' : 'bg-brand-orange text-[#fff]'
+                mine.winner ? 'border border-slate-200 text-slate-800' : 'ui-go'
               }`}
             >
               {mine.winner ? t('View') : t('Note result')}
@@ -505,7 +505,7 @@ export function Sheet({ title, onClose, children, footer }: { title: ReactNode; 
         <div className="px-4 pt-2">
           <div className="mx-auto mb-2 h-1 w-10 rounded bg-slate-300 sm:hidden" />
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-lg font-bold leading-snug text-slate-900">{title}</h2>
+            <h2 className="ui-h text-slate-900">{title}</h2>
             <button
               type="button"
               onClick={onClose}
@@ -688,7 +688,7 @@ function ScoreEditor({ s, season, first, onSave }: { s: Series; season: SeasonId
           </div>
         </div>
       ))}
-      <button type="button" onClick={() => onSave(x, y)} className="mt-1 h-12 w-full cursor-pointer rounded-xl bg-brand-orange px-3 text-[14.5px] font-bold text-[#fff]">
+      <button type="button" onClick={() => onSave(x, y)} className="mt-1 h-12 w-full cursor-pointer ui-go px-3 text-[14.5px] font-bold">
         {winner ? t('Save: {team} win the series', { team: text.name(winner) }) : t('Save')}
       </button>
     </div>
@@ -757,7 +757,7 @@ function GameList({
                 </button>
               ) : next ? (
                 editing !== i && (
-                  <button type="button" onClick={() => setEditing(i)} className="inline-flex h-10 cursor-pointer items-center gap-0.5 rounded-[10px] bg-brand-orange pl-3.5 pr-2 text-[13px] font-bold text-[#fff]">
+                  <button type="button" onClick={() => setEditing(i)} className="inline-flex h-10 cursor-pointer items-center gap-0.5 ui-go pl-3.5 pr-2 text-[13px] font-bold">
                     {t('Note result')}
                     <ChevronRight className="h-4 w-4" />
                   </button>
@@ -859,7 +859,7 @@ function GameForm({
             {t('Delete')}
           </button>
         )}
-        <button type="submit" disabled={!valid} className="h-11 flex-1 cursor-pointer rounded-lg bg-brand-orange text-sm font-bold text-[#fff] disabled:cursor-default disabled:opacity-40">
+        <button type="submit" disabled={!valid} className="h-11 flex-1 cursor-pointer ui-go text-sm font-bold disabled:cursor-default disabled:opacity-40">
           {t('Save')}
         </button>
       </div>
@@ -927,7 +927,7 @@ function SeedsSheet({
                 {t('Start over')}
               </button>
             )}
-            <button type="button" onClick={() => (onSave(value), onClose())} className="h-11 flex-1 cursor-pointer rounded-xl bg-brand-orange text-sm font-bold text-[#fff]">
+            <button type="button" onClick={() => (onSave(value), onClose())} className="h-11 flex-1 cursor-pointer ui-go text-sm font-bold">
               {t('Save')}
             </button>
           </div>
@@ -935,7 +935,7 @@ function SeedsSheet({
       }
     >
       <p className="text-[12.5px] leading-snug text-slate-500">{t('If two teams are level, put them in the order your save shows.')}</p>
-      <div role="tablist" className="my-2.5 flex rounded-xl bg-slate-100 p-1">
+      <div role="tablist" className="ui-tabs my-2.5">
         {CONFS.map((c) => (
           <button
             key={c}
@@ -943,7 +943,6 @@ function SeedsSheet({
             role="tab"
             aria-selected={conf === c}
             onClick={() => setConf(c)}
-            className={`h-9 flex-1 cursor-pointer rounded-lg text-[13px] font-semibold ${conf === c ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}
           >
             {t(conferenceOf(c))}
           </button>
