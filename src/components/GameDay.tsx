@@ -1305,7 +1305,6 @@ function PlayoffCard({ m, onOpen, onSetDay, onOpenSeasons }: {
           {m.data && (
             <>
               {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={run.rival} myHome={!next.game.away} />}
-              <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={run.rival} onOpen={onOpen} />
               {m.keys[0] && (
                 <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
                   <KeyLine k={m.keys[0]} />
@@ -1515,7 +1514,6 @@ export function GameDayCard({ state, onOpen, onOpenCalendar, onSetDay, onAdvance
   const details = (
     <>
       {m.duel && <StarDuelStrip d={m.duel} myTeam={m.myTeam} rival={m.rival} myHome={!m.game.away} />}
-      <MatchupStrip mine={m.mine} theirs={m.theirs} myTeam={m.myTeam} rival={m.rival} onOpen={onOpen} />
       {m.keys[0] && (
         <div className="px-3 py-1 border-t border-slate-100 bg-slate-50">
           <KeyLine k={m.keys[0]} />
@@ -1799,41 +1797,6 @@ function Duel({ p, q, onSetOvr, myTeam, rival, myHome, open, onToggle }: {
         </div>
       )}
     </li>
-  );
-}
-
-/** The five matchups at a glance for the Agenda card: a small tug of war per position. */
-function MatchupStrip({ mine, theirs, myTeam, rival, onOpen }: { mine: PlayerProfile[]; theirs: PlayerProfile[]; myTeam: string; rival: string; onOpen: () => void }) {
-  const { t } = usePrefs();
-  const { ca, cb } = useMatchupColors(myTeam, rival);
-  const pairs = mine.map((p, i) => [p, theirs[i]] as const).filter(([, q]) => q);
-  if (!pairs.length) return null;
-  const wins = pairs.filter(([p, q]) => p.ovr > q.ovr).length;
-  const losses = pairs.filter(([p, q]) => q.ovr > p.ovr).length;
-  return (
-    <button type="button" onClick={onOpen} className="block w-full text-left px-3 pt-2 pb-2.5 cursor-pointer" aria-label={t('Matchups by position')}>
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500">{t('Matchups by position')}</span>
-        <span className="text-[12px] text-slate-600 whitespace-nowrap">
-          {t('You win')} <b className="tabular-nums" style={{ color: ca }}>{wins}</b>-{losses}
-        </span>
-      </div>
-      <div className="space-y-1">
-        {pairs.map(([p, q]) => {
-          const w = winnerOf(p, q);
-          return (
-            <div key={p.player.id} className="grid grid-cols-[minmax(0,1fr)_24px_26px_minmax(56px,1.3fr)_24px_minmax(0,1fr)] gap-1.5 items-center text-[12px]">
-              <span className={`text-right truncate ${w === 'a' ? 'font-bold text-slate-900' : 'text-slate-400'}`} title={p.player.name}>{lastName(p)}</span>
-              <b className="text-right tabular-nums" style={{ color: w === 'a' ? ca : '#94a3b8' }}>{p.ovr}</b>
-              <span className="font-condensed text-[11px] font-extrabold text-[#fff] bg-slate-400 rounded px-0.5 text-center leading-[15px]">{slotOf(p)}</span>
-              <TugBar a={p.ovr} b={q.ovr} ca={ca} cb={cb} scale={22} thin />
-              <b className="tabular-nums" style={{ color: w === 'b' ? cb : '#94a3b8' }}>{q.ovr}</b>
-              <span className={`truncate ${w === 'b' ? 'font-bold text-slate-900' : 'text-slate-400'}`} title={q.player.name}>{lastName(q)}</span>
-            </div>
-          );
-        })}
-      </div>
-    </button>
   );
 }
 
