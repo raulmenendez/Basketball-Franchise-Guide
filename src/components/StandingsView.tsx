@@ -336,8 +336,7 @@ export function StandingsView({
     </span>
   );
   const tabBar = (
-    // The real league keeps its own blue, whatever your team.
-    <div role="tablist" className="ui-tabs mb-3" style={inReal ? ({ '--ui-main': '#0369a1' } as CSSProperties) : undefined}>
+    <div role="tablist" className="ui-tabs mb-3">
       {tabs.map((v) => (
         <button
           key={v}
@@ -497,8 +496,9 @@ export function StandingsView({
         {tools}
       </header>}
 
+      {/* The real league keeps its own blue, whatever your team */}
       {inReal && (
-        <div className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">
+        <div style={{ '--ui-main': '#0369a1' } as CSSProperties} className="-mx-1.5 sm:mx-0 rounded-2xl border border-sky-200 bg-sky-50 dark:border-sky-500/30 dark:bg-sky-500/10 px-1.5 sm:px-3 pt-1 pb-3">
           {tabBar}
           {shownTab === 'table' && realStandings}
           {shownTab === 'playoffs' && <RealPlayoffs {...playoffProps} />}
