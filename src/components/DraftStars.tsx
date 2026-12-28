@@ -6,8 +6,8 @@ import { getPlayerHonor } from '../data/playerHonors';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { HonorBadge } from './HonorBadge';
-import { TeamCrest } from './TeamCrest';
-import { teamFullName } from '../teamLook';
+import { longestWord, RosterBox, RosterHead, RosterHero, RosterPick } from './RosterArt';
+import { teamFullName, useTeamLook } from '../teamLook';
 
 const normName = (name: string) =>
   name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z]/g, '');
@@ -30,84 +30,40 @@ function honorId(pick: DraftPick): string | undefined {
 
 const seasonOfEndYear = (y: number) => `${y - 1}-${String(y % 100).padStart(2, '0')}` as SeasonId;
 
-function PickRow({ pick, inApp, draftYear, season }: { pick: DraftPick; inApp: boolean; draftYear: number; season: SeasonId }) {
+/** What the page says about a pick, in the first one in large and in the rows of the others. */
+function usePickInfo(season: SeasonId, draftYear: number, tracked: Set<string>) {
   const { t } = usePrefs();
-  const teamId = eraTeamId(ERA.id, pick.team);
-  const debutId = pick.debutTeam ? eraTeamId(ERA.id, pick.debutTeam) : '';
-  const debutSeason = pick.debutYear ? seasonOfEndYear(pick.debutYear) : undefined;
-  const draftTeam = TEAM_MAP[teamId] ? teamFullName(teamId, season, true) : '';
-  const debutTeam = debutId && TEAM_MAP[debutId] && debutSeason ? teamFullName(debutId, debutSeason, true) : '';
-  // Same franchise under a new name (Clippers 1984, Grizzlies 2001, Thunder 2008) is a move, not a trade.
-  const otherTeam = debutTeam && debutId !== teamId ? debutTeam : '';
-  const late = pick.debutYear > draftYear + 1;
-  const hid = honorId(pick);
-
-  const facts: string[] = [];
-  if (pick.allStar) facts.push(t('All-Star ×{n}', { n: pick.allStar }));
-  else if (pick.allNba) facts.push(t('All-NBA ×{n}', { n: pick.allNba }));
-
-  return (
-    <li className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-      <div className="w-9 shrink-0 text-center">
-        <div className="font-condensed text-2xl font-extrabold leading-none text-slate-900 tabular-nums">{pick.pick}</div>
-        <div className="font-condensed text-[10px] font-semibold tracking-wide text-slate-400 uppercase mt-0.5 whitespace-nowrap">
-          {pick.round === 1 ? t('Pick') : t('2nd rd')}
-        </div>
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span className="font-semibold text-[15px] text-slate-900">{pick.name}</span>
-          {hid ? (
-            <HonorBadge playerId={hid} />
-          ) : (
-            pick.hof && (
-              <span className="inline-flex items-center shrink-0 px-1.5 rounded-full border border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-400/70 text-[10.5px] font-bold leading-4 tracking-wider">
-                HOF
-              </span>
-            )
-          )}
-        </div>
-        <div className="text-xs text-slate-500 mt-0.5">
-          {[pick.pos, pick.college].filter(Boolean).join(' · ')}
-          {facts.length > 0 && (
-            <>
-              {' · '}
-              <span className="font-semibold text-indigo-700 dark:text-indigo-300">{facts.join(' · ')}</span>
-            </>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-          {inApp ? (
-            <span className="text-[11px] font-semibold rounded-md px-1.5 py-px bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
-              ✓ {t('In the app')}
-            </span>
-          ) : (
-            <span className="text-[11px] font-semibold rounded-md px-1.5 py-px bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
-              {t('Not tracked · create if missing')}
-            </span>
-          )}
-          {otherTeam && (
-            <span className="text-[11px] text-slate-600">
-              {t('Debuts with {team}', { team: otherTeam })}
-            </span>
-          )}
-          {late && debutSeason && (
-            <span className="text-[11px] text-slate-600">{t('Debuts in {season}', { season: debutSeason })}</span>
-          )}
-          {!pick.debutYear && <span className="text-[11px] text-slate-600">{t('Never played in the NBA')}</span>}
-        </div>
-      </div>
-      <div className="shrink-0 flex items-center gap-1" title={draftTeam || pick.team}>
-        {draftTeam ? <TeamCrest teamId={teamId} season={season} real /> : <span className="font-mono text-xs text-slate-500">{pick.team}</span>}
-        {otherTeam && (
-          <>
-            <span className="text-brand-ink font-bold text-sm" aria-hidden="true">→</span>
-            <TeamCrest teamId={debutId} season={debutSeason} real />
-          </>
-        )}
-      </div>
-    </li>
-  );
+  const { getLook } = useTeamLook();
+  return (pick: DraftPick) => {
+    const teamId = eraTeamId(ERA.id, pick.team);
+    const look = TEAM_MAP[teamId] ? getLook(teamId, season, true) : undefined;
+    const debutId = pick.debutTeam ? eraTeamId(ERA.id, pick.debutTeam) : '';
+    const debutSeason = pick.debutYear ? seasonOfEndYear(pick.debutYear) : undefined;
+    const debutTeam = debutId && TEAM_MAP[debutId] && debutSeason ? teamFullName(debutId, debutSeason, true) : '';
+    const hid = honorId(pick);
+    return {
+      team: { id: teamId, abbr: look?.abbr ?? pick.team, name: look?.name ?? pick.team, logo: look?.logo ?? undefined, color: look?.primary, color2: look?.secondary },
+      teamName: look ? teamFullName(teamId, season, true) : pick.team,
+      sub: [pick.round === 1 ? '' : t('2nd rd'), pick.pos, pick.college].filter(Boolean).join(' · '),
+      honor: hid ? (
+        <HonorBadge playerId={hid} />
+      ) : (
+        pick.hof && (
+          <span className="inline-flex items-center shrink-0 px-1.5 rounded-full border border-amber-500 bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-400/70 text-[10.5px] font-bold leading-4 tracking-wider">
+            HOF
+          </span>
+        )
+      ),
+      stars: pick.allStar ? t('All-Star ×{n}', { n: pick.allStar }) : pick.allNba ? t('All-NBA ×{n}', { n: pick.allNba }) : '',
+      missing: !tracked.has(normName(pick.name)),
+      debut: [
+        // Same franchise under a new name (Clippers 1984, Grizzlies 2001, Thunder 2008) is a move, not a trade.
+        debutTeam && debutId !== teamId ? t('Debuts with {team}', { team: debutTeam }) : '',
+        pick.debutYear > draftYear + 1 && debutSeason ? t('Debuts in {season}', { season: debutSeason }) : '',
+        pick.debutYear ? '' : t('Never played in the NBA'),
+      ].filter(Boolean),
+    };
+  };
 }
 
 /**
@@ -138,16 +94,45 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
     ? new Date(`${date}T12:00:00`).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })
     : String(year);
 
+  const infoOf = usePickInfo(season, year, tracked);
+  const lead = first && infoOf(first);
   const list = (rows: DraftPick[]) => (
-    <ul className="space-y-2">
-      {rows.map((p) => (
-        <PickRow key={`${p.pick}-${p.name}`} pick={p} season={season} draftYear={year} inApp={tracked.has(normName(p.name))} />
-      ))}
-    </ul>
+    <RosterBox>
+      <ul>
+        {rows.map((p) => {
+          const { team, teamName, sub, honor, stars, missing, debut } = infoOf(p);
+          return (
+            <RosterPick
+              key={`${p.pick}-${p.name}`}
+              team={team}
+              title={teamName}
+              num={p.pick}
+              name={
+                <>
+                  {p.name} {honor}
+                </>
+              }
+              sub={sub}
+              notes={
+                (stars || missing || debut.length > 0) && (
+                  <>
+                    {stars && <span className="font-semibold text-indigo-700 dark:text-indigo-300">{stars}</span>}
+                    {missing && <span className="font-semibold text-amber-800 dark:text-amber-300">{t('Not tracked · create if missing')}</span>}
+                    {debut.map((x) => (
+                      <span key={x}>{x}</span>
+                    ))}
+                  </>
+                )
+              }
+            />
+          );
+        })}
+      </ul>
+    </RosterBox>
   );
 
   return (
-    <div className="max-w-3xl">
+    <div>
       <header className="mb-4">
         <div className="text-xs font-medium text-slate-500 mb-1 flex items-center gap-1.5">
           <GraduationCap className="w-3.5 h-3.5" />
@@ -156,7 +141,7 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
         <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
           {t('Stars of the {year} Draft', { year })}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-slate-600 max-w-2xl">
           {isCurrentSeason(season)
             ? t('Held on {date}, at the end of the season. Its rookies play from the next one.', { date: dateLabel })
             : t(date ? 'Held on {date}, at the end of the {season} season. Its rookies play from {next}.' : 'Held at the end of the {season} season. Its rookies play from {next}.', {
@@ -171,26 +156,43 @@ export function DraftStars({ state }: { state: LeagueLedgerState }) {
         <p className="text-sm text-slate-600">{t('No draft data for this season yet.')}</p>
       ) : (
         <>
-          <div className="mb-5 rounded-xl border border-slate-200 border-l-4 border-l-brand-orange bg-white px-3 py-2.5 text-[13px] leading-snug text-slate-700">
-            <strong className="text-slate-900">{t('To match real life:')}</strong>{' '}
-            {t('load the {year} class (Scouting › Load Draft Class).', { year })}{' '}
-            {first && firstTeam &&
-              t('If the 2K lottery sends {name} to another team, trade him to {team} with Trade Override.', {
-                name: first.name,
-                team: firstTeam,
-              })}
-          </div>
+          {first && lead && (
+            <RosterHero
+              team={lead.team}
+              kicker={`${t('Pick {n}', { n: first.pick })} · ${lead.team.name}`}
+              name={first.name}
+              longest={longestWord(first.name)}
+              line={
+                <>
+                  {[lead.sub, lead.stars, ...lead.debut].filter(Boolean).join(' · ')} {lead.honor}
+                </>
+              }
+            >
+              <p className="rt-tip">
+                {lead.missing && <strong className="block text-amber-800 dark:text-amber-300">{t('Not tracked · create if missing')}</strong>}
+                <strong>{t('To match real life:')}</strong>{' '}
+                {t('load the {year} class (Scouting › Load Draft Class).', { year })}{' '}
+                {firstTeam &&
+                  t('If the 2K lottery sends {name} to another team, trade him to {team} with Trade Override.', {
+                    name: first.name,
+                    team: firstTeam,
+                  })}
+              </p>
+            </RosterHero>
+          )}
 
-          <h2 className="font-condensed text-[15px] font-bold uppercase tracking-wider text-slate-500 mb-2 px-0.5">{t('Top 5')}</h2>
-          {list(top)}
+          {top.length > 1 && (
+            <section className="mt-6">
+              <RosterHead title={t('Top 5')} />
+              {list(top.slice(1))}
+            </section>
+          )}
 
           {gems.length > 0 && (
-            <>
-              <h2 className="font-condensed text-[15px] font-bold uppercase tracking-wider text-slate-500 mt-6 mb-2 px-0.5">
-                {t('Gems outside the top 5')}
-              </h2>
+            <section className="mt-6">
+              <RosterHead title={t('Gems outside the top 5')} />
               {list(gems)}
-            </>
+            </section>
           )}
 
           <p className="mt-5 text-xs text-slate-500">

@@ -6,13 +6,15 @@ import '../rosterArt.css';
 
 /**
  * The rosters in the colours of the teams: a row per team that unfolds its starting five, and the full roster of one
- * team under its band. Nothing here knows about the sport: texts, numbers and actions come in through the props.
+ * team under its band. Also the free agents and the draft: the first one in large and a row for each of the others. Nothing here knows about the sport: texts, numbers and actions come in through the props.
  */
 const paint = (team: TableTeam) => {
   const c = isHex(team.color) ? team.color : '#334155';
   const c2 = isHex(team.color2) ? team.color2 : '#64748b';
   return { '--c': c, '--c2': c2, '--on': inkOn(c), '--on2': inkOn(c2), '--len': Math.max(7, team.name.length) } as CSSProperties;
 };
+
+export const longestWord = (name: string) => Math.max(...name.split(' ').map((w) => w.length));
 
 /** Heading of a group of teams, such as a division. */
 export const RosterHead = ({ title, note }: { title: string; note?: string }) => (
@@ -119,6 +121,59 @@ export const RosterSheet = ({ team, city, line, children }: { team: TableTeam; c
     </div>
     {children}
   </article>
+);
+
+interface HeroProps {
+  /** Whose colours it wears; its logo goes on the right unless there is a number to show */
+  team: TableTeam;
+  /** Number in large on the right, in place of the logo */
+  big?: ReactNode;
+  kicker: string;
+  name: ReactNode;
+  /** To fit the longest word of the name on one line */
+  longest: number;
+  line?: ReactNode;
+  children?: ReactNode;
+}
+
+/** The one who matters most on the page, such as the first pick or the best free agent. */
+export const RosterHero = ({ team, big, kicker, name, longest, line, children }: HeroProps) => (
+  <article className="rt" style={{ ...paint(team), '--word': Math.max(6, longest) } as CSSProperties}>
+    <div className="rt-band hero">
+      {big != null ? <i>{big}</i> : team.logo ? <img src={team.logo} alt="" draggable={false} /> : <i aria-hidden="true">{team.abbr}</i>}
+      <h2>
+        <small>{kicker}</small> <strong>{name}</strong>
+      </h2>
+      {line && <p>{line}</p>}
+    </div>
+    {children && <div className="rt-body">{children}</div>}
+  </article>
+);
+
+/** A pick of the draft: logo of the team, number and player. */
+export const RosterPick = ({ team, title, num, name, sub, notes }: { team: TableTeam; title: string; num: number; name: ReactNode; sub: string; notes?: ReactNode }) => (
+  <li className="rt-pl pick" style={paint(team)}>
+    <span className="rt-slab" title={title}>
+      {team.logo ? <img src={team.logo} alt={title} draggable={false} /> : team.abbr}
+    </span>
+    <em>{num}</em>
+    <span className="rt-name">
+      <b>{name}</b>
+      <small>{sub}</small>
+      {notes && <small className="rt-notes-in">{notes}</small>}
+    </span>
+  </li>
+);
+
+/** Filter in a single line, with how many there are of each. */
+export const RosterChips = ({ items, value, onPick }: { items: { id: string; label: string; n: number }[]; value: string; onPick: (id: string) => void }) => (
+  <div className="rt-chips">
+    {items.map((x) => (
+      <button key={x.id} type="button" aria-pressed={x.id === value} disabled={x.n === 0} onClick={() => onPick(x.id)}>
+        {x.label} <small>{x.n}</small>
+      </button>
+    ))}
+  </div>
 );
 
 export const RosterSection = ({ children }: { children: ReactNode }) => <h3 className="rt-sec">{children}</h3>;

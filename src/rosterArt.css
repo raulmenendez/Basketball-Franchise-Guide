@@ -76,6 +76,34 @@
 .rt-acts button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; min-height: 36px; padding: 0 6px; border-radius: 7px; color: var(--rt-muted); font-size: 12px; font-weight: 600; }
 .rt-acts button:hover { background: var(--rt-soft); color: var(--rt-text); }
 .rt-acts button > span { display: none; }
+
+/* The first one in large: the name can take two lines */
+.rt-band.hero { min-height: 146px; }
+.rt-band.hero strong { font-size: min(38px, calc((100cqi - 185px) / (var(--word) * 0.5))); line-height: .95; white-space: normal; }
+.rt-band.hero i { right: 30px; font-size: 76px; line-height: 1; }
+.rt-band.hero small { margin-bottom: 3px; font-weight: 700; }
+.rt-sign { display: flex; gap: 8px; padding: 2px 0; }
+.rt-sign > * { flex: 1; min-width: 0; min-height: 44px; border-radius: 9px; font-size: 13px; font-weight: 700; }
+.rt-sign button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; background: var(--rt-act, #3f4654); color: var(--rt-act-on, #fff); line-height: 1.15; }
+.rt-sign button:disabled { opacity: .45; cursor: default; }
+.rt-sign select { padding: 0 10px; border: 1px solid var(--rt-line); background: var(--rt-card); color: var(--rt-text); }
+.rt-tip { font-size: 13px; line-height: 1.45; }
+
+/* Picks of the draft */
+.rt-pl.pick { min-height: 60px; }
+.rt-pl.pick .rt-slab { width: 76px; font-size: 22px; }
+.rt-pl.pick .rt-slab img { width: 48px; }
+.rt-pl.pick em { flex: none; width: 32px; font-family: var(--rt-cond); font-size: 32px; font-style: normal; font-weight: 800; text-align: center; }
+.rt-pl.pick b { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 7px; }
+.rt-pl .rt-notes-in { display: flex; flex-wrap: wrap; gap: 0 8px; }
+
+/* Filter by position */
+.rt-chips { display: flex; gap: 6px; }
+.rt-chips button { flex: 1 1 auto; min-height: 40px; padding: 0 6px; border: 1px solid var(--color-slate-200); border-radius: 8px; color: var(--color-slate-700); font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif; font-size: 16px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.rt-chips small { font-size: 13px; opacity: .7; }
+.rt-chips button:disabled { opacity: .45; cursor: default; }
+.rt-chips [aria-pressed='true'] { border-color: #3f4654; background: #3f4654; color: #fff; }
+
 @container (min-width: 800px) { .rt-acts button > span { display: inline; } }
 @container (max-width: 320px) {
   .rt-row { gap: 6px; }
@@ -87,4 +115,6 @@
   .rt-band img { width: 90px; }
   .rt-band i { right: 18px; font-size: 40px; }
   .rt-band strong { font-size: min(44px, calc((100cqi - 135px) / (var(--len) * 0.47))); }
+  .rt-band.hero i { right: 14px; font-size: 56px; }
+  .rt-band.hero strong { font-size: min(34px, calc((100cqi - 135px) / (var(--word) * 0.5))); }
 }
