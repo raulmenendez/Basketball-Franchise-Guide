@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ArrowRight, Check, ChevronRight, Clock, History, Pencil, Trophy, UserMinus } from 'lucide-react';
+import { ArrowLeftRight, ArrowRight, ChevronRight, Clock, History, Pencil, Trophy, UserMinus } from 'lucide-react';
 import { ReactNode, useMemo, useState } from 'react';
 import { ERA, HISTORICAL_RETIREMENTS, HISTORICAL_TRADES, PLAYER_MAP, SEASONS, TEAM_MAP } from '../data/era';
 import { isSeasonReady } from '../data/eras';
@@ -38,7 +38,8 @@ import { Sheet } from './Playoffs';
 import { VerdictCard } from './Board';
 import { FranchiseTotals } from './FranchiseTotals';
 import { useMatchup } from './GameDay';
-import { TeamCrest } from './TeamCrest';
+import { useTableTeam } from './RealLeague';
+import { actStyle, type DuelSide, RosterBox, RosterDuel, RosterHead, RosterHero, RosterPlayer } from './RosterArt';
 
 /* ------------------------------------------------------------------ */
 /* Words for how a season ended                                         */
@@ -161,10 +162,13 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
   const { teamId, openPicker } = useMyTeam();
   const rows = useSeasonRows(state);
   const text = useOutcomeText();
+  const tableTeam = useTableTeam(state.activeSeason);
   const [open, setOpen] = useState<SeasonId | null>(null);
   const [closing, setClosing] = useState<SeasonId | null>(null);
   const shown = rows.find((r) => r.season === open);
   const toClose = rows.find((r) => r.season === closing);
+  const active = rows.find((r) => r.active);
+  const others = rows.filter((r) => r.played && !r.active).reverse();
   const later = rows.filter((r) => !r.played);
 
   return (
@@ -185,50 +189,66 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
       </header>
 
       {!teamId && (
-        <div className="mb-3 rounded-xl border border-slate-200 bg-white p-3.5">
-          <p className="text-[13px] leading-snug text-slate-700">{t('Pick the team you play with to see its seasons next to the real ones and to close them.')}</p>
-          <button type="button" onClick={openPicker} className={`${PRIMARY} mt-2.5`}>
-            {t('Choose your team')}
-          </button>
+        <div className="mb-3">
+          <RosterBox>
+            <div className="rt-body">
+              <p className="rt-text">{t('Pick the team you play with to see its seasons next to the real ones and to close them.')}</p>
+              <div className="rt-sign mt-2.5">
+                <button type="button" onClick={openPicker}>
+                  {t('Choose your team')}
+                </button>
+              </div>
+            </div>
+          </RosterBox>
         </div>
       )}
 
-      <FranchiseTotals season={state.activeSeason} rows={rows} />
-      {rows.some((r) => r.closed) && <h2 className="mb-2 mt-5 px-0.5 font-condensed text-xl font-bold leading-none text-slate-900">{t('Season by season')}</h2>}
+      <div className="space-y-3">
+        {active && <SeasonCard row={active} day={agendaDateOf(state, active.season)} onOpen={() => setOpen(active.season)} onClose={() => setClosing(active.season)} />}
 
-      <ol className="space-y-3">
-        {rows
-          .filter((r) => r.played)
-          .reverse()
-          .map((r) => (
-            <li key={r.season}>
-              <SeasonCard row={r} day={agendaDateOf(state, r.season)} onOpen={() => setOpen(r.season)} onClose={() => setClosing(r.season)} />
-            </li>
-          ))}
-      </ol>
+        {others.length > 0 && (
+          <>
+            <RosterHead title={t('Season by season')} />
+            <RosterBox>
+              <ul>
+                {others.map((r) => (
+                  <PastRow key={r.season} row={r} onOpen={() => setOpen(r.season)} onClose={() => setClosing(r.season)} />
+                ))}
+              </ul>
+            </RosterBox>
+          </>
+        )}
 
-      {later.length > 0 && (
-        <>
-          <h2 className="mb-2 mt-5 px-0.5 text-[13px] font-semibold text-slate-500">{t('Still to play: only the real NBA')}</h2>
-          <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
-            {later.map((r) => (
-              <li key={r.season}>
-                <button type="button" onClick={() => setOpen(r.season)} className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 px-3.5 py-2 text-left hover:bg-slate-50">
-                  <span className="shrink-0 font-condensed text-[17px] font-bold tabular-nums text-slate-900">{seasonShort(r.season)}</span>
-                  <span className="min-w-0 flex-1 text-[13px] leading-snug text-slate-600">
-                    {!r.real
-                      ? ''
-                      : r.team && r.real.w !== undefined
-                        ? `${text.name(r.team, r.season, true)} ${r.real.w}-${r.real.l}${r.real.result ? `, ${lowerFirst(text.result(r.real.result, r.team, r.season))}` : ''}`
-                        : r.real.champion && t('Champion: {team}', { team: text.name(r.real.champion, r.season, true) })}
-                  </span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+        <FranchiseTotals season={state.activeSeason} rows={rows} />
+
+        {later.length > 0 && (
+          <>
+            <RosterHead title={t('Still to play')} note={ERA.id === 'modern' ? undefined : t('Only the real NBA')} />
+            <RosterBox>
+              <ul>
+                {later.map((r) => {
+                  const { real, season, team } = r;
+                  const played = real && team && real.w !== undefined;
+                  const id = played ? team : real?.champion;
+                  return (
+                    <RosterPlayer
+                      key={season}
+                      wide
+                      team={id ? tableTeam(id) : undefined}
+                      num={seasonShort(season)}
+                      name={played ? `${real.w}-${real.l}${real.result ? ` · ${text.result(real.result, team, season)}` : ''}` : real?.champion ? text.name(real.champion, season, true) : t('See details')}
+                      sub={played ? text.name(team, season, true) : real?.champion && t('Champion')}
+                      onClick={() => setOpen(season)}
+                    >
+                      <ChevronRight size={17} aria-hidden="true" />
+                    </RosterPlayer>
+                  );
+                })}
+              </ul>
+            </RosterBox>
+          </>
+        )}
+      </div>
 
       {shown && (
         <SeasonFile
@@ -261,96 +281,117 @@ export function SeasonsView({ state, onOpenSeason, onAdvance }: SeasonsViewProps
   );
 }
 
-/** For a result in the middle of a sentence («NBA champions» and the like keep their capitals). */
-const lowerFirst = (s: string) => (/^[A-ZÁÉÍÓÚ][a-záéíóú]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s);
-
 const PRIMARY = 'inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-brand-orange px-4 text-[14.5px] font-bold text-[#fff] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-orange';
 
+const recordOf = (o: SeasonOutcome | null) => (o?.w !== undefined && o.l !== undefined ? `${o.w}-${o.l}` : null);
+
+/** The season you are playing, in large: yours on one side and the real one on the other. */
 function SeasonCard({ row, day, onOpen, onClose }: { row: SeasonRow; day?: string; onOpen: () => void; onClose: () => void }) {
   const { t, seasonShort, formatDate } = usePrefs();
   const lines = useMoveLines();
-  const { season, active, closed, team, mine, moves, real } = row;
-  const same = closed?.champion && real?.champion ? closed.champion === real.champion : null;
+  const text = useOutcomeText();
+  const { season, closed, team: id, mine, moves, real } = row;
+  const team = useTableTeam(season);
   const did = moves ? lines(moves, 3) : [];
-  return (
-    <section className={`overflow-hidden rounded-xl border bg-white ${active ? 'border-brand-orange' : 'border-slate-200'}`}>
-      <div className="flex items-center gap-2 px-3.5 pb-2 pt-2.5">
-        <h2 className="font-condensed text-xl font-bold leading-none tabular-nums text-slate-900">{seasonShort(season)}</h2>
-        {closed && <Check className="h-4 w-4 text-slate-400" aria-label={t('Closed')} />}
-        <span className="ml-auto" />
-        {same !== null && <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${same ? 'bg-slate-100 text-slate-600' : 'bg-red-50 text-red-800'}`}>{t(same ? 'Same champion' : 'Another champion')}</span>}
-        {active && <span className="rounded-full bg-brand-orange px-2.5 py-0.5 text-xs font-semibold text-[#fff]">{t('Now')}</span>}
-      </div>
-
-      <div className={`grid border-y border-slate-200 ${real || ERA.id !== 'modern' ? 'grid-cols-2 divide-x divide-slate-200' : row.season === ERA.startSeason ? 'grid-cols-2 divide-x divide-slate-200' : ''}`}>
-        <Side label={t('Your save')} accent team={team} season={season} o={mine} fallback={active ? t('In progress') : closed ? '' : t('Not closed yet')} hint={!closed && day ? formatDate(day) : undefined} />
-        {(ERA.id !== 'modern' || season === ERA.startSeason) && (
-          <div className="bg-slate-50">
-            <Side label={t('Real NBA')} real team={team} season={season} o={real} fallback={ERA.id === 'modern' ? t('In progress') : t('No data')} />
-          </div>
-        )}
-      </div>
-
+  // Past the first one, the seasons of the current era are only yours.
+  const alone = ERA.id === 'modern' && season !== ERA.startSeason;
+  const side = (o: SeasonOutcome | null, isReal: boolean): DuelSide => {
+    const over = t(isReal ? 'Real NBA' : 'Your save');
+    const state = isReal ? (ERA.id === 'modern' ? t('In progress') : t('No data')) : closed ? '' : t('In progress');
+    const color = isReal ? REAL : undefined;
+    const record = recordOf(o);
+    if (id && record)
+      return { team: team(id), color, over, name: record, big: true, sub: [o!.place ? text.place(o!.place, id, season) : '', o!.result ? text.result(o!.result, id, season) : o!.place ? '' : state].filter(Boolean) };
+    if (o?.champion) return { team: team(o.champion), color, over, name: text.name(o.champion, season, isReal), sub: [t('Champion')] };
+    return { team: id ? team(id) : undefined, color, over, name: state };
+  };
+  const [a, b] = [side(mine, false), side(real, true)];
+  const details = ([[mine, false], [real, true]] as const).flatMap(([o, isReal]) => {
+    const line = o && id ? text.detail(o, id, season, isReal) : '';
+    return line ? [{ label: t(isReal ? 'Real NBA' : 'Your save'), line }] : [];
+  });
+  const count = moves && moves.total > 0 && t('{a} of {b} real moves', { a: moves.done, b: moves.total });
+  const body = (
+    <>
+      {count && <p className="rt-cap">{count}</p>}
+      {details.map((x) => (
+        <p key={x.label} className="text-[13px] leading-snug">
+          <b>{x.label}:</b> {x.line}
+        </p>
+      ))}
       {did.length > 0 && (
-        <div className="border-b border-slate-200 px-3.5 py-2">
-          <h3 className="mb-0.5 text-xs font-semibold text-slate-500">{t('What you did')}</h3>
+        <>
+          <h3 className="rt-cap">{t('What you did')}</h3>
           <Dots lines={did} />
-        </div>
+        </>
       )}
-      <div className="px-3.5 py-2.5">
-        {active && !closed && team && (
-          <button type="button" onClick={onClose} className={`${PRIMARY} mb-1.5`}>
+      <div className={`rt-sign ${details.length || did.length ? 'mt-2.5' : 'mt-0.5'}`} style={actStyle(id ? team(id).color : undefined)}>
+        {!closed && id && (
+          <button type="button" onClick={onClose}>
             {t('Close season')}
           </button>
         )}
-        <div className="flex min-h-8 items-center justify-between gap-3 text-[13px]">
-          <span className="min-w-0 text-slate-500">{moves && moves.total > 0 && t('{a} of {b} real moves', { a: moves.done, b: moves.total })}</span>
-          <span className="flex shrink-0 items-center gap-4">
-            {!active && !closed && team && (
-              <button type="button" onClick={onClose} className="min-h-9 cursor-pointer font-bold text-brand-ink">
-                {t('Close it')}
-              </button>
-            )}
-            <button type="button" onClick={onOpen} className="inline-flex min-h-9 cursor-pointer items-center gap-0.5 font-bold text-slate-900">
-              {t('See details')}
-              <ChevronRight className="h-4 w-4" aria-hidden="true" />
-            </button>
-          </span>
-        </div>
+        <button type="button" className="second" onClick={onOpen}>
+          {t('See details')}
+        </button>
       </div>
-    </section>
+    </>
+  );
+  if (alone && id)
+    return (
+      <RosterHero team={team(id)} kicker={`${t('Your save')} · ${seasonShort(season)}`} name={a.name} longest={8} line={a.sub?.join(' · ')}>
+        {body}
+      </RosterHero>
+    );
+  return (
+    <RosterBox>
+      <div className="rt-top">
+        <h2>{seasonShort(season)}</h2>
+        <span>{!closed && day && formatDate(day)}</span>
+        <i className="rt-flag">{t(closed ? 'Closed' : 'Now')}</i>
+      </div>
+      <RosterDuel a={a} b={b} />
+      <div className="rt-body">{body}</div>
+    </RosterBox>
   );
 }
 
-/** One column of the card: the team's season in your save, or in real life. */
-function Side({ label, accent, real, team, season, o, fallback, hint }: { label: string; accent?: boolean; real?: boolean; team: string | null; season: SeasonId; o: SeasonOutcome | null; fallback: string; hint?: string }) {
+/** Half of the real NBA, so it does not look like your save. */
+const REAL = '#3f4654';
+
+/** A season you already played: how yours ended, with the real one under it. */
+function PastRow({ row, onOpen, onClose }: { row: SeasonRow; onOpen: () => void; onClose: () => void }) {
+  const { t, seasonShort } = usePrefs();
   const text = useOutcomeText();
-  const { t } = usePrefs();
-  const played = o?.w !== undefined && o.l !== undefined;
-  const detail = o && team ? text.detail(o, team, season, real) : o?.champion ? t('Champion: {team}', { team: text.name(o.champion, season, real) }) : '';
+  const { season, closed, team: id, mine, real } = row;
+  const team = useTableTeam(season);
+  const tell = (o: SeasonOutcome | null) => (id && o ? [recordOf(o), o.result && text.result(o.result, id, season)].filter(Boolean).join(' · ') : '');
+  const realLine = tell(real) || (real?.champion && t('Champion: {team}', { team: text.name(real.champion, season, true) }));
+  const colors = id ?? real?.champion;
+  const other = closed?.champion && real?.champion && closed.champion !== real.champion;
   return (
-    <div className="min-w-0 px-3.5 pb-3 pt-2.5">
-      <div className={`mb-1.5 text-xs font-semibold ${accent ? 'text-brand-ink' : 'text-slate-500'}`}>{label}</div>
-      {team && played && (
-        <div className="mb-2 flex items-center gap-2">
-          <TeamCrest teamId={team} season={season} real={real} />
-          <div className="min-w-0">
-            <div className="whitespace-nowrap font-condensed text-[26px] font-bold leading-none tabular-nums text-slate-900">
-              {o.w}-{o.l}
-            </div>
-            {o.place && <div className="mt-0.5 text-xs text-slate-500">{text.place(o.place, team, season)}</div>}
-          </div>
-        </div>
+    <RosterPlayer
+      wide
+      team={colors ? team(colors) : undefined}
+      num={seasonShort(season)}
+      name={tell(mine) || t('Not closed yet')}
+      sub={
+        <>
+          {realLine && `${t('Real NBA')}: ${realLine}`}
+          {other && <span className="rt-warn block font-semibold">{t('Another champion')}: {text.name(closed.champion, season)}</span>}
+          {!closed && tell(mine) && <span className="rt-warn block font-semibold">{t('Not closed yet')}</span>}
+        </>
+      }
+      onClick={onOpen}
+    >
+      {mine?.result === 'champion' && <Trophy size={18} className="!text-amber-600" aria-hidden="true" />}
+      {!closed && id && (
+        <button type="button" onClick={onClose} className="min-h-11 px-1 text-[13px] font-bold underline underline-offset-2">
+          {t('Close it')}
+        </button>
       )}
-      {(o?.result || fallback) && (team || !detail) && (
-        <div className="text-[13px] font-semibold leading-snug text-slate-900">
-          {o?.result === 'champion' && <Trophy className="mr-1 inline h-4 w-4 -translate-y-px text-amber-600" aria-hidden="true" />}
-          {o?.result && team ? text.result(o.result, team, season) : fallback}
-        </div>
-      )}
-      {detail && <div className="text-[12.5px] leading-snug text-slate-600">{detail}</div>}
-      {!o?.result && hint && <div className="text-[12.5px] text-slate-600">{hint}</div>}
-    </div>
+      <ChevronRight size={17} aria-hidden="true" />
+    </RosterPlayer>
   );
 }
 
@@ -496,7 +537,7 @@ function Verdict({ state, season, closed }: { state: LeagueLedgerState; season: 
   const then = useMemo(() => ({ ...state, activeSeason: season }), [state, season]);
   const view = useSeasonView(useMatchup(then), then);
   const verdict = view?.goal && verdictOf(view, view.goal, closed);
-  return verdict ? <div className="mt-3"><VerdictCard season={season} verdict={verdict} /></div> : null;
+  return verdict ? <div className="mt-3"><VerdictCard season={season} team={closed.team} verdict={verdict} /></div> : null;
 }
 
 /* ------------------------------------------------------------------ */

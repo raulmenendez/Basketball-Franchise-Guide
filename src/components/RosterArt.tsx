@@ -1,12 +1,13 @@
 import { ChevronDown, ChevronRight, Cross } from 'lucide-react';
 import { useId, type CSSProperties, type ReactNode } from 'react';
+import { gameColors } from './GameHeader';
 import { inkOn, isHex } from './SeasonMonth';
 import type { TableTeam } from './TableArt';
 import '../rosterArt.css';
 
 /**
  * The rosters in the colours of the teams: a row per team that unfolds its starting five, and the full roster of one
- * team under its band. Also the free agents and the draft: the first one in large and a row for each of the others. Nothing here knows about the sport: texts, numbers and actions come in through the props.
+ * team under its band. Also the free agents, the draft and the stories: the first one in large and a row for each of the others. Nothing here knows about the sport: texts, numbers and actions come in through the props.
  */
 const paint = (team: TableTeam) => {
   const c = isHex(team.color) ? team.color : '#334155';
@@ -215,14 +216,127 @@ export const RosterChips = ({ items, value, onPick }: { items: { id: string; lab
 
 export const RosterSection = ({ children }: { children: ReactNode }) => <h3 className="rt-sec">{children}</h3>;
 
-export const RosterPlayer = ({ team, num, name, sub, value, children }: { /** Without it, the colours of the sheet it is in */ team?: TableTeam; num: ReactNode; name: ReactNode; sub: ReactNode; value?: ReactNode; children?: ReactNode }) => (
-  <li className="rt-pl" style={team && paint(team)}>
+interface PlayerProps {
+  /** Without it, the colours of the sheet it is in */
+  team?: TableTeam;
+  num: ReactNode;
+  name: ReactNode;
+  sub?: ReactNode;
+  value?: ReactNode;
+  /** The name is a sentence, such as a headline */
+  say?: boolean;
+  /** The slab holds more than a number, such as a season */
+  wide?: boolean;
+  /** Length of the bar under the name, from 0 to 1 */
+  bar?: number;
+  /** In grey, such as the teams left out */
+  dim?: boolean;
+  /** Opens it from the whole row */
+  onClick?: () => void;
+  children?: ReactNode;
+}
+
+export const RosterPlayer = ({ team, num, name, sub, value, say, wide, bar, dim, onClick, children }: PlayerProps) => (
+  <li className={['rt-pl', say && 'say', wide && 'wide', dim && 'dim', onClick && 'opens'].filter(Boolean).join(' ')} style={team && paint(team)}>
     <span className="rt-slab">{num}</span>
     <span className="rt-name">
-      <b>{name}</b>
-      <small>{sub}</small>
+      <b>
+        {onClick ? (
+          <button type="button" onClick={onClick}>
+            {name}
+          </button>
+        ) : (
+          name
+        )}
+      </b>
+      {bar != null && <i className="rt-bar" aria-hidden="true" style={{ width: `${bar * 100}%` }} />}
+      {sub && <small>{sub}</small>}
     </span>
     {value != null && <strong>{value}</strong>}
     {children}
   </li>
 );
+
+/** What goes on the slab of a team: its logo, or its letters without one. */
+export const crestOf = (team: TableTeam) => (team.logo ? <img src={team.logo} alt="" draggable={false} /> : team.abbr);
+
+export interface DuelSide {
+  /** Without it, a grey half: still to be known */
+  team?: TableTeam;
+  /** Half in this colour instead of the one of the team */
+  color?: string;
+  over?: string;
+  name: string;
+  /** One line for each */
+  sub?: string[];
+  /** The name is a number, in large */
+  big?: boolean;
+  lost?: boolean;
+  /** Makes the half a button, pressed when it won */
+  onClick?: () => void;
+  won?: boolean;
+}
+
+const NOBODY = '#5b6371';
+
+/** Two teams, or the same one in two worlds, on both sides of a diagonal. */
+export function RosterDuel({ a, b }: { a: DuelSide; b: DuelSide }) {
+  const [left, right] = gameColors({ ...a.team, ...(a.color && { color: a.color }) }, { ...b.team, ...(b.color && { color: b.color }) });
+  const half = (x: DuelSide, color: string) => {
+    const c = x.team ? color : NOBODY;
+    const props = { className: `rt-half ${x.lost ? 'lost' : ''}`, style: { '--c': c, '--on': inkOn(c), '--word': Math.max(6, longestWord(x.name)) } as CSSProperties };
+    const inside = (
+      <>
+        {x.team && <span className="rt-crest">{crestOf(x.team)}</span>}
+        <span className="rt-side">
+          {x.over && <small>{x.over}</small>}
+          <b className={x.big ? 'big' : ''}>{x.name}</b>
+          {x.sub?.map((line) => <small key={line}>{line}</small>)}
+        </span>
+      </>
+    );
+    return x.onClick ? (
+      <button type="button" aria-pressed={Boolean(x.won)} onClick={x.onClick} {...props}>
+        {inside}
+      </button>
+    ) : (
+      <div {...props}>{inside}</div>
+    );
+  };
+  return (
+    <div className="rt-duel">
+      {half(a, left)}
+      {half(b, right)}
+    </div>
+  );
+}
+
+/** A few numbers in a line, each with what it is under it. */
+export const RosterNums = ({ items }: { items: [value: string, label: string][] }) => (
+  <dl className="rt-nums">
+    {items.map(([value, label]) => (
+      <div key={label}>
+        <dt>{label}</dt>
+        <dd>{value}</dd>
+      </div>
+    ))}
+  </dl>
+);
+
+/** Bars to compare a few numbers; the first one in the colour of the team. */
+export const RosterBars = ({ team, items }: { team: TableTeam; items: { label: string; n: number; text: string }[] }) => {
+  const max = Math.max(1, ...items.map((x) => x.n));
+  return (
+    <dl className="rt-bars" style={paint(team)}>
+      {items.map((x) => (
+        <div key={x.label}>
+          <dt>{x.label}</dt>
+          <dd>
+            <i className="rt-bar" aria-hidden="true" style={{ width: `${(x.n / max) * 100}%` }} />
+            <b>{x.text}</b>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+};
