@@ -6,7 +6,9 @@
  *  - a change on this device is uploaded a moment later;
  *  - a change made on another device is written into localStorage and the era is reloaded
  *    (CLOUD_APPLIED_EVENT), with a notice.
- * The first time a device meets the cloud and both have a different save of an era, nothing is
+ * An upload never replaces a copy this device has not seen (see writeSave). If two devices changed an
+ * era without syncing in between, what only one of them changed is taken from it; if both changed the
+ * same part, or the first time a device meets the cloud and both have a different save, nothing is
  * overwritten: the person chooses which one to keep (`conflict`).
  * Logos (IndexedDB) and display preferences stay on each device.
  */
@@ -40,6 +42,7 @@ const ON_KEY = 'cloud-sync-on';
 const META_KEY = 'cloud-sync-meta';
 const DEVICE_KEY = 'cloud-sync-device';
 const PUSH_DELAY = 1200;
+const RETRY_DELAY = 30_000;
 
 /* localStorage keys of each era's save ------------------------------------ */
 
@@ -90,6 +93,8 @@ interface EraMeta {
   changedAt?: number;
   /** updatedAt of the cloud copy this device holds; missing = never synced on this device. */
   syncedAt?: number;
+  /** Fingerprint of each key in that copy: tells which ones have changed here or there since. */
+  base?: Record<string, string>;
 }
 let meta: Partial<Record<EraId, EraMeta>> = {};
 
@@ -108,6 +113,22 @@ function saveMeta() {
   }
 }
 const eraMeta = (era: EraId): EraMeta => (meta[era] ??= {});
+
+/** Short fingerprint of a saved value (cyrb53), so the copy itself is not kept twice. */
+function fingerprint(value: string | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  let a = 0xdeadbeef;
+  let b = 0x41c6ce57;
+  for (let i = 0; i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    a = Math.imul(a ^ c, 2654435761);
+    b = Math.imul(b ^ c, 1597334677);
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return `${value.length}-${(4294967296 * (2097151 & b) + (a >>> 0)).toString(36)}`;
+}
+const fingerprints = (data: Record<string, string | null>) => Object.fromEntries(Object.entries(data).map(([k, v]) => [k, fingerprint(v)]));
 
 function deviceId(): string {
   let id = get(DEVICE_KEY);
@@ -190,6 +211,9 @@ let clientPromise: Promise<CloudClient> | null = null;
 let unsubSaves: (() => void) | null = null;
 const timers: Partial<Record<EraId, number>> = {};
 let pendingCloud: Partial<Record<EraId, CloudSave>> = {};
+/** Last answer of the cloud */
+let latest: Record<string, CloudSave> = {};
+const uploading = new Set<EraId>();
 
 function loadClient(): Promise<CloudClient> {
   if (!FIREBASE_CONFIG) return Promise.reject(new Error('not configured'));
@@ -213,6 +237,8 @@ function errorText(e: unknown): string {
 function onUser(user: CloudUser | null) {
   unsubSaves?.();
   unsubSaves = null;
+  latest = {};
+  pendingCloud = {};
   if (!user) {
     setState({ status: 'signed-out', user: null, conflict: null });
     return;
@@ -232,76 +258,109 @@ function onCloudSaves(saves: Record<string, CloudSave>, fromCache: boolean) {
     if (!navigator.onLine) setState({ status: 'offline' });
     return;
   }
-  const me = deviceId();
-  const conflict: { era: EraId; cloudAt: number }[] = [];
-  pendingCloud = {};
+  latest = saves;
   let applied = false;
+  setState({ error: null });
   for (const era of ERA_ORDER) {
     const cloud = saves[era];
-    const m = eraMeta(era);
-    const here = localData(era);
-    if (!cloud) {
-      if ((m.syncedAt === undefined || m.dirty) && Object.values(here).some((v) => v !== null)) schedulePush(era, 0);
-      continue;
-    }
-    if (cloud.updatedAt === m.syncedAt) {
-      if (m.dirty) schedulePush(era, 0);
-      continue;
-    }
-    if (sameData(cloud.data, here)) {
-      m.syncedAt = cloud.updatedAt;
-      m.dirty = false;
-      continue;
-    }
-    // Our own upload coming back while we changed something else since: upload again.
-    if (cloud.device === me) {
-      schedulePush(era, 0);
-      continue;
-    }
-    // First time this device meets the cloud: take the cloud's save, unless this device has its own
-    // progress too (then the person chooses). Saves the app makes by itself on opening don't count.
-    if (m.syncedAt === undefined) {
-      if (hasProgress(era, here)) {
-        conflict.push({ era, cloudAt: cloud.updatedAt });
-        pendingCloud[era] = cloud;
-      } else {
-        apply(era, cloud);
-        applied = true;
-      }
-      continue;
-    }
-    if (m.dirty && (m.changedAt ?? 0) > cloud.updatedAt) schedulePush(era, 0);
-    else {
-      apply(era, cloud);
-      applied = true;
+    if (cloud) applied = receive(era, cloud) || applied;
+    else if (!uploading.has(era)) {
+      const m = eraMeta(era);
+      if ((m.syncedAt === undefined || m.dirty) && Object.values(localData(era)).some((v) => v !== null)) schedulePush(era, 0);
     }
   }
   saveMeta();
   setState({
-    status: 'synced',
-    error: null,
-    conflict: conflict.length ? conflict : null,
-    ...(applied ? { lastSync: Date.now() } : {}),
-    ...(state.lastSync === null ? { lastSync: Date.now() } : {}),
+    status: state.error ? 'error' : 'synced',
+    ...(applied || state.lastSync === null ? { lastSync: Date.now() } : {}),
   });
 }
 
-function apply(era: EraId, cloud: CloudSave) {
+function setConflict(era: EraId, cloud: CloudSave | null) {
+  if (cloud) pendingCloud[era] = cloud;
+  else delete pendingCloud[era];
+  const others = (state.conflict ?? []).filter((c) => c.era !== era);
+  if (!cloud && others.length === (state.conflict?.length ?? 0)) return;
+  const conflict = cloud ? [...others, { era, cloudAt: cloud.updatedAt }] : others;
+  setState({ conflict: conflict.length ? conflict : null });
+}
+
+/** Compares the cloud's copy of an era with the one here. True if it changed something on this device. */
+function receive(era: EraId, cloud: CloudSave): boolean {
+  if (uploading.has(era)) return false; // looked at again when the upload ends
+  const m = eraMeta(era);
+  const here = localData(era);
+  if (cloud.updatedAt === m.syncedAt) {
+    if (m.dirty) schedulePush(era, 0);
+    return false;
+  }
+  const settle = (dirty: boolean) => {
+    meta[era] = { ...eraMeta(era), syncedAt: cloud.updatedAt, base: fingerprints(cloud.data), dirty };
+    setConflict(era, null);
+    if (dirty) schedulePush(era, 0);
+  };
+  if (sameData(cloud.data, here)) {
+    settle(false);
+    return false;
+  }
+  if (m.syncedAt === undefined) {
+    // First time this device meets the cloud: take the cloud's save, unless this device has its own
+    // progress too (then the person chooses). Saves the app makes by itself on opening don't count.
+    if (hasProgress(era, here)) {
+      setConflict(era, cloud);
+      return false;
+    }
+  } else if (cloud.device === deviceId()) {
+    // Our own upload, whose answer never came, while we changed something else since: upload again.
+    settle(true);
+    return false;
+  }
+
+  const next: Record<string, string | null> = {};
+  for (const key of eraKeys(era)) {
+    // Saved by a version of the app that did not know this key: keep what this device has.
+    if (!(key in cloud.data)) continue;
+    const theirs = cloud.data[key] ?? null;
+    const mine = here[key];
+    if (theirs === mine) continue;
+    // Without the fingerprints (synced by an older version of the app) any change here may be in any key.
+    const changedHere = m.syncedAt !== undefined && (m.base ? fingerprint(mine) !== (m.base[key] ?? '') : !!m.dirty);
+    if (!changedHere) next[key] = theirs;
+    else if (!m.base || fingerprint(theirs) !== (m.base[key] ?? '')) {
+      setConflict(era, cloud); // both changed it
+      return false;
+    }
+  }
+  if (!write(next)) {
+    setState({ error: NO_SPACE });
+    return false;
+  }
+  settle(!sameData(cloud.data, localData(era)));
+  if (!Object.keys(next).length) return false;
+  announce(era);
+  return true;
+}
+
+const NO_SPACE = 'Not enough space on this device to save what came from your other device.';
+
+/** Writes values from the cloud here. False if they do not fit: this device must not count as up to date then. */
+function write(data: Record<string, string | null>): boolean {
   applying = true;
   try {
-    for (const key of eraKeys(era)) {
-      // Saved by a version of the app that did not know this key: keep what this device has.
-      if (!(key in cloud.data)) continue;
-      const v = cloud.data[key] ?? null;
+    for (const [key, v] of Object.entries(data)) {
       if (v === null) localStorage.removeItem(key);
       else localStorage.setItem(key, v);
     }
+    return true;
   } catch {
-    /* ignore */
+    return false;
   } finally {
     applying = false;
   }
-  meta[era] = { syncedAt: cloud.updatedAt };
+}
+
+/** Makes the app read again the era just written here. */
+function announce(era: EraId) {
   saveMeta();
   forgetGameDayCache(era);
   forgetStandingsCache(era);
@@ -319,21 +378,38 @@ function schedulePush(era: EraId, delay = PUSH_DELAY) {
 
 async function push(era: EraId) {
   const user = state.user;
-  if (!client || !user) return;
+  if (!client || !user || uploading.has(era) || pendingCloud[era]) return;
+  // Offline changes wait here: they are compared with the cloud when the network is back.
+  if (!navigator.onLine) return setState({ status: 'offline' });
   const m = eraMeta(era);
   const changedAt = m.changedAt;
   const save: CloudSave = { data: localData(era), updatedAt: Date.now(), device: deviceId() };
-  setState({ status: navigator.onLine ? 'syncing' : 'offline' });
+  uploading.add(era);
+  setState({ status: 'syncing' });
   try {
-    await client.writeSave(user.uid, era, save);
-    const now = eraMeta(era);
-    now.syncedAt = save.updatedAt;
-    if (now.changedAt === changedAt) now.dirty = false;
-    saveMeta();
+    const res = await client.writeSave(user.uid, era, save, m.syncedAt);
+    uploading.delete(era);
+    if (state.user?.uid !== user.uid) return;
+    if ('newer' in res) latest[era] = res.newer;
+    else {
+      meta[era] = { ...eraMeta(era), syncedAt: res.updatedAt, base: fingerprints(save.data), dirty: eraMeta(era).changedAt !== changedAt };
+      if (meta[era]!.dirty) schedulePush(era);
+    }
     setState({ status: 'synced', lastSync: Date.now(), error: null });
+    // Another device may have written while we did
+    const cloud = latest[era];
+    if (cloud && ('newer' in res || cloud.updatedAt > res.updatedAt)) receive(era, cloud);
+    saveMeta();
   } catch (e) {
-    setState({ status: 'error', error: errorText(e) });
+    uploading.delete(era);
+    if (state.user?.uid !== user.uid) return;
+    setState(navigator.onLine ? { status: 'error', error: errorText(e) } : { status: 'offline' });
+    window.setTimeout(pushWaiting, RETRY_DELAY);
   }
+}
+
+function pushWaiting() {
+  if (navigator.onLine) for (const era of ERA_ORDER) if (meta[era]?.dirty) schedulePush(era, 0);
 }
 
 /* Public API ------------------------------------------------------------------ */
@@ -345,7 +421,7 @@ export function initCloudSync() {
   if (!FIREBASE_CONFIG) return;
   window.addEventListener('online', () => {
     if (state.status === 'offline') setState({ status: 'syncing' });
-    for (const era of ERA_ORDER) if (meta[era]?.dirty) schedulePush(era, 0);
+    pushWaiting();
   });
   window.addEventListener('offline', () => {
     if (state.user) setState({ status: 'offline' });
@@ -394,17 +470,25 @@ export async function signOutOfSync() {
 /** Answer to `conflict`: keep the cloud's saves or this device's. */
 export function resolveConflict(keep: 'cloud' | 'device') {
   const list = state.conflict ?? [];
+  const copies = pendingCloud;
+  pendingCloud = {};
   setState({ conflict: null });
   for (const { era } of list) {
-    const cloud = pendingCloud[era];
-    if (keep === 'cloud' && cloud) apply(era, cloud);
-    else {
-      eraMeta(era).syncedAt = 0;
-      eraMeta(era).dirty = true;
+    const cloud = copies[era];
+    if (!cloud) continue;
+    const settled = { syncedAt: cloud.updatedAt, base: fingerprints(cloud.data) };
+    if (keep === 'cloud') {
+      if (!write(Object.fromEntries(eraKeys(era).filter((k) => k in cloud.data).map((k) => [k, cloud.data[k] ?? null])))) {
+        setState({ error: NO_SPACE });
+        continue;
+      }
+      meta[era] = settled;
+      announce(era);
+    } else {
+      meta[era] = { ...eraMeta(era), ...settled, dirty: true };
       schedulePush(era, 0);
     }
   }
-  pendingCloud = {};
   saveMeta();
 }
 

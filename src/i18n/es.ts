@@ -21,6 +21,7 @@ export const ES: Record<string, string> = {
   "Firestore rules do not allow access to your saves.": "Las reglas de Firestore no dejan acceder a tus partidas.",
   "No connection. It will sync when you are back online.": "Sin conexión. Se sincronizará al volver a tener red.",
   "Firestore database not created yet in Firebase.": "Aún no está creada la base de datos Firestore en Firebase.",
+  "Not enough space on this device to save what came from your other device.": "No hay espacio en este dispositivo para guardar lo que ha llegado de tu otro dispositivo.",
   "Sync failed.": "No se pudo sincronizar.",
   "Draft": "Draft",
   "2nd rd": "2.ª ronda",
