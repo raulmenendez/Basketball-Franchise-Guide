@@ -38,10 +38,8 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
 }) {
   const { t, lang } = usePrefs();
   const { getLook } = useTeamLook();
-  const team = useTableTeam(season);
   const fmt = useDateFmt();
   const standings = useTeamStandings(ERA.id, season);
-  const [open, setOpen] = useState(false);
   const { myTeam, day } = m;
   const nameOf = (id: string) => getLook(id, season)?.name ?? id;
   const voice: Voice = { t, lang, nameOf, date: (d) => fmt(d, { day: 'numeric', month: 'short' }) };
@@ -87,29 +85,8 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
       )}
       {lead && <Lead story={lead} season={season} label={t('The story of the week')} />}
       {more.length > 0 && <><RosterHead title={t('More stories')} /><RosterBox><ul>{more.map((s) => <StoryRow key={s.team} story={s} season={season} />)}</ul></RosterBox></>}
-      {power.length > 0 && (
-        <>
-          <RosterHead title={t('The strongest')} />
-          <RosterBox>
-            <ol>
-              {power.map((r) => <RosterPlayer key={r.id} team={team(r.id)} num={crestOf(team(r.id))} name={nameOf(r.id)} sub={r.why} value={<span className="flex items-center gap-2"><Move move={r.move} />{r.place}</span>} />)}
-            </ol>
-            <button type="button" onClick={onPower} className="rt-foot !mt-0 px-3"><span>{t('See the whole power ranking')}</span><ChevronRight size={17} aria-hidden="true" /></button>
-          </RosterBox>
-        </>
-      )}
-      {races.length > 0 && (
-        <>
-          <RosterHead title={t('The races')} />
-          {(open ? races : races.slice(0, RACES)).map((r) => <RaceRows key={r.id} race={r} season={season} />)}
-          {races.length > RACES && (
-            <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="rt-more">
-              {t(open ? 'See only the closest' : 'See the other races')}
-              <ChevronDown className={`ml-1.5 inline h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-            </button>
-          )}
-        </>
-      )}
+      <Strongest rows={power} season={season} onPower={onPower} />
+      <Races races={races} season={season} />
       {progression}
       {saved && (
         <Note>
@@ -123,12 +100,12 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
   );
 }
 
-function Note({ children }: { children: ReactNode[] }) {
+export function Note({ children }: { children: ReactNode[] }) {
   return <p className="px-1 text-[12.5px] leading-snug text-slate-500">{children.filter(Boolean).join(' ')}</p>;
 }
 
 /** The story that matters most, in the colours of its team. */
-function Lead({ story, season, label }: { story: Story; season: SeasonId; label: string }) {
+export function Lead({ story, season, label }: { story: Story; season: SeasonId; label: string }) {
   const { t } = usePrefs();
   const team = useTableTeam(season)(story.team);
   return (
@@ -143,6 +120,43 @@ export function StoryRow({ story, season }: { story: Story; season: SeasonId }) 
   const team = useTableTeam(season);
   const ids = story.teams?.length ? story.teams : [story.team];
   return <RosterPlayer say team={team(ids[0])} num={ids.map((id) => <Fragment key={id}>{crestOf(team(id))}</Fragment>)} name={story.title} sub={story.text} />;
+}
+
+/** The first teams of the power ranking, with the way to all of them. */
+export function Strongest({ rows, season, onPower }: { rows: PowerRow[]; season: SeasonId; onPower: () => void }) {
+  const { t } = usePrefs();
+  const team = useTableTeam(season);
+  if (!rows.length) return null;
+  return (
+    <>
+      <RosterHead title={t('The strongest')} />
+      <RosterBox>
+        <ol>
+          {rows.map((r) => <RosterPlayer key={r.id} team={team(r.id)} num={crestOf(team(r.id))} name={team(r.id).name} sub={r.why} value={<span className="flex items-center gap-2"><Move move={r.move} />{r.place}</span>} />)}
+        </ol>
+        <button type="button" onClick={onPower} className="rt-foot !mt-0 px-3"><span>{t('See the whole power ranking')}</span><ChevronRight size={17} aria-hidden="true" /></button>
+      </RosterBox>
+    </>
+  );
+}
+
+/** The closest races, and the rest behind a button. */
+export function Races({ races, season }: { races: Race[]; season: SeasonId }) {
+  const { t } = usePrefs();
+  const [open, setOpen] = useState(false);
+  if (!races.length) return null;
+  return (
+    <>
+      <RosterHead title={t('The races')} />
+      {(open ? races : races.slice(0, RACES)).map((r) => <RaceRows key={r.id} race={r} season={season} />)}
+      {races.length > RACES && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="rt-more">
+          {t(open ? 'See only the closest' : 'See the other races')}
+          <ChevronDown className={`ml-1.5 inline h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        </button>
+      )}
+    </>
+  );
 }
 
 function Move({ move }: { move: PowerRow['move'] }) {
@@ -182,7 +196,7 @@ function RaceRows({ race, season }: { race: Race; season: SeasonId }) {
 const time = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
 
 /** The place of each team of a conference, standings by standings: one stands out and the rest stay behind in grey. */
-function Progression({ tracks: list, season, myTeam, voice }: { tracks: Track[]; season: SeasonId; myTeam?: string | null; voice: Voice }) {
+export function Progression({ tracks: list, season, myTeam, voice, hint }: { tracks: Track[]; season: SeasonId; myTeam?: string | null; voice: Voice; /** What the points of the chart are */ hint?: string }) {
   const { t } = usePrefs();
   const [conference, setConference] = useState('');
   const track = list.find((x) => x.conference === conference) ?? list[0];
@@ -257,7 +271,7 @@ function Progression({ tracks: list, season, myTeam, voice }: { tracks: Track[];
       </div>
       <p aria-live="polite" className="mt-2 text-[14px] font-semibold text-slate-900">{say(shown)}</p>
       <ul className="sr-only">{days.map((d, i) => <li key={d}>{say(i)}</li>)}</ul>
-      <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500">{t('Place in the conference in every standings you have read. Tap a team to follow it.')}</p>
+      <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500">{hint ?? t('Place in the conference in every standings you have read. Tap a team to follow it.')}</p>
     </div>
     </RosterBox>
     </>
