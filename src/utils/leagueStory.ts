@@ -66,10 +66,18 @@ export interface LeagueInput extends Voice {
   games: DatedGame[];
   /** Day your save is on. */
   day: string;
+  /** What only a league with every result knows (the real one): see realStory.ts. */
+  known?: {
+    facts: (id: string) => Fact[];
+    /** Its own power ranking, best first: today, and on the day of the older standings. */
+    ranking: (day: string) => { id: string }[];
+    why: (id: string) => string;
+  };
 }
 
-type Kind = 'climb' | 'playoffs' | 'pace' | 'roster' | 'real' | 'power' | 'first' | 'runaway' | 'leader';
-interface Fact {
+type Kind = 'climb' | 'playoffs' | 'pace' | 'roster' | 'real' | 'power' | 'first' | 'runaway' | 'leader' | 'streak' | 'star' | 'rout' | 'margin' | 'venue';
+/** Something worth telling about a team. `titles` are to be translated, with {x} as its name. */
+export interface Fact {
   kind: Kind;
   up: boolean;
   score: number;
@@ -105,12 +113,12 @@ export function frontPage(x: LeagueInput): FrontPage {
   const moves = progress(x, saved, teams, saved?.rows, season, day);
 
   /* Power ranking ---------------------------------------------------------- */
-  const ranked = simPower(ids, saved?.rows, ovrs);
+  const ranked: { id: string }[] = x.known?.ranking(day) ?? simPower(ids, saved?.rows, ovrs);
   const place = placesOf(ranked);
   const earlier = weekBefore(saved);
   const old = earlier && rowsOf(earlier);
   const comparable = old && ids.every((id) => !rows[id] === !old[id]) ? old : undefined;
-  const was = comparable ? placesOf(simPower(ids, comparable, ovrs)) : {};
+  const was = comparable ? placesOf(x.known?.ranking(earlier!.day) ?? simPower(ids, comparable, ovrs)) : {};
   const moveOf = (id: string) => (was[id] ? was[id] - place[id] : undefined);
   const rated = ids.filter((id) => ovrs[id]).sort((a, b) => ovrs[b] - ovrs[a]);
   const rosterPlace = rated.length === teams.length ? placesOf(rated.map((id) => ({ id }))) : {};
@@ -128,6 +136,7 @@ export function frontPage(x: LeagueInput): FrontPage {
   const why = (id: string): string => {
     const lead = leads.get(id);
     if (lead) return t('First in the {conf}, {games} ahead', { conf: conf(confOf(id)), games: games(lead) });
+    if (x.known) return x.known.why(id);
     if (rosterPlace[id] === 1) return t('The best starting five in the league');
     if (rosterPlace[id] <= 3) return t('Number {n} starting five in the league', { n: rosterPlace[id] });
     const wl = rows[id];
@@ -191,11 +200,12 @@ export function frontPage(x: LeagueInput): FrontPage {
     if (pace) add('pace', pace.up, 20 + Math.round(50 * pace.size), pace.up ? ['The {x} are a different team', 'The {x} shift gears'] : ['The season is turning on the {x}', 'The {x} lose their way'], pace.text);
     const lead = leads.get(id) ?? 0;
     if (lead >= CLEAR) add('runaway', true, lasting(id, 'runaway', 16 + 2 * lead), ['Nobody keeps up with the {x}'], t('They lead the {conf} by {games}.', { conf: conf(confOf(id)), games: games(lead) }));
+    for (const f of x.known?.facts(id) ?? []) out.push({ ...f, titles: f.titles.map((s) => t(s, vars)) });
     return out.sort((a, b) => b.score - a.score);
   };
 
   // One line about the last weeks is enough, and one about places: two would tell the same with other numbers.
-  const about = (k: Kind) => (k === 'climb' || k === 'playoffs' ? 'places' : k);
+  const about = (k: Kind) => (k === 'climb' || k === 'playoffs' ? 'places' : k === 'streak' ? 'pace' : k);
   const told = byWins.filter((id) => id !== me).map((id) => ({ id, facts: factsOf(id) })).filter((y) => y.facts.length).sort((a, b) => b.facts[0].score - a.facts[0].score);
   const tell = ({ id, facts }: (typeof told)[number], extra: number): Story => {
     const [first, ...rest] = facts;

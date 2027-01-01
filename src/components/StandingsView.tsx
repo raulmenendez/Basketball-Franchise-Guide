@@ -37,6 +37,7 @@ import {
 } from '../utils/standings';
 import { readStandingsPhoto, ReadRow, TeamNames } from '../utils/photoOcr';
 import { LeagueStories } from './LeagueStories';
+import { RealStories } from './RealStories';
 import { LeagueHead } from './LeagueHead';
 import { LeagueDay } from './LeagueDay';
 import { SimPowerPanel } from './SimulatedLeague';
@@ -51,7 +52,7 @@ const MODE_KEY = 'ui-standings-mode';
 /** Your save (home, or its own section on wide screens) or the real NBA (behind its logo). */
 export type World = 'mine' | 'real';
 type Tab = 'stories' | 'table' | 'results' | 'playoffs';
-const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'playoffs'] };
+const TABS: Record<World, Tab[]> = { mine: ['results', 'stories', 'table', 'playoffs'], real: ['table', 'results', 'stories', 'playoffs'] };
 const TAB_LABEL: Record<Tab, string> = { stories: 'Stories', table: 'Standings', results: 'Results', playoffs: 'Playoffs' };
 const stored = (key: string) => {
   try {
@@ -175,7 +176,7 @@ function StandingsTable({
 }
 
 /**
- * Your league or the real NBA: stories (yours only), standings, results and bracket. The standings of
+ * Your league or the real NBA: stories, standings, results and bracket. The standings of
  * your save are read from photos of the game (MyNBA › Standings) or typed by hand, and shown next to
  * the real NBA after the same number of games.
  */
@@ -313,6 +314,11 @@ export function StandingsView({
 
   const updated = saved ? new Date(saved.updated) : null;
 
+  const openPower = () => {
+    pick('Power');
+    pickTab('table');
+    window.scrollTo({ top: 0 });
+  };
   const modeTabs = (
     <div role="tablist" className="ui-tabs mb-3">
       {MODES.map((m) => (
@@ -503,6 +509,7 @@ export function StandingsView({
           {shownTab === 'table' && realStandings}
           {shownTab === 'playoffs' && <RealPlayoffs {...playoffProps} />}
           {shownTab === 'results' && resultsPanel}
+          {shownTab === 'stories' && real && realDay && <RealStories season={season} teams={teams} schedule={real} day={realDay} agendaDay={agendaDay} myTeam={myTeam} mine={saved?.rows} onPower={openPower} />}
           {!inBracket && sourceLine}
         </div>
       )}
@@ -517,7 +524,7 @@ export function StandingsView({
           tabBar
         ))}
       {!inReal && shownTab === 'playoffs' && <MyPlayoffs {...playoffProps} />}
-      {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={() => { pick('Power'); pickTab('table'); window.scrollTo({ top: 0 }); }} />}
+      {!inReal && shownTab === 'stories' && <LeagueStories season={season} teams={teams} saved={saved} ovrs={ovrs} real={real} m={m} onPower={openPower} />}
       {!inReal && shownTab === 'results' && (
         <LeagueDay
           state={state}
