@@ -57,7 +57,7 @@ export function RealStories({ season, teams, schedule, day, agendaDay, myTeam, m
 
   const { lead, mine: own, more, power, races, since, young } = page;
   return (
-    <div className="@container space-y-3">
+    <div className="stories @container space-y-3">
       {title && <Lead story={title} season={season} label={t('The playoffs')} />}
       {lead && <Lead story={lead} season={season} label={t(over ? 'How the regular season ended' : 'The story of the week')} />}
       {!lead && !title && <Note>{t('The real season has no stories yet: they start with the first results.')}{''}</Note>}
