@@ -4,7 +4,7 @@
  */
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithCredential, signInWithPopup, signInWithRedirect, signOut, User } from 'firebase/auth';
-import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, runTransaction } from 'firebase/firestore';
 import type { FirebaseWebConfig } from './config';
 
 export interface CloudUser {
@@ -21,6 +21,11 @@ export interface CloudSave {
   /** Date.now() of the device that wrote it. */
   updatedAt: number;
   device: string;
+}
+
+function toSave(v: Partial<CloudSave> | undefined): CloudSave | null {
+  if (!v || typeof v.updatedAt !== 'number' || !v.data || typeof v.data !== 'object') return null;
+  return { data: v.data, updatedAt: v.updatedAt, device: String(v.device ?? '') };
 }
 
 export function createClient(config: FirebaseWebConfig) {
@@ -76,18 +81,28 @@ export function createClient(config: FirebaseWebConfig) {
           if (snap.metadata.hasPendingWrites) return;
           const out: Record<string, CloudSave> = {};
           snap.forEach((d) => {
-            const v = d.data() as Partial<CloudSave>;
-            if (v && typeof v.updatedAt === 'number' && v.data && typeof v.data === 'object') {
-              out[d.id] = { data: v.data, updatedAt: v.updatedAt, device: String(v.device ?? '') };
-            }
+            const save = toSave(d.data());
+            if (save) out[d.id] = save;
           });
           cb(out, snap.metadata.fromCache);
         },
         onError
       );
     },
-    writeSave(uid: string, eraId: string, save: CloudSave) {
-      return setDoc(doc(db, 'users', uid, 'saves', eraId), save);
+    /**
+     * Uploads an era only if the cloud still has the copy this device started from (`syncedAt`), or its
+     * own previous upload. Otherwise writes nothing and returns the cloud's copy.
+     */
+    writeSave(uid: string, eraId: string, save: CloudSave, syncedAt: number | undefined): Promise<{ updatedAt: number } | { newer: CloudSave }> {
+      const ref = doc(db, 'users', uid, 'saves', eraId);
+      return runTransaction(db, async (tx) => {
+        const now = toSave((await tx.get(ref)).data());
+        if (now && now.updatedAt !== syncedAt && (now.device !== save.device || syncedAt === undefined)) return { newer: now };
+        // Always later than the one it replaces, even if this device's clock is slow.
+        const updatedAt = Math.max(save.updatedAt, (now?.updatedAt ?? 0) + 1);
+        tx.set(ref, { ...save, updatedAt });
+        return { updatedAt };
+      });
     },
   };
 }
