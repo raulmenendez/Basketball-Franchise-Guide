@@ -60,7 +60,7 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
   const series = run ? playoffPage({ ...voice, era: ERA.id, season, day, myTeam: myTeam ?? '', games: m.games, standings, ranked }, full, run, rows) : undefined;
   if (series)
     return (
-      <div className="@container space-y-3">
+      <div className="stories @container space-y-3">
         <Lead story={series.lead} season={season} label={t('The playoffs')} />
         {series.next && <><RosterHead title={t('What comes next')} /><RosterBox><ul><StoryRow story={series.next} season={season} /></ul></RosterBox></>}
         {series.more.length > 0 && <><RosterHead title={t(series.lead.team === myTeam ? 'The other series' : 'More stories')} /><RosterBox><ul>{series.more.map((s) => <StoryRow key={s.title} story={s} season={season} />)}</ul></RosterBox></>}
@@ -74,7 +74,7 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
 
   const { lead, more, power, races, since, missing } = page;
   return (
-    <div className="@container space-y-3">
+    <div className="stories @container space-y-3">
       {!saved && (
         <RosterBox>
           <div className="rt-body">
@@ -101,7 +101,7 @@ export function LeagueStories({ season, teams, saved, ovrs, real, m, onPower }: 
 }
 
 export function Note({ children }: { children: ReactNode[] }) {
-  return <p className="px-1 text-[12.5px] leading-snug text-slate-500">{children.filter(Boolean).join(' ')}</p>;
+  return <p className="px-1 text-[15px] leading-normal text-slate-700">{children.filter(Boolean).join(' ')}</p>;
 }
 
 /** The story that matters most, in the colours of its team. */
@@ -166,7 +166,7 @@ function Move({ move }: { move: PowerRow['move'] }) {
   const label = move ? t(move > 0 ? 'Up {n} in the power ranking' : 'Down {n} in the power ranking', { n }) : t('Same place in the power ranking');
   const Icon = move > 0 ? ArrowUp : ArrowDown;
   return (
-    <span title={label} className={`inline-flex shrink-0 items-center gap-0.5 text-[13px] font-bold ${move > 0 ? 'text-emerald-700 dark:text-emerald-400' : move < 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-500'}`}>
+    <span title={label} className={`inline-flex shrink-0 items-center gap-0.5 text-[15px] font-bold ${move > 0 ? 'text-emerald-700 dark:text-emerald-400' : move < 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-500'}`}>
       {move !== 0 && <Icon className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" />}
       <span aria-hidden="true">{n || '='}</span>
       <span className="sr-only">{label}</span>
@@ -236,7 +236,7 @@ export function Progression({ tracks: list, season, myTeam, voice, hint }: { tra
         </div>
       )}
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-2.5">
-        <ol aria-hidden="true" className="grid text-[12.5px] tabular-nums text-slate-500" style={rows}>{teams.map((r, i) => <li key={r.id} className="grid min-w-3 place-items-center">{i + 1}</li>)}</ol>
+        <ol aria-hidden="true" className="grid text-[14.5px] tabular-nums text-slate-700" style={rows}>{teams.map((r, i) => <li key={r.id} className="grid min-w-3 place-items-center">{i + 1}</li>)}</ol>
         <div className="relative mx-1.5 cursor-crosshair touch-pan-y" onPointerMove={point} onPointerDown={point} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(null); }}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
             {[...teams].sort((a, b) => Number(a === on) - Number(b === on)).map((r) => (
@@ -260,18 +260,18 @@ export function Progression({ tracks: list, season, myTeam, voice, hint }: { tra
         <ul className="grid" style={rows}>
           {teams.map((r) => (
             <li key={r.id} className="grid">
-              <button type="button" aria-pressed={r === on} onClick={() => setPicked(r.id)} className={`flex cursor-pointer items-center gap-2 text-left text-[13px] ${r === on ? 'font-extrabold text-slate-900' : 'text-slate-500'}`}>
+              <button type="button" aria-pressed={r === on} onClick={() => setPicked(r.id)} className={`flex cursor-pointer items-center gap-2 text-left text-[15px] ${r === on ? 'font-extrabold text-slate-900' : 'text-slate-700'}`}>
                 <TeamCrest teamId={r.id} size="sm" season={season} />
                 <span>{voice.nameOf(r.id)}</span>
               </button>
             </li>
           ))}
         </ul>
-        <div aria-hidden="true" className="col-start-2 mt-1 flex justify-between text-[12px] text-slate-500"><span>{voice.date(days[0])}</span><span>{voice.date(days[days.length - 1])}</span></div>
+        <div aria-hidden="true" className="col-start-2 mt-1 flex justify-between text-[14px] text-slate-700"><span>{voice.date(days[0])}</span><span>{voice.date(days[days.length - 1])}</span></div>
       </div>
-      <p aria-live="polite" className="mt-2 text-[14px] font-semibold text-slate-900">{say(shown)}</p>
+      <p aria-live="polite" className="mt-2 text-[16px] font-semibold text-slate-900">{say(shown)}</p>
       <ul className="sr-only">{days.map((d, i) => <li key={d}>{say(i)}</li>)}</ul>
-      <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500">{hint ?? t('Place in the conference in every standings you have read. Tap a team to follow it.')}</p>
+      <p className="mt-0.5 text-[15px] leading-snug text-slate-700">{hint ?? t('Place in the conference in every standings you have read. Tap a team to follow it.')}</p>
     </div>
     </RosterBox>
     </>
