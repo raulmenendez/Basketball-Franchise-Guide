@@ -2576,4 +2576,6 @@ export const ES: Record<string, string> = {
   "Some stars missed whole seasons: Kevin Durant (2019–20), Klay Thompson (2019–20 and 2020–21), Kawhi Leonard and Jamal Murray (2021–22), Ben Simmons (2021–22). Put them on the injured list or out of the rotation so the sim does not use them.": "Algunas estrellas se perdieron temporadas enteras: Kevin Durant (2019–20), Klay Thompson (2019–20 y 2020–21), Kawhi Leonard y Jamal Murray (2021–22), Ben Simmons (2021–22). Ponlos en la lista de lesionados o fuera de la rotación para que la simulación no los use.",
   "Prevents random CPU moves; the 30 franchises stay as they are through 2026.": "Evita mudanzas al azar de la CPU; las 30 franquicias siguen igual hasta 2026.",
   "The settings you ticked in Era Setup": "Los ajustes que marcaste en Configurar era",
+  "Mark as done: {name}": "Marcar como hecho: {name}",
+  "Show the {n} left": "Ver los {n} restantes",
 };

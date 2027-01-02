@@ -14,6 +14,13 @@ export const KIND_LABEL = {
 /** displayDate like «Nov 1, 1991»: the exact day is known. */
 const EXACT_DAY = /^[A-Z][a-z]{2} \d{1,2}, \d{4}$/;
 
+/** The day of a move, or only its month when the day is not known. */
+export function moveDay(date: string, displayDate: string | undefined, lang: string) {
+  const exact = EXACT_DAY.test((displayDate ?? '').trim());
+  const part = (o: Intl.DateTimeFormatOptions) => new Date(`${date.slice(0, 10)}T12:00:00`).toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', o).replace('.', '');
+  return { exact, text: exact ? part({ day: 'numeric', month: 'short' }) : `≈ ${part({ month: 'short' })}` };
+}
+
 /** June–September: offseason moves made before the season tips off. */
 function isSummerDate(date: string) {
   const month = Number(date.slice(5, 7));
@@ -89,14 +96,12 @@ interface MoveCardProps extends Omit<MoveArtProps, 'date' | 'what' | 'labels' | 
 /** The card of a move in the Agenda, Trades, Signings and Retirements: MoveArt with the dates and texts of this app. */
 export function MoveCard({ date, displayDate, year = true, kind, actionable = true, onDecide, status, ...art }: MoveCardProps) {
   const { t, lang } = usePrefs();
-  const exact = EXACT_DAY.test((displayDate ?? '').trim());
-  const when = new Date(`${date.slice(0, 10)}T12:00:00`);
-  const part = (o: Intl.DateTimeFormatOptions) => when.toLocaleDateString(lang === 'es' ? 'es-ES' : 'en-US', o).replace('.', '');
+  const { exact, text: day } = moveDay(date, displayDate, lang);
   return (
     <MoveArt
       {...art}
       status={status}
-      date={exact ? part({ day: 'numeric', month: 'short' }) : `≈ ${part({ month: 'short' })}`}
+      date={day}
       what={
         <>
           {year && `${date.slice(0, 4)} · `}

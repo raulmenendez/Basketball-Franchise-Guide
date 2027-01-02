@@ -23,7 +23,8 @@ import {
 } from '../utils/agenda';
 import { usePlayoffRun } from '../utils/playoffRun';
 import { resolvePlayer } from '../utils/rosterEngine';
-import { KIND_LABEL, MoveCard, useMoveSides } from './MoveCard';
+import { KIND_LABEL, MoveCard, moveDay, useMoveSides } from './MoveCard';
+import { MoveRows } from './MoveRows';
 import { SwipeRow } from './SwipeRow';
 import { UndoBar, useUndo } from './UndoBar';
 
@@ -55,6 +56,8 @@ interface AgendaViewProps {
 
 /** Upcoming moves shown before "Show all". */
 const LATER_PREVIEW = 4;
+/** Overdue moves in short rows, under the first one. */
+const OVERDUE_ROWS = 6;
 
 export function useItemText() {
   const { t, tradeTitle, significance, tier } = usePrefs();
@@ -140,13 +143,15 @@ export function AgendaView({ state, shown, onShow, onAdvanceDay, onOpenCalendar,
   }
 
   const sides = useMoveSides(season);
-  const row = (item: AgendaItem, tone: 'late' | 'today' | 'next' | 'done') => {
+  const sidesOf = (item: AgendaItem) =>
+    item.kind === 'trade' ? sides.trade(item.move) : item.kind === 'signing' ? sides.signing(item.move) : sides.retirement(item.move.teamId);
+  const cardOf = (item: AgendaItem, tone: 'late' | 'today' | 'next' | 'done') => {
     const { title, tag } = text(item, state);
     const player = item.kind === 'trade' ? null : resolvePlayer(item.move.playerId, state.customPlayers);
     const big = item.kind === 'retirement' ? item.move.tier === 'Legend' : item.move.significance === 'Blockbuster';
-    const card = (
+    return (
       <MoveCard
-        sides={item.kind === 'trade' ? sides.trade(item.move) : item.kind === 'signing' ? sides.signing(item.move) : sides.retirement(item.move.teamId)}
+        sides={sidesOf(item)}
         arrow={item.kind === 'signing'}
         date={item.date}
         displayDate={item.displayDate}
@@ -163,12 +168,33 @@ export function AgendaView({ state, shown, onShow, onAdvanceDay, onOpenCalendar,
         onDecide={(status) => (status === 'pending' ? onDecide(item, status) : decide(item, status))}
       />
     );
+  };
+  const row = (item: AgendaItem, tone: 'late' | 'today' | 'next' | 'done') => {
+    const card = cardOf(item, tone);
     if (tone === 'done') return <li key={item.id}>{card}</li>;
     return (
       <SwipeRow key={item.id} className="" doneLabel={t('Done')} skipLabel={t('Skip')} onDone={() => decide(item, 'executed')} onSkip={() => decide(item, 'skipped')}>
         {card}
       </SwipeRow>
     );
+  };
+
+  /** One of the overdue moves as a short row: the player goes from the first team to the last one. */
+  const shortRow = (item: AgendaItem) => {
+    const all = sidesOf(item);
+    const { tag } = text(item, state);
+    return {
+      id: item.id,
+      // In a trade the one that gets the player comes first
+      teams: item.kind === 'trade' ? [...all.slice(1, 3), all[0]] : all,
+      name: item.kind === 'trade' ? all[0].name : (resolvePlayer(item.move.playerId, state.customPlayers)?.name ?? text(item, state).title),
+      date: moveDay(item.date, item.displayDate, lang).text,
+      what: KIND_LABEL[lang === 'es' ? 'es' : 'en'][item.kind],
+      tag: tag ?? undefined,
+      card: cardOf(item, 'late'),
+      onDone: () => decide(item, 'executed'),
+      onSkip: () => decide(item, 'skipped'),
+    };
   };
 
   const section = (label: string, count: number | null, color: string, bg: string, note?: string) => (
@@ -272,7 +298,22 @@ export function AgendaView({ state, shown, onShow, onAdvanceDay, onOpenCalendar,
       {overdue.length > 0 && (
         <>
           {section(t('Overdue'), overdue.length, 'text-red-600', 'bg-red-600', t('already happened in the NBA'))}
-          <ul className="space-y-2">{overdue.map((i) => row(i, 'late'))}</ul>
+          <ul>{row(overdue[0], 'late')}</ul>
+          {overdue.length > 1 && (
+            <div className="mt-2">
+              <MoveRows
+                rows={overdue.slice(1).map(shortRow)}
+                max={OVERDUE_ROWS}
+                labels={{
+                  done: t('Done'),
+                  skip: t('Skip'),
+                  markDone: (name) => t('Mark as done: {name}', { name }),
+                  showRest: (n) => t('Show the {n} left', { n }),
+                  showFewer: t('Show fewer'),
+                }}
+              />
+            </div>
+          )}
         </>
       )}
       {today.length > 0 && (
