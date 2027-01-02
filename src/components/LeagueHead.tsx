@@ -49,7 +49,7 @@ export function LeagueHead({ state, world }: { state: LeagueLedgerState; world: 
         const look = getLook(r.id, season, real);
         if (!look || (i > 0 && !mine)) return [];
         const label = t(conference === 'East' ? '#{n} East' : '#{n} West', { n: i + 1 });
-        return [{ id: r.id, label, value: `${r.wl.w}-${r.wl.l}`, logo: look.logo, abbr: look.abbr, color: look.primary, mine: mine && i > 0 }];
+        return [{ id: r.id, label, value: `${r.wl.w}-${r.wl.l}`, logo: look.logo, abbr: look.abbr, color: look.primary, color2: look.secondary, name: look.name, mine: mine && i > 0 }];
       });
     })
     // Yours goes last, unless it leads.
