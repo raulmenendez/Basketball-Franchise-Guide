@@ -37,10 +37,10 @@ export function LineupPhotoButton({ m, onMovePlayer, className }: { m: Matchup; 
           onClick={() => (touch ? camera : input).current?.click()}
           className={
             className ??
-            'inline-flex items-center gap-1.5 min-h-8 px-2.5 rounded-md border border-slate-200 text-[12px] font-semibold text-slate-700 cursor-pointer shrink-0'
+            'inline-flex items-center gap-1.5 min-h-10 px-3 rounded-[9px] border border-slate-300 text-[14.5px] font-semibold text-slate-700 cursor-pointer shrink-0'
           }
         >
-          <Camera className="w-3.5 h-3.5" />
+          <Camera className="w-4 h-4" />
           {t('Lineups photo')}
         </button>
         {touch && (
@@ -67,8 +67,8 @@ export function LineupNote({ m }: { m: Matchup }) {
   const teams = [m.myLineup && m.myTeam, m.rivalLineup && m.rival].filter(Boolean) as string[];
   if (!teams.length) return null;
   return (
-    <p className="text-[11px] text-slate-500 pb-2 leading-snug flex items-center gap-1 flex-wrap">
-      <Camera className="w-3 h-3 shrink-0" />
+    <p className="flex items-center gap-1.5 flex-wrap">
+      <Camera className="w-4 h-4 shrink-0" />
       <span>
         {teams.length === 2
           ? t('Both starting fives come from your save.')
@@ -77,7 +77,7 @@ export function LineupNote({ m }: { m: Matchup }) {
       <button
         type="button"
         onClick={() => teams.forEach(clearLineup)}
-        className="underline underline-offset-2 text-slate-600 hover:text-slate-900 cursor-pointer"
+        className="min-h-9 font-semibold underline underline-offset-2 cursor-pointer"
       >
         {t('Back to the automatic one')}
       </button>
@@ -299,7 +299,7 @@ function LineupPhotoSheet({
                   onClick={() => (touch ? moreCamera : more).current?.click()}
                   className="inline-flex items-center gap-1 min-h-8 font-semibold text-sky-700 cursor-pointer"
                 >
-                  <Camera className="w-3.5 h-3.5" />
+                  <Camera className="w-4 h-4" />
                   {touch ? t('Take another') : t('Another photo')}
                 </button>
                 {touch && (

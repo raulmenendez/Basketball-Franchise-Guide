@@ -1,13 +1,15 @@
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Cross, Pencil, Star, X } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Cross, Pencil, Star, X } from 'lucide-react';
 import { createContext, ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ERA, isCurrentSeason, TEAMS } from '../data/era';
 import { jerseyFor } from '../data/jerseys';
 import { useFold } from '../hooks/useFold';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
+import { DuelColors, DuelKeys, DuelLines, DuelMore, DuelPoster, DuelRow, DuelRows, DuelSay, DuelTeams } from './DuelArt';
 import { GameNews } from './GameNews';
 import { GameStatsCard } from './GameStats';
 import NextGame from './NextGame';
+import { RosterBox, RosterHead } from './RosterArt';
 import { useBigLogo, useTeamLook, type TeamLook } from '../teamLook';
 import { LeagueLedgerState, SeasonId } from '../types/nba';
 import { openBracket, openStandings, useStandings, useTeamStandings } from '../utils/standings';
@@ -15,11 +17,9 @@ import { addDays, playoffsStart, postseasonEnd, postseasonStart, seasonMilestone
 import {
   DNA_SKILLS,
   Game,
-  GameKey,
   PlayerProfile,
   SKILL_CHIP,
   SKILL_LABEL,
-  Skill,
   gameDayAvailable,
   ownCalendar,
   OWN_CALENDAR_MARGIN,
@@ -273,67 +273,6 @@ function NextRival({ teamId, away, date }: { teamId: string; away?: boolean; dat
 }
 
 const lastName = (p: PlayerProfile) => p.player.name.split(' ').slice(1).join(' ') || p.player.name;
-
-const CHIP: Record<Skill, string> = {
-  paint: 'bg-orange-100 text-orange-800 border-orange-200 dark:bg-orange-950 dark:text-orange-200 dark:border-orange-800',
-  mid: 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950 dark:text-teal-200 dark:border-teal-800',
-  three: 'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950 dark:text-violet-200 dark:border-violet-800',
-  reb: 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950 dark:text-blue-200 dark:border-blue-800',
-  ast: 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-200 dark:border-sky-800',
-  blk: 'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950 dark:text-indigo-200 dark:border-indigo-800',
-  stl: 'bg-green-50 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-200 dark:border-green-800',
-  def: 'bg-zinc-100 text-zinc-700 border-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:border-zinc-600',
-  score: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-800',
-};
-
-function Chips({ p, max, align = 'start' }: { p: PlayerProfile; max?: number; align?: 'start' | 'end' }) {
-  const { t } = usePrefs();
-  const list = max ? p.strengths.slice(0, max) : p.strengths;
-  if (!list.length && !p.poorFreeThrows && !p.noData && !p.fromSeason) return null;
-  return (
-    <div className={`flex flex-wrap gap-1 mt-1 ${align === 'end' ? 'justify-end' : ''}`}>
-      {list.map((k) => (
-        <span key={k} className={`inline-block text-[10.5px] font-semibold leading-none px-1.5 py-[3px] rounded-full border whitespace-nowrap ${CHIP[k]}`}>
-          {t(SKILL_CHIP[k])}
-        </span>
-      ))}
-      {p.poorFreeThrows && (
-        <span className="inline-block text-[10.5px] font-semibold leading-none px-1.5 py-[3px] rounded-full border whitespace-nowrap bg-rose-100 text-rose-700 border-rose-300 dark:bg-rose-950 dark:text-rose-200 dark:border-rose-800">
-          ⚠ {t('FT {pct}%', { pct: Math.round(p.ftp * 100) })}
-        </span>
-      )}
-      {p.noData && <span className="text-[10.5px] text-slate-400">{t('No stats this season')}</span>}
-      {p.fromSeason && (
-        <span className="text-[10.5px] text-slate-500 whitespace-nowrap" title={t('Did not play this season in real life: stats from his last season.')}>
-          {t('Stats {season}', { season: p.fromSeason })}
-        </span>
-      )}
-    </div>
-  );
-}
-
-function Ovr({ p, onEdit }: { p: PlayerProfile; onEdit?: () => void }) {
-  const { t } = usePrefs();
-  const cls = `inline-flex items-center justify-center min-w-7 h-[22px] px-1 rounded-md text-[13px] font-extrabold tabular-nums shrink-0 ${
-    p.ovr >= 90 ? 'bg-[#111827] text-[#fbbf24]' : p.ovr >= 80 ? 'bg-slate-200 text-slate-900' : 'bg-slate-100 text-slate-800'
-  } ${p.ovrFromUser ? 'ring-1 ring-brand-orange' : ''}`;
-  if (!onEdit)
-    return (
-      <span className={cls}>
-        {p.ovr}
-      </span>
-    );
-  return (
-    <button
-      type="button"
-      onClick={onEdit}
-      className={`${cls} cursor-pointer`}
-      title={p.ovrFromUser ? t('OVR from your 2K · tap to change') : t('Estimated OVR · tap to type the one in your 2K')}
-    >
-      {p.ovr}
-    </button>
-  );
-}
 
 /** Teams of a conference with a W-L before its places mean something. */
 export const MIN_RANKED = 8;
@@ -990,16 +929,6 @@ function GamesStrip({ m, selected, onSelect, onOpenCalendar }: {
   );
 }
 
-const KeyLine = ({ k }: { k: GameKey }) => {
-  const { t } = usePrefs();
-  return (
-    <div className="flex gap-2 py-1.5 text-[13.5px] leading-snug text-slate-800">
-      <span aria-hidden="true">{k.icon}</span>
-      <span>{t(k.text, k.vars)}</span>
-    </div>
-  );
-};
-
 /* ------------------------------------------------------------------ */
 /* A · Card in the Agenda                                              */
 /* ------------------------------------------------------------------ */
@@ -1092,106 +1021,6 @@ function Jersey({ p, teamId, home, size }: { p: PlayerProfile; teamId: string; h
         {label}
       </text>
     </svg>
-  );
-}
-
-/** Mirrored percentile bar of the duel: the winner of the row in his team colour. */
-function DuelBar({ v, other, color, right }: { v: number; other: number; color: string; right?: boolean }) {
-  return (
-    <div className={`flex-1 h-2 rounded-full bg-slate-100 flex ${right ? 'justify-start' : 'justify-end'}`}>
-      <div className="h-2 rounded-full" style={{ width: `${Math.max(2, v)}%`, background: color, opacity: v >= other ? 1 : 0.3 }} />
-    </div>
-  );
-}
-
-/**
- * A side's number in a head-to-head row (Starting five DNA, Star duel): the better side shows it
- * in a pill of its team's colour; the other side fades.
- */
-function WinNum({ v, win, color, right }: { v: number; win: boolean; color: string; right?: boolean }) {
-  return (
-    <span
-      className={`${right ? 'justify-self-start' : 'justify-self-end'} inline-flex items-center justify-center shrink-0 min-w-[26px] h-[20px] px-1 rounded-md text-[12px] tabular-nums ${
-        win ? 'font-extrabold shadow-xs' : 'font-semibold text-slate-400'
-      }`}
-      style={win ? { backgroundColor: color, color: luminance(color) > 0.45 ? '#0f172a' : '#fff' } : undefined}
-    >
-      {v}
-    </span>
-  );
-}
-
-/** The category name in the middle of a head-to-head row, with an arrow towards the better side. */
-function WinLabel({ a, b, ca, cb, className = '', children }: { a: number; b: number; ca: string; cb: string; className?: string; children: ReactNode }) {
-  return (
-    <span className={`text-center leading-tight ${a === b ? 'font-semibold text-slate-700' : 'font-bold text-slate-900'} ${className}`}>
-      <span className={`${a > b ? '' : 'invisible'} text-[9px] mr-0.5`} style={{ color: ca }} aria-hidden="true">◀</span>
-      {children}
-      <span className={`${b > a ? '' : 'invisible'} text-[9px] ml-0.5`} style={{ color: cb }} aria-hidden="true">▶</span>
-    </span>
-  );
-}
-
-/** The duel tip: who wins it, and what to do about each star. */
-function useDuelTip() {
-  const { t } = usePrefs();
-  return (d: StarDuel) => {
-    const [w, l] = d.wins;
-    const head =
-      w === l
-        ? t('Even duel {w}-{l}.', { w, l })
-        : t('Edge {name} {w}-{l}.', { name: lastName(w > l ? d.mine : d.theirs), w: Math.max(w, l), l: Math.min(w, l) });
-    const tips = [
-      d.danger && t(DANGER_TIP[d.danger], { name: lastName(d.theirs) }),
-      d.edge && t(EDGE_TIP[d.edge], { name: lastName(d.mine) }),
-    ].filter(Boolean);
-    return [head, ...tips].join(' ');
-  };
-}
-
-/** Full face-off of both stars, skill by skill (Game Day page). */
-function StarDuelCard({ d, myTeam, rival, season, myHome }: { d: StarDuel; myTeam: string; rival: string; season: SeasonId; myHome: boolean }) {
-  const { t } = usePrefs();
-  const { getLook } = useTeamLook();
-  const tip = useDuelTip();
-  const ca = getLook(myTeam)?.primary ?? '#334155';
-  const cb = getLook(rival)?.primary ?? '#334155';
-  const side = (p: PlayerProfile, right?: boolean) => (
-    <div className={`min-w-0 flex-1 leading-tight ${right ? 'text-right' : ''}`}>
-      <div className="text-[11.5px] text-slate-500 truncate">
-        {[firstName(p), p.player.pos].filter(Boolean).join(' · ')}
-      </div>
-      <b className="block text-[16px] text-slate-900 truncate">{lastName(p)}</b>
-      <div className="text-[12px] text-slate-500 tabular-nums truncate">
-        {t('{pts} pts', { pts: p.pts.toFixed(1) })} · {p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: p.reb.toFixed(1) }) : t('{n} ast', { n: p.ast.toFixed(1) })}
-      </div>
-    </div>
-  );
-  return (
-    <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-3" aria-label={t('Star duel')}>
-      <h2 className="font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500 mb-2.5">⭐ {t('Star duel')}</h2>
-      <div className="flex items-center gap-2.5 mb-2">
-        <Jersey p={d.mine} teamId={myTeam} home={myHome} size={54} />
-        {side(d.mine)}
-        {side(d.theirs, true)}
-        <Jersey p={d.theirs} teamId={rival} home={!myHome} size={54} />
-      </div>
-      <div className="space-y-1.5">
-        {d.rows.map(({ skill, a, b }) => (
-          <div key={skill} className="flex items-center gap-1.5 text-[13px]">
-            <span className="w-[30px] flex justify-end"><WinNum v={a} win={a > b} color={ca} /></span>
-            <DuelBar v={a} other={b} color={ca} />
-            <WinLabel a={a} b={b} ca={ca} cb={cb} className="w-[100px] text-[12.5px] whitespace-nowrap">{t(SKILL_CHIP[skill])}</WinLabel>
-            <DuelBar v={b} other={a} color={cb} right />
-            <span className="w-[30px] flex justify-start"><WinNum v={b} win={b > a} color={cb} right /></span>
-          </div>
-        ))}
-      </div>
-      <div className="mt-2.5 rounded-xl bg-slate-50 px-3 py-2 text-[13px] text-slate-700 leading-snug">{tip(d)}</div>
-      <p className="mt-1.5 text-[11px] text-slate-500 leading-snug">
-        {t('The best player of each starting five. Percentile against the real {season} league.', { season })}
-      </p>
-    </section>
   );
 }
 
@@ -1524,7 +1353,7 @@ function OvrEditor({ p, onSave, onClose }: { p: PlayerProfile; onSave: (v: numbe
     onClose();
   };
   return (
-    <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 flex flex-wrap items-center gap-2 text-[12.5px]">
+    <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5 flex flex-wrap items-center gap-2 text-[15px]">
       <span className="text-slate-600">{t('OVR of {name} in your 2K', { name: p.player.name })}</span>
       <input
         type="number"
@@ -1535,27 +1364,14 @@ function OvrEditor({ p, onSave, onClose }: { p: PlayerProfile; onSave: (v: numbe
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && commit()}
-        className="w-16 h-8 rounded-md border border-slate-300 bg-white px-2 text-slate-900 tabular-nums"
+        className="w-16 h-10 rounded-md border border-slate-300 bg-white px-2 text-slate-900 tabular-nums"
       />
-      <button type="button" onClick={commit} className="h-8 px-3 ui-go font-bold cursor-pointer">{t('Save')}</button>
+      <button type="button" onClick={commit} className="h-10 px-3 ui-go font-bold cursor-pointer">{t('Save')}</button>
       {p.ovrFromUser && (
         <button type="button" onClick={() => { onSave(null); onClose(); }} className="h-8 px-2 text-slate-500 underline cursor-pointer">
           {t('Use the estimate')}
         </button>
       )}
-    </div>
-  );
-}
-
-/** «For Pippen (injured)»: this starter covers an injured teammate you noted in the roster. */
-function Replaces({ p }: { p: PlayerProfile }) {
-  const { t } = usePrefs();
-  if (!p.replaces) return null;
-  const name = p.replaces.name.split(' ').slice(1).join(' ') || p.replaces.name;
-  return (
-    <div className="text-[11px] font-semibold text-red-700 truncate" title={t('Starts for {player} (injured)', { player: p.replaces.name })}>
-      <Cross className="inline w-3 h-3 -mt-0.5 mr-0.5" aria-hidden="true" />
-      {t('For {player}', { player: name })}
     </div>
   );
 }
@@ -1578,171 +1394,152 @@ function colorGap(x: string, y: string) {
   const [a, b] = [rgb(x), rgb(y)];
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
-const winnerOf = (p: PlayerProfile, q: PlayerProfile): 'a' | 'b' | null => (p.ovr > q.ovr ? 'a' : q.ovr > p.ovr ? 'b' : null);
-const onColor = (c: string) => (luminance(c) > 0.45 ? '#0f172a' : '#fff');
 
-/**
- * Tug of war: a bar from the centre towards the side that wins, longer the bigger the gap
- * (a gap of `scale` or more fills that half).
- */
-function TugBar({ a, b, ca, cb, scale, thin }: { a: number; b: number; ca: string; cb: string; scale: number; thin?: boolean }) {
-  const w = a > b ? 'a' : b > a ? 'b' : null;
-  const pct = w ? Math.min(50, (Math.abs(a - b) / scale) * 50 + 3) : 0;
-  return (
-    <div className={`relative ${thin ? 'h-2' : 'h-2.5'} rounded-full bg-slate-100`}>
-      {w && (
-        <div
-          className="absolute inset-y-0 rounded-full"
-          style={{ background: w === 'a' ? ca : cb, width: `${pct}%`, ...(w === 'a' ? { right: '50%' } : { left: '50%' }) }}
-        />
-      )}
-      <div className="absolute -inset-y-[3px] left-1/2 w-[2px] -translate-x-1/2 bg-slate-400 rounded" />
-    </div>
-  );
-}
-
-/** «◀ Bulls · You win 3 of 5 matchups · Knicks ▶»: which way each bar pulls. */
-function MatchupTally({ mine, theirs, myTeam, rival }: { mine: PlayerProfile[]; theirs: PlayerProfile[]; myTeam: string; rival: string }) {
-  const { t } = usePrefs();
-  const { getLook } = useTeamLook();
-  const { ca, cb } = useMatchupColors(myTeam, rival);
-  const pairs = mine.map((p, i) => [p, theirs[i]] as const).filter(([, q]) => q);
-  const wins = pairs.filter(([p, q]) => p.ovr > q.ovr).length;
-  return (
-    <div className="flex items-center justify-between gap-2 text-[12px] text-slate-500 mt-1.5 mb-0.5">
-      <span className="font-bold whitespace-nowrap truncate" style={{ color: ca }}>◀ {getLook(myTeam)?.name}</span>
-      <span className="text-center">
-        {t('You win')} <b className="tabular-nums" style={{ color: ca }}>{wins}</b> {t('of {n} matchups', { n: pairs.length })}
-      </span>
-      <span className="font-bold whitespace-nowrap truncate" style={{ color: cb }}>{getLook(rival)?.name} ▶</span>
-    </div>
-  );
-}
-
-/** One side of a matchup's top line: jersey, OVR (filled in the team colour when he wins) and name. */
-function DuelName({ p, teamId, home, win, color, right, onEdit }: {
-  p: PlayerProfile;
-  teamId: string;
-  home: boolean;
-  win: boolean;
-  color: string;
-  right?: boolean;
-  onEdit: () => void;
-}) {
-  const { t } = usePrefs();
-  return (
-    <div className={`min-w-0 flex items-center gap-1.5 sm:gap-2 ${right ? 'flex-row-reverse text-right' : ''}`}>
-      <span className="sm:hidden max-[379px]:hidden shrink-0"><Jersey p={p} teamId={teamId} home={home} size={26} /></span>
-      <span className="hidden sm:block shrink-0"><Jersey p={p} teamId={teamId} home={home} size={32} /></span>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onEdit();
-        }}
-        className={`inline-flex items-center justify-center min-w-[30px] h-[24px] px-1 rounded-md text-[13.5px] font-extrabold tabular-nums shrink-0 cursor-pointer ${
-          win ? '' : 'border-[1.5px] border-slate-300 bg-white text-slate-600'
-        } ${p.ovrFromUser ? 'ring-2 ring-brand-orange ring-offset-1' : ''}`}
-        style={win ? { backgroundColor: color, color: onColor(color) } : undefined}
-        title={p.ovrFromUser ? t('OVR from your 2K · tap to change') : t('Estimated OVR · tap to type the one in your 2K')}
-      >
-        {p.ovr}
-      </button>
-      <div className="min-w-0">
-        <b className={`block truncate leading-tight text-[13.5px] sm:text-[14.5px] ${win ? 'font-extrabold text-slate-900' : 'font-semibold text-slate-500'}`} title={p.player.name}>
-          <span className="sm:hidden">{lastName(p)}</span>
-          <span className="hidden sm:inline">{p.player.name}</span>
-        </b>
-        <Replaces p={p} />
-      </div>
-    </div>
-  );
-}
-
-/** What to do in this matchup: use your player's best edge, or stop the rival's. */
+/** What to do in a matchup: use your player's best edge, or stop the rival's. */
 function useMatchupTip() {
   const { t } = usePrefs();
-  return (d: StarDuel, winner: 'a' | 'b' | null) => {
+  return (d: StarDuel, gap: number) => {
     const edge = d.edge && t(EDGE_TIP[d.edge], { name: lastName(d.mine) });
     const danger = d.danger && t(DANGER_TIP[d.danger], { name: lastName(d.theirs) });
-    return (winner === 'b' ? danger || edge : edge || danger) || '';
+    return (gap < 0 ? danger || edge : edge || danger) || '';
   };
 }
 
-function Duel({ p, q, onSetOvr, myTeam, rival, myHome, open, onToggle }: {
-  p: PlayerProfile;
-  q: PlayerProfile;
-  onSetOvr: (id: string, v: number | null) => void;
-  myTeam: string;
-  rival: string;
-  myHome: boolean;
-  open: boolean;
-  onToggle: () => void;
-}) {
-  const { t } = usePrefs();
-  const [editing, setEditing] = useState<PlayerProfile | null>(null);
+/** The stars in large, the five matchups in rows, the DNA of both starting fives and the keys. */
+function PreviewDuels({ m, myTeam, rival, myHome, onMovePlayer }: { m: ReturnType<typeof useMatchup>; myTeam: string; rival: string; myHome: boolean; onMovePlayer?: MovePlayer }) {
+  const { t, lang, seasonShort } = usePrefs();
+  const { getLook } = useTeamLook();
   const { ca, cb } = useMatchupColors(myTeam, rival);
   const tipOf = useMatchupTip();
-  const w = winnerOf(p, q);
-  const wc = w === 'a' ? ca : w === 'b' ? cb : '#64748b';
-  const duel = useMemo(() => pairDuel(p, q), [p, q]);
-  const tip = tipOf(duel, w);
-  // The skills that matter in this matchup: the five where either player stands out most.
-  const rows = useMemo(() => [...duel.rows].sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b)).slice(0, 5), [duel]);
+  const [allSkills, setAllSkills] = useState(false);
+  const [openDuel, setOpenDuel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [dnaOpen, toggleDna] = useFold('ui-game-day-dna-open');
+  const n1 = (n: number) => n.toLocaleString(lang === 'es' ? 'es-ES' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const season = m.data ? statsSeason(m.data) : m.season;
+
+  const lines = (rows: StarDuel['rows']) => rows.map((r) => ({ label: t(SKILL_CHIP[r.skill]), a: r.a, b: r.b }));
+  const star = m.duel;
+  /** The skills that set the two stars apart the most. */
+  const apart = star && [...star.rows].sort((x, y) => Math.abs(y.a - y.b) - Math.abs(x.a - x.b)).slice(0, 4);
+  const starTip = star && tipOf(star, star.wins[0] - star.wins[1]);
+  const starSide = (p: PlayerProfile, teamId: string, home: boolean) => ({
+    name: lastName(p),
+    over: [firstName(p), p.player.pos].filter(Boolean).join(' · '),
+    line: p.noData
+      ? t('No stats this season')
+      : `${t('{pts} pts', { pts: n1(p.pts) })} · ${p.player.pos === 'C' || p.player.pos === 'PF' || p.reb > p.ast * 2 ? t('{n} reb', { n: n1(p.reb) }) : t('{n} ast', { n: n1(p.ast) })}`,
+    art: <Jersey p={p} teamId={teamId} home={home} size={84} />,
+  });
+
+  const pairs = m.mine.map((p, i) => [p, m.theirs[i]] as const).filter(([, q]) => q);
+  const wins = pairs.filter(([p, q]) => p.ovr > q.ovr).length;
+  const rowSide = (p: PlayerProfile, open: boolean) => {
+    const notes = [
+      p.replaces && (
+        <p key="for" className="du-hurt" title={t('Starts for {player} (injured)', { player: p.replaces.name })}>
+          <Cross className="inline w-3.5 h-3.5 -mt-0.5 mr-1" aria-hidden="true" />
+          {t('For {player}', { player: p.replaces.name.split(' ').slice(1).join(' ') || p.replaces.name })}
+        </p>
+      ),
+      open && p.strengths.length > 0 && <p key="good">{p.strengths.map((k) => t(SKILL_CHIP[k])).join(', ')}</p>,
+      open && p.poorFreeThrows && <p key="ft" className="du-hurt">{t('FT {pct}%', { pct: Math.round(p.ftp * 100) })}</p>,
+      open && p.noData && <p key="none">{t('No stats this season')}</p>,
+      open && p.fromSeason && <p key="from" title={t('Did not play this season in real life: stats from his last season.')}>{t('Stats {season}', { season: p.fromSeason })}</p>,
+    ].filter(Boolean);
+    return {
+      name: lastName(p),
+      value: p.ovr,
+      typed: p.ovrFromUser,
+      editTitle: p.ovrFromUser ? t('OVR from your 2K · tap to change') : t('Estimated OVR · tap to type the one in your 2K'),
+      onEdit: () => setEditing(editing === p.player.id ? null : p.player.id),
+      notes: notes.length ? notes : undefined,
+    };
+  };
+
+  const dna = [teamDna(m.mine), teamDna(m.theirs)] as const;
+  const dnaLines = DNA_SKILLS.map((k) => ({ label: t(SKILL_LABEL[k]), a: dna[0][k], b: dna[1][k] }));
+
   return (
-    <li className="py-2 border-t border-slate-100 first:border-t-0">
-      <div
-        role="button"
-        tabIndex={0}
-        aria-expanded={open}
-        onClick={onToggle}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onToggle();
-          }
-        }}
-        className="cursor-pointer"
-        title={t('Tap to compare them skill by skill')}
-      >
-        <div className="grid grid-cols-[1fr_auto_1fr] gap-1.5 items-center">
-          <DuelName p={p} teamId={myTeam} home={myHome} win={w === 'a'} color={ca} onEdit={() => setEditing(editing === p ? null : p)} />
-          <span className="font-condensed text-[12.5px] font-extrabold text-[#fff] bg-slate-400 rounded-[5px] px-1.5 py-0.5 leading-none">{slotOf(p)}</span>
-          <DuelName p={q} teamId={rival} home={!myHome} win={w === 'b'} color={cb} right onEdit={() => setEditing(editing === q ? null : q)} />
-        </div>
-        <div className="mt-2 mb-1">
-          <TugBar a={p.ovr} b={q.ovr} ca={ca} cb={cb} scale={22} />
-        </div>
-        <div className="flex items-start gap-1.5">
-          <p className="flex-1 text-center text-[12px] leading-snug text-slate-600">
-            <b className="tabular-nums" style={{ color: wc }}>
-              {w ? `+${Math.abs(p.ovr - q.ovr)} ${lastName(w === 'a' ? p : q)}` : t('Even')}
-            </b>
-            {tip && <> · {tip}</>}
-          </p>
-          <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-        </div>
-      </div>
-      {editing && <OvrEditor key={editing.player.id} p={editing} onSave={(v) => onSetOvr(editing.player.id, v)} onClose={() => setEditing(null)} />}
-      {open && (
-        <div className="mt-1.5">
-          <div className="grid grid-cols-2 gap-2">
-            <div className="min-w-0"><Chips p={p} /></div>
-            <div className="min-w-0"><Chips p={q} align="end" /></div>
-          </div>
-          <div className="mt-1.5 rounded-xl bg-slate-50 px-2.5 py-2 space-y-1.5">
-            {rows.map(({ skill, a, b }) => (
-              <div key={skill} className="grid grid-cols-[76px_24px_1fr_24px] sm:grid-cols-[110px_28px_1fr_28px] gap-1.5 items-center text-[12px]">
-                <span className="font-semibold text-slate-700 truncate">{t(SKILL_CHIP[skill])}</span>
-                <b className="text-right tabular-nums" style={{ color: a > b ? ca : '#94a3b8' }}>{a}</b>
-                <TugBar a={a} b={b} ca={ca} cb={cb} scale={40} thin />
-                <b className="tabular-nums" style={{ color: b > a ? cb : '#94a3b8' }}>{b}</b>
-              </div>
-            ))}
-          </div>
-        </div>
+    <DuelColors a={ca} b={cb}>
+      {star && apart && (
+        <section aria-label={t('Star duel')}>
+          <RosterHead title={t('Star duel')} />
+          <RosterBox>
+            <DuelPoster a={starSide(star.mine, myTeam, myHome)} b={starSide(star.theirs, rival, !myHome)} mid={star.wins.join('-')} />
+            <DuelLines items={lines(allSkills ? star.rows : apart)} />
+            {star.rows.length > apart.length && (
+              <DuelMore open={allSkills} label={allSkills ? t('Show fewer') : t('See all {n} skills', { n: star.rows.length })} onToggle={() => setAllSkills(!allSkills)} />
+            )}
+            {starTip && <DuelSay>{starTip}</DuelSay>}
+          </RosterBox>
+          <p className="du-foot">{t('The best player of each starting five. Percentile against the real {season} league.', { season })}</p>
+        </section>
       )}
-    </li>
+
+      <section aria-label={t('Matchups by position')}>
+        <RosterHead title={t('Matchups by position')} note={`${t('You win')} ${wins} ${t('of {n} matchups', { n: pairs.length })}`} />
+        <RosterBox>
+          <DuelRows>
+            {pairs.map(([p, q]) => {
+              const id = p.player.id;
+              const open = openDuel === id;
+              const duel = pairDuel(p, q);
+              const edited = [p, q].find((x) => x.player.id === editing);
+              return (
+                <DuelRow
+                  key={id}
+                  a={rowSide(p, open)}
+                  b={rowSide(q, open)}
+                  mid={slotOf(p)}
+                  tip={tipOf(duel, p.ovr - q.ovr) || (p.ovr === q.ovr ? t('Even') : `+${Math.abs(p.ovr - q.ovr)} ${lastName(p.ovr > q.ovr ? p : q)}`)}
+                  star={star?.mine.player.id === id && star.theirs.player.id === q.player.id ? t('Star duel') : undefined}
+                  open={open}
+                  title={t('Tap to compare them skill by skill')}
+                  onToggle={() => setOpenDuel(open ? null : id)}
+                >
+                  {edited && <div className="px-3 pb-3"><OvrEditor key={edited.player.id} p={edited} onSave={(v) => m.setOvr(edited.player.id, v)} onClose={() => setEditing(null)} /></div>}
+                  {/* The five skills where either player stands out most */}
+                  {open && <DuelLines soft items={lines([...duel.rows].sort((x, y) => Math.max(y.a, y.b) - Math.max(x.a, x.b)).slice(0, 5))} />}
+                </DuelRow>
+              );
+            })}
+          </DuelRows>
+        </RosterBox>
+        <div className="du-foot">
+          <LineupPhotoButton m={m} onMovePlayer={onMovePlayer} />
+          <p>{t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')}</p>
+          <LineupNote m={m} />
+        </div>
+      </section>
+
+      <section aria-label={t('Starting five DNA')}>
+        <RosterHead title={t('Starting five DNA')} note={t('{a}-{b} in categories', { a: dnaLines.filter((x) => x.a > x.b).length, b: dnaLines.filter((x) => x.b > x.a).length })} />
+        <RosterBox>
+          {dnaOpen && (
+            <>
+              <DuelTeams a={getLook(myTeam)?.name ?? myTeam} b={getLook(rival)?.name ?? rival} />
+              <DuelLines items={dnaLines} />
+            </>
+          )}
+          <DuelMore open={dnaOpen} label={t(dnaOpen ? 'Fold' : 'Open')} onToggle={toggleDna} />
+        </RosterBox>
+        {dnaOpen && (
+          <p className="du-foot">
+            {t('Percentile against the real league in {season} (0–99), average of the starters. Paint, mid-range, threes and defense are estimates from Wikipedia averages.', { season: seasonShort(season) })}
+          </p>
+        )}
+      </section>
+
+      {m.keys.length > 0 && (
+        <section aria-label={t('Keys to the game')}>
+          <RosterHead title={t('Keys to the game')} />
+          <RosterBox>
+            <DuelKeys items={m.keys.map((k) => t(k.text, k.vars))} />
+          </RosterBox>
+        </section>
+      )}
+    </DuelColors>
   );
 }
 
@@ -1756,12 +1553,10 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
   onMovePlayer?: MovePlayer;
 }) {
   const { t, seasonShort } = usePrefs();
-  const { getLook } = useTeamLook();
   const [selected, setSelected] = useState<string | null>(focusDay ?? null);
   const m = useMatchup(state, selected, onSetDay);
   const special = useSpecialGame(m);
   const fmt = useDateFmt();
-  const [openDuel, setOpenDuel] = useState<string | null>(null);
   // The Agenda moved to another day (beside this page on PCs and landscape tablets, or from
   // the calendar): drop the game picked by hand so the preview follows the next game again.
   const [shownDay, setShownDay] = useState(m.day);
@@ -1852,7 +1647,6 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
     </>
   );
 
-  const [dnaOpen, toggleDna] = useFold('ui-game-day-dna-open');
   const calendarSheet = (
     <>
       {calendarOpen && (
@@ -1888,11 +1682,6 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
     );
   }
 
-  const dnaMine = teamDna(m.mine);
-  const dnaTheirs = teamDna(m.theirs);
-  const myColor = getLook(m.myTeam)?.primary ?? '#64748b';
-  const theirColor = getLook(m.rival)?.primary ?? '#94a3b8';
-  const sectionTitle = 'font-condensed text-[12px] font-bold uppercase tracking-[0.14em] text-slate-500';
   const focus = m.focus;
   const { run } = m.playoffs;
   /** Which game of your series this is, played or next (0 = none). */
@@ -1969,88 +1758,7 @@ export function GameDayPage({ state, focusDay, onBack, onSetDay, onMovePlayer }:
 
       {m.game.result && m.allGames[focus] && <GameStatsCard key={focus} game={m.game} myTeam={m.myTeam} season={m.season} rosters={m.rosters} onSave={(stats, box) => m.setStats(focus, stats, box)} />}
 
-      {m.duel && m.rival && <StarDuelCard d={m.duel} myTeam={m.myTeam} rival={m.rival} season={statsSeason(m.data)} myHome={!m.game.away} />}
-
-      <section className={`rounded-2xl border border-slate-200 bg-white px-3.5 mb-3 ${dnaOpen ? 'py-3' : 'py-1.5'}`} aria-label={t('Starting five DNA')}>
-        <button type="button" onClick={toggleDna} aria-expanded={dnaOpen} className="w-full flex items-center gap-2 min-h-8 cursor-pointer text-left">
-          <h2 className={`${sectionTitle} flex-1`}>{t('Starting five DNA')}</h2>
-          {!dnaOpen && (
-            <span className="text-[12px] text-slate-600 whitespace-nowrap">
-              {t('{a}-{b} in categories', { a: DNA_SKILLS.filter((k) => dnaMine[k] > dnaTheirs[k]).length, b: DNA_SKILLS.filter((k) => dnaTheirs[k] > dnaMine[k]).length })}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-0.5 text-[12px] font-semibold text-slate-700 shrink-0">
-            {dnaOpen ? t('Fold') : t('Open')}
-            <ChevronDown className={`w-4 h-4 transition-transform ${dnaOpen ? 'rotate-180' : ''}`} />
-          </span>
-        </button>
-        {dnaOpen && (
-        <>
-        <ul className="mt-1.5">
-          {DNA_SKILLS.map((k) => {
-            const a = dnaMine[k];
-            const b = dnaTheirs[k];
-            const num = (v: number, win: boolean, color: string, right?: boolean) => <WinNum v={v} win={win} color={color} right={right} />;
-            return (
-              <li key={k} className="grid grid-cols-[30px_1fr_96px_1fr_30px] sm:grid-cols-[32px_1fr_120px_1fr_32px] items-center gap-1.5 my-1.5">
-                {num(a, a > b, myColor)}
-                <div className="h-2 rounded bg-slate-100 flex justify-end overflow-hidden">
-                  <div className="h-full rounded" style={{ width: `${a}%`, backgroundColor: myColor, opacity: a >= b ? 1 : 0.3 }} />
-                </div>
-                <WinLabel a={a} b={b} ca={myColor} cb={theirColor} className="text-[11.5px]">{t(SKILL_LABEL[k])}</WinLabel>
-                <div className="h-2 rounded bg-slate-100 overflow-hidden">
-                  <div className="h-full rounded" style={{ width: `${b}%`, backgroundColor: theirColor, opacity: b >= a ? 1 : 0.3 }} />
-                </div>
-                {num(b, b > a, theirColor, true)}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="text-[11px] text-slate-400 mt-1.5 leading-snug">
-          {t('Percentile against the real league in {season} (0–99), average of the starters. Paint, mid-range, threes and defense are estimates from Wikipedia averages.', { season: seasonShort(statsSeason(m.data)) })}
-        </p>
-        </>
-        )}
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-white px-3.5 pt-3 pb-1 mb-3" aria-label={t('Matchups by position')}>
-        <div className="flex items-center justify-between gap-2">
-          <h2 className={sectionTitle}>{t('Matchups by position')}</h2>
-          <LineupPhotoButton m={m} onMovePlayer={onMovePlayer} />
-        </div>
-        <MatchupTally mine={m.mine} theirs={m.theirs} myTeam={m.myTeam!} rival={m.rival!} />
-        <ul className="mt-1">
-          {m.mine.map((p, i) =>
-            m.theirs[i] ? (
-              <Duel
-                key={p.player.id}
-                p={p}
-                q={m.theirs[i]}
-                onSetOvr={m.setOvr}
-                myTeam={m.myTeam!}
-                rival={m.rival!}
-                myHome={!m.game!.away}
-                open={openDuel === slotOf(p)}
-                onToggle={() => setOpenDuel(openDuel === slotOf(p) ? null : slotOf(p))}
-              />
-            ) : null
-          )}
-        </ul>
-        <p className="text-[11px] text-slate-400 pb-2 leading-snug flex items-start gap-1">
-          <Pencil className="w-3 h-3 mt-0.5 shrink-0" />
-          {t('OVR is estimated from real stats (the app has no 2K ratings). Tap it to type the one in your 2K.')} {t('Tap a matchup to compare them skill by skill.')}
-        </p>
-        <LineupNote m={m} />
-      </section>
-
-      {m.keys.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white px-3.5 py-3 mb-6" aria-label={t('Keys to the game')}>
-          <h2 className={`${sectionTitle} mb-1`}>{t('Keys to the game')}</h2>
-          {m.keys.map((k) => (
-            <KeyLine key={k.text} k={k} />
-          ))}
-        </section>
-      )}
+      <PreviewDuels key={focus} m={m} myTeam={myTeam} rival={m.rival} myHome={!m.game.away} onMovePlayer={onMovePlayer} />
       {editor}
     </div>
     </JerseySeason.Provider>
