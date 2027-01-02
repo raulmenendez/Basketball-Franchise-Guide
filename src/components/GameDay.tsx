@@ -963,8 +963,8 @@ function Upcoming({ list }: { list: [string, Game][] }) {
 }
 
 
-const initials = (p: PlayerProfile) =>
-  p.player.name
+export const initials = (name: string) =>
+  name
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -991,16 +991,21 @@ const JerseySeason = createContext<SeasonId | null>(null);
  * the team colour away, as in 2K. Initials only when no roster gives his number.
  */
 function Jersey({ p, teamId, home, size }: { p: PlayerProfile; teamId: string; home: boolean; size: number }) {
-  const { getLook } = useTeamLook();
   const season = useContext(JerseySeason);
-  const look = getLook(teamId);
+  const label = jerseyFor(ERA.id, p.player.name, teamId, season ?? undefined) || p.player.jersey?.trim() || initials(p.player.name);
+  return <JerseyArt label={label} teamId={teamId} home={home} size={size} />;
+}
+
+/** A jersey in the colours of a team, white at home, with what it says on it. */
+export function JerseyArt({ label, teamId, season, home, size }: { label: string; teamId: string; /** The looks of that season, when it is not the one being played. */ season?: SeasonId; home: boolean; size: number }) {
+  const { getLook } = useTeamLook();
+  const look = getLook(teamId, season);
   const primary = look?.primary ?? '#334155';
   const secondary = look?.secondary ?? '#94a3b8';
   const light = luminance(primary) > 0.45;
   const kit = home
     ? { body: '#ffffff', edge: '#cbd5e1', num: light ? secondary : primary, outline: light ? primary : secondary, trim: light ? secondary : primary }
     : { body: primary, edge: primary, num: light ? '#111827' : '#ffffff', outline: secondary, trim: secondary };
-  const label = jerseyFor(ERA.id, p.player.name, teamId, season ?? undefined) || p.player.jersey?.trim() || initials(p);
   const fontSize = label.length > 2 ? 26 : label.length > 1 ? 36 : 42;
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className="shrink-0" style={{ filter: 'drop-shadow(0 1px 2px #0004)' }} aria-hidden>

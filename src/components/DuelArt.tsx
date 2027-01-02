@@ -134,6 +134,46 @@ export function DuelRow({ a, b, mid, tip, star, open, title, onToggle, children 
 
 export const DuelRows = ({ children }: { children: ReactNode }) => <ul className="du-rows">{children}</ul>;
 
+/** The best mark of each side in a row, the better one on its colour. Nothing opens. */
+export const DuelMarks = ({ items }: { items: { label: string; a?: { name: string; value: number }; b?: { name: string; value: number } }[] }) => (
+  <ul className="du-rows">
+    {items.map(({ label, a, b }) => {
+      const gap = (a?.value ?? 0) - (b?.value ?? 0);
+      const name = (s?: { name: string }) => <em className={s && fit(s.name)}>{s?.name ?? ''}</em>;
+      return (
+        <li key={label}>
+          <div className="du-row still" style={{ '--gap': Math.max(-10, Math.min(10, gap)) } as CSSProperties}>
+            <div className={`a ${a && gap >= 0 ? 'win' : ''}`}><strong className="du-num">{a?.value ?? '–'}</strong>{name(a)}</div>
+            <div className={`b ${b && gap <= 0 ? 'win' : ''}`}>{name(b)}<strong className="du-num">{b?.value ?? '–'}</strong></div>
+            <u>{label}</u>
+          </div>
+        </li>
+      );
+    })}
+  </ul>
+);
+
+/** Facts of both sides as text, the better one on its colour. */
+export const DuelFacts = ({ items }: { items: { label: string; a: string; b: string; best?: 'a' | 'b' }[] }) => (
+  <ul className="du-facts">
+    {items.map(({ label, a, b, best }) => (
+      <li key={label}>
+        <b className={best === 'a' ? 'a' : undefined}><i>{a}</i></b>
+        <span>{label}</span>
+        <b className={best === 'b' ? 'b' : undefined}><i>{b}</i></b>
+      </li>
+    ))}
+  </ul>
+);
+
+/** One thing in large, what it means and a button. */
+export const DuelResult = ({ title, text, action }: { title?: string; text: string; action?: { label: string; icon: ReactNode; onClick: () => void } }) => (
+  <div className="du-result">
+    <p>{title && <b>{title}</b>}{text}</p>
+    {action && <button type="button" className="ui-go" onClick={action.onClick}>{action.icon}{action.label}</button>}
+  </div>
+);
+
 /** What to do, in order. */
 export const DuelKeys = ({ items }: { items: string[] }) => (
   <ol className="du-keys">
