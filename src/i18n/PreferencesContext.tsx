@@ -3,6 +3,7 @@ import { isCurrentSeason, SEASONS } from '../data/era';
 import { RetirementTier, SeasonId, TradeSignificance } from '../types/nba';
 import { ES } from './es';
 import { ERA_NOTES_ES } from './esData';
+import { ES_SLIDERS } from './esSliders';
 
 export type Lang = 'en' | 'es';
 export type Theme = 'light' | 'dark';
@@ -168,7 +169,7 @@ export function PreferencesProvider({ children }: { children: ReactNode }) {
     const locale = isEs ? 'es-ES' : 'en-US';
 
     const t = (text: string, vars?: Vars) =>
-      interpolate(isEs ? (ES[text] ?? text) : text, vars);
+      interpolate(isEs ? (ES[text] ?? ES_SLIDERS[text] ?? text) : text, vars);
 
     const formatDate = (iso: string, style: 'short' | 'long' = 'short') => {
       const d = iso.length === 10 ? new Date(`${iso}T12:00:00`) : new Date(iso);

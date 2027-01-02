@@ -29,12 +29,15 @@ export function SyncPhotosButton({
   onSetDay,
   onMovePlayer,
   ask,
+  big,
 }: {
   state: LeagueLedgerState;
   onSetDay: (day: string) => void;
   onMovePlayer?: MovePlayer;
   /** Other words for the button, when it asks for one screen. */
   ask?: { title: string; text: string };
+  /** Large buttons, for the Data and league page. */
+  big?: boolean;
 }) {
   const { t } = usePrefs();
   const touch = useTouch();
@@ -50,6 +53,18 @@ export function SyncPhotosButton({
     <>
       <input ref={input} type="file" accept="image/*" multiple className="hidden" onChange={onFiles} />
       <input ref={camera} type="file" accept="image/*" capture="environment" className="hidden" onChange={onFiles} />
+      {big ? (
+        <div className={touch ? 'cf-two' : 'grid'}>
+          <button type="button" className="cf-btn ui-go" onClick={() => (touch ? camera : input).current?.click()}>
+            <Camera size={19} aria-hidden="true" /> {touch ? t('Take a photo') : t('Sync with photos')}
+          </button>
+          {touch && (
+            <button type="button" className="cf-btn" onClick={() => input.current?.click()}>
+              <Images size={19} aria-hidden="true" /> {t('Gallery')}
+            </button>
+          )}
+        </div>
+      ) : (
       <div className="mt-2.5 flex items-stretch rounded-xl border border-slate-200 bg-white overflow-hidden">
         <button
           type="button"
@@ -78,6 +93,7 @@ export function SyncPhotosButton({
           </button>
         )}
       </div>
+      )}
       {files && <SyncSheet state={state} onSetDay={onSetDay} onMovePlayer={onMovePlayer} files={files} onClose={() => setFiles(null)} />}
     </>
   );

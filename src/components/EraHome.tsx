@@ -1,7 +1,7 @@
 import { CheckCircle2, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
 import { type CoverAction, CoverHero, CoverTile, CoverTiles } from './CoverArt';
-import { EraArt } from './EraArt';
+import { EraArt, ERA_COLORS } from './EraArt';
 import { ResetEraDialog } from './ResetEraDialog';
 import type { ActiveTab } from './TopBar';
 import { ERA_DATASETS, EraId } from '../data/eras';
@@ -14,15 +14,15 @@ import { notedResults, standingsNow } from '../utils/standings';
 import { openSources } from './SourcesDialog';
 
 /** Every MyNBA era in NBA 2K (eras debuted in 2K23; later editions added more), in chronological order. */
-type HomeEra = { id: EraId; start: string; name: string; from: string; to: string };
+type HomeEra = { id: EraId; start: string; name: string };
 
 const HOME_ERAS: HomeEra[] = [
-  { id: 'magic', start: '1983–84', name: 'Magic vs. Bird', from: '#5b3a8c', to: '#2e1d4d' },
-  { id: 'jordan', start: '1991–92', name: 'Jordan Era', from: '#c8102e', to: '#3a0a12' },
-  { id: 'kobe', start: '2002–03', name: 'Kobe Era', from: '#4b2a7b', to: '#1b1030' },
-  { id: 'lebron', start: '2010–11', name: 'LeBron Era', from: '#8a1c3c', to: '#2a0a14' },
-  { id: 'steph', start: '2016–17', name: 'Steph Era', from: '#1d4fa0', to: '#0b1e45' },
-  { id: 'modern', start: '2026–27', name: 'Current Season', from: '#1f8a8a', to: '#0b2e33' },
+  { id: 'magic', start: '1983–84', name: 'Magic vs. Bird' },
+  { id: 'jordan', start: '1991–92', name: 'Jordan Era' },
+  { id: 'kobe', start: '2002–03', name: 'Kobe Era' },
+  { id: 'lebron', start: '2010–11', name: 'LeBron Era' },
+  { id: 'steph', start: '2016–17', name: 'Steph Era' },
+  { id: 'modern', start: '2026–27', name: 'Current Season' },
 ];
 
 type Save = {
@@ -171,8 +171,7 @@ export function EraHome({
           <CoverHero
             title={main.name}
             sub={save ? (save.team ?? moves(save.done)) : main.id === 'modern' ? main.start : t('Starts in {season}', { season: main.start })}
-            from={main.from}
-            to={main.to}
+            {...ERA_COLORS[main.id]}
             art={<EraArt id={main.id} />}
             pill={save ? t('Your save') : t('Start here')}
             facts={facts}
@@ -190,8 +189,7 @@ export function EraHome({
               key={e.id}
               title={e.name}
               sub={e.save ? [e.save.team, dayOf(e.save)].filter((x): x is string => !!x) : [e.id === 'modern' ? e.start : t('Since {season}', { season: e.start })]}
-              from={e.from}
-              to={e.to}
+              {...ERA_COLORS[e.id]}
               art={<EraArt id={e.id} />}
               pill={e.save ? t('In progress') : undefined}
               label={label(e)}

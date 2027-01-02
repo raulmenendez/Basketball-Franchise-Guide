@@ -1,10 +1,9 @@
-import { Check, ImagePlus, Loader2, Trash2, Upload } from 'lucide-react';
+import { Loader2, Trash2, Upload } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { TEAMS } from '../data/era';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { useMyTeam } from '../myTeam';
 import { LEAGUE } from '../leagueLogo';
-import { LeagueLogoImporter } from './LeagueLogoImporter';
 import { BulkImportResult, importLogosFromZip, useBigLogo, useTeamLook } from '../teamLook';
 
 /**
@@ -43,7 +42,7 @@ export function LogoImporter() {
   };
 
   return (
-    <div className="space-y-2">
+    <div className="cf-act">
       <input
         ref={inputRef}
         type="file"
@@ -55,117 +54,83 @@ export function LogoImporter() {
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          disabled={importing}
-          onClick={() => inputRef.current?.click()}
-          className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer disabled:opacity-50"
-        >
-          {importing ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-          ) : (
-            <Upload className="w-3.5 h-3.5" />
-          )}
-          {importing && progress
-            ? t('Importing logos… {done} of {total}', { done: progress.done, total: progress.total })
-            : t('Import team logos (.zip)')}
-        </button>
-
-        {logoCount > 0 && (
-          <>
-            <span className="text-xs text-slate-500">
-              <ImagePlus className="w-3.5 h-3.5 inline mr-1" />
-              {t('{n} logos loaded', { n: logoCount })}
-              {' · '}
-              {t('{n} of {total} teams with logo in {season}', { n: teamsWithLogo(), total: TEAMS.length, season: season ?? '' })}
-            </span>
-            {!removing && (
-              <button
-                type="button"
-                disabled={importing}
-                onClick={() => setRemoving(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 min-h-10 sm:min-h-9 rounded-md border border-red-200 bg-white hover:bg-red-50 text-xs font-medium text-red-700 cursor-pointer disabled:opacity-50"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                {t('Remove all logos')}
-              </button>
-            )}
-          </>
-        )}
-      </div>
-
-      {small && !removing && !result && <p className="text-xs text-slate-600">{t('Import your ZIP again to see the logo of your team sharper at the top.')}</p>}
-
-      {removing && logoCount > 0 && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-slate-700">
-          <span className="basis-full sm:basis-auto">{t('Remove the logos from this device? They are gone from every era.')}</span>
-          <button
-            type="button"
-            onClick={() => {
-              clearAllLogos();
-              setResult(null);
-              setRemoving(false);
-            }}
-            className="px-3 min-h-10 sm:min-h-9 rounded-md border border-red-200 bg-white font-semibold text-red-700 cursor-pointer"
-          >
-            {t('Yes, remove')}
-          </button>
-          <button
-            type="button"
-            onClick={() => setRemoving(false)}
-            className="px-3 min-h-10 sm:min-h-9 rounded-md border border-slate-200 bg-white font-medium text-slate-700 cursor-pointer"
-          >
-            {t('Cancel')}
-          </button>
-        </div>
+      {logoCount > 0 && (
+        <p>
+          <strong>{t('{n} logos loaded', { n: logoCount })}</strong>
+          {' · '}
+          {t('{n} of {total} teams with logo in {season}', { n: teamsWithLogo(), total: TEAMS.length, season: season ?? '' })}
+        </p>
       )}
+      <button type="button" disabled={importing} onClick={() => inputRef.current?.click()} className="cf-btn ui-go">
+        {importing ? <Loader2 size={19} className="animate-spin" /> : <Upload size={19} />}
+        {importing && progress
+          ? t('Importing logos… {done} of {total}', { done: progress.done, total: progress.total })
+          : t('Import team logos (.zip)')}
+      </button>
+
+      {small && !removing && !result && <p>{t('Import your ZIP again to see the logo of your team sharper at the top.')}</p>}
 
       {result && (
-        <div
-          className={`text-xs rounded-md px-3 py-2 ${
-            result.error
-              ? 'bg-red-50 text-red-700'
-              : result.imported > 0 || result.league
-                ? 'bg-emerald-50 text-emerald-700'
-                : 'bg-amber-50 text-amber-700'
-          }`}
-        >
+        <p role="status" className={result.error ? 'bad' : result.imported > 0 || result.league ? 'good' : ''}>
           {result.error ? (
             t('Error importing logos: {msg}', { msg: result.error })
           ) : (
             <>
-              <Check className="w-3.5 h-3.5 inline mr-1" />
               {(result.imported > 0 || !result.league) && t('{n} logos imported successfully.', { n: result.imported })}
               {result.league && `${result.imported > 0 ? ' ' : ''}${t('{league} logo saved.', { league: LEAGUE.name })}`}
               {result.skipped.length > 0 && (
-                <span className="ml-1 text-amber-600">
-                  {t('{n} files skipped (unrecognized team name).', { n: result.skipped.length })}{' '}
-                  <span className="break-all">
-                    {result.skipped.slice(0, 5).join(', ')}
-                    {result.skipped.length > 5 ? '…' : ''}
-                  </span>
+                <span className="break-words">
+                  {' '}
+                  {t('{n} files skipped (unrecognized team name).', { n: result.skipped.length })} {result.skipped.slice(0, 5).join(', ')}
+                  {result.skipped.length > 5 ? '…' : ''}
                 </span>
               )}
             </>
           )}
+        </p>
+      )}
+
+      {logoCount > 0 && !removing && (
+        <button type="button" disabled={importing} onClick={() => setRemoving(true)} className="cf-btn danger">
+          <Trash2 size={19} />
+          {t('Remove all logos')}
+        </button>
+      )}
+      {removing && logoCount > 0 && (
+        <div role="alert" className="grid gap-2.5">
+          <p>{t('Remove the logos from this device? They are gone from every era.')}</p>
+          <div className="cf-two">
+            <button
+              type="button"
+              onClick={() => {
+                clearAllLogos();
+                setResult(null);
+                setRemoving(false);
+              }}
+              className="cf-btn danger"
+            >
+              {t('Yes, remove')}
+            </button>
+            <button type="button" onClick={() => setRemoving(false)} className="cf-btn">
+              {t('Cancel')}
+            </button>
+          </div>
         </div>
       )}
 
-      <div className="text-[11px] text-slate-500 leading-relaxed max-w-lg space-y-1">
+      <details>
+        <summary>{t('How to prepare the ZIP')}</summary>
         <p>
           {t('Upload a .zip with one image per logo, named team-name-from-to (years in which the season ends). One zip serves every era, including moved or renamed teams.')}
         </p>
-        <ul className="font-mono text-[10.5px] text-slate-600 space-y-0.5">
-          <li>seattle-supersonics-1996-2001.png</li>
-          <li>oklahoma-city-thunder-2009-present.png</li>
-          <li>kansas-city-kings-1976-1985.png</li>
-          <li>chicago-bulls.png <span className="font-sans text-slate-500">{t('(no years: every season)')}</span></li>
+        <ul>
+          <li><code>seattle-supersonics-1996-2001.png</code></li>
+          <li><code>oklahoma-city-thunder-2009-present.png</code></li>
+          <li><code>kansas-city-kings-1976-1985.png</code></li>
+          <li><code>chicago-bulls.png</code> {t('(no years: every season)')}</li>
         </ul>
         <p>{t('The images are saved on this device only and never uploaded to the server.')}</p>
-      </div>
-
-      <LeagueLogoImporter />
+      </details>
     </div>
   );
 }

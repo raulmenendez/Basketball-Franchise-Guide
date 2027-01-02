@@ -41,22 +41,22 @@ export function CrestEditor({ teamId }: { teamId: string }) {
       <button
         type="button"
         onClick={() => inputRef.current?.click()}
-        className="inline-flex items-center gap-1 min-h-8 text-xs font-medium text-red-700 hover:underline cursor-pointer"
+        className="inline-flex items-center gap-1 min-h-10 text-[15px] font-medium text-red-700 hover:underline cursor-pointer"
       >
-        <ImagePlus className="w-3.5 h-3.5" />
+        <ImagePlus className="w-4 h-4" />
         {custom ? t('Change crest image') : t('Use my own crest image')}
       </button>
       {custom && (
         <button
           type="button"
           onClick={() => clearLogo(teamId)}
-          className="inline-flex items-center gap-1 min-h-8 text-xs font-medium text-slate-600 hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 min-h-10 text-[15px] font-medium text-slate-600 hover:underline cursor-pointer"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
+          <RotateCcw className="w-4 h-4" />
           {t('Back to team colors')}
         </button>
       )}
-      {error && <span className="w-full text-xs text-red-700">{error}</span>}
+      {error && <span className="w-full text-[15px] text-red-700">{error}</span>}
     </div>
   );
 }

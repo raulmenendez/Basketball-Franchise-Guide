@@ -3,9 +3,6 @@ import { useRef, useState } from 'react';
 import { usePrefs } from '../i18n/PreferencesContext';
 import { LEAGUE, clearLeagueLogo, importLeagueLogo, useLeagueLogo } from '../leagueLogo';
 
-const button =
-  'inline-flex items-center gap-1.5 px-3 py-2 min-h-10 sm:min-h-9 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer disabled:opacity-50';
-
 /** Optional: the logo of the league, from a picture or a zip on this device. It goes on the real league and on yours. */
 export function LeagueLogoImporter() {
   const { t } = usePrefs();
@@ -33,49 +30,49 @@ export function LeagueLogoImporter() {
   };
 
   return (
-    <div className="mt-4 pt-4 border-t border-slate-200 flex items-center gap-4">
-      {logo && <img src={logo} alt={LEAGUE.name} className="shrink-0 w-16 h-[72px] object-contain" />}
-      <div className="min-w-0 space-y-2">
-        <h3 className="text-sm font-bold text-slate-900">{t('{league} logo', { league: LEAGUE.name })}</h3>
-        <p className="text-xs text-slate-600">
-          {t('It shows on the real league and on yours. Upload a picture, or a ZIP with one named {file}.', { file })}
-        </p>
-        <input
-          ref={input}
-          type="file"
-          accept="image/*,.zip,application/zip,application/x-zip-compressed"
-          className="hidden"
-          onChange={(e) => {
-            void onFile(e.target.files?.[0]);
-            e.target.value = '';
-          }}
-        />
-        <div className="flex flex-wrap gap-2">
-          <button type="button" disabled={busy} onClick={() => input.current?.click()} className={button}>
-            {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
-            {logo ? t('Change the logo') : t('Upload the logo')}
-          </button>
-          {logo && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                setMessage(null);
-                void clearLeagueLogo();
-              }}
-              className={button}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-              {t('Remove')}
-            </button>
-          )}
+    <div className="cf-act">
+      <div className="cf-league">
+        {logo && <img src={logo} alt={LEAGUE.name} />}
+        <div>
+          <h3>{t('{league} logo', { league: LEAGUE.name })}</h3>
+          <p>{t('It shows on the real league and on yours. Upload a picture, or a ZIP with one named {file}.', { file })}</p>
         </div>
-        {message && (
-          <p role="status" className={`text-xs ${message.bad ? 'text-red-700' : 'text-emerald-700'}`}>
-            {message.text}
-          </p>
+      </div>
+      <input
+        ref={input}
+        type="file"
+        accept="image/*,.zip,application/zip,application/x-zip-compressed"
+        className="hidden"
+        onChange={(e) => {
+          void onFile(e.target.files?.[0]);
+          e.target.value = '';
+        }}
+      />
+      <div className={logo ? 'cf-two' : 'grid'}>
+        <button type="button" disabled={busy} onClick={() => input.current?.click()} className="cf-btn">
+          {busy ? <Loader2 size={19} className="animate-spin" /> : <ImagePlus size={19} />}
+          {logo ? t('Change the logo') : t('Upload the logo')}
+        </button>
+        {logo && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setMessage(null);
+              void clearLeagueLogo();
+            }}
+            className="cf-btn"
+          >
+            <Trash2 size={19} />
+            {t('Remove')}
+          </button>
         )}
       </div>
+      {message && (
+        <p role="status" className={message.bad ? 'bad' : 'good'}>
+          {message.text}
+        </p>
+      )}
     </div>
   );
 }

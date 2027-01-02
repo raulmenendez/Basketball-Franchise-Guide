@@ -1,0 +1,106 @@
+/* Era Setup and Data and league: values in large, lists to tick, steps and big buttons (SetupArt.tsx) */
+.cf { --cond: var(--font-condensed); display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.cf button { cursor: pointer; }
+.cf button:disabled { cursor: default; opacity: .55; }
+.cf-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 164px; padding: 15px; border-radius: 12px; background: linear-gradient(150deg, var(--a), var(--b)); color: #fff; }
+.cf-hero::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--b); clip-path: polygon(0 0, 62% 0, 48% 100%, 0 100%); }
+.cf-hero > svg { position: absolute; z-index: -2; top: -6px; right: -8px; height: 176px; overflow: visible; }
+.cf-hero small { font-size: 16px; font-weight: 600; }
+.cf-hero h1 { max-width: 56%; font: 800 38px/.96 var(--cond); text-transform: uppercase; }
+
+/* A setting and its value */
+.cf li + li { border-top: 1px solid var(--rt-line); }
+.cf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 12px 8px 14px; text-align: left; }
+.cf-row.tick { grid-template-columns: 32px minmax(0, 1fr) auto; padding: 8px 4px 8px 11px; }
+.cf-row b { display: block; font: 700 20px/1.1 var(--cond); }
+.cf-row small { display: block; margin-top: 3px; font-size: 15px; line-height: 1.25; }
+.cf-row > svg, .cf-more > svg { color: var(--rt-muted); transition: transform .15s; }
+.cf [aria-expanded='true'] > svg { transform: rotate(180deg); }
+.cf-tickrow { display: flex; }
+.cf-more { flex: none; display: grid; place-items: center; width: 44px; }
+.cf :is(.cf-row, .cf-more):hover { background: var(--rt-soft); }
+.cf :is(.cf-row, .cf-more):focus-visible { outline: 3px solid #3b82f6; outline-offset: -3px; }
+.cf-val { position: relative; isolation: isolate; max-width: 128px; padding: 7px 13px; color: #fff; font: 800 19px/1 var(--cond); text-align: center; }
+.cf-val::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 3px; background: #3f4654; transform: skewX(-14deg); }
+.cf-val.on::before { background: #15803d; }
+.cf-val.off::before { background: #b3142c; }
+.cf-val.num { padding-block: 4px; font-size: 26px; white-space: nowrap; }
+.cf-val.num::before { background: var(--ui-main); box-shadow: inset 0 0 0 1px var(--ui-edge); }
+.cf-tick { display: grid; place-items: center; width: 32px; height: 32px; border: 2px solid var(--rt-muted); border-radius: 50%; }
+.cf-tick.y { border-color: #15803d; background: #15803d; color: #fff; }
+.cf-why { padding: 2px 14px 14px; font-size: 16px; line-height: 1.45; }
+.cf-why small { display: block; margin-bottom: 3px; font-size: 15px; font-weight: 700; }
+.cf-prog { padding: 13px 14px; }
+.cf-prog b { font: 800 30px/1 var(--cond); }
+.cf-prog span { margin-left: 8px; font-size: 16px; }
+.cf-prog i { display: block; height: 11px; margin: 9px 2px 0; background: linear-gradient(90deg, #15803d var(--w), var(--rt-line) var(--w)); transform: skewX(-14deg); }
+.cf-bar { height: 8px; margin: 0 16px 12px; background: linear-gradient(90deg, var(--ui-main) var(--w), var(--rt-line) var(--w)); box-shadow: 0 0 0 1px var(--ui-edge); transform: skewX(-14deg); }
+
+/* Steps and notes */
+.cf-steps { counter-reset: s; }
+.cf-steps li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 8px; padding: 14px; counter-increment: s; }
+.cf-steps li::before { content: counter(s); font: 800 44px/.85 var(--cond); }
+.cf-notes li { padding: 13px 14px; }
+.cf :is(.cf-steps, .cf-notes) b { font: 800 21px/1.1 var(--cond); }
+.cf :is(.cf-steps, .cf-notes) p { margin-top: 4px; font-size: 16px; line-height: 1.45; }
+.cf :is(.cf-steps, .cf-notes, .cf-why) strong { font-weight: 700; }
+
+/* Seasons and their numbers */
+.cf-seas { position: relative; display: flex; gap: 6px; overflow-x: auto; margin: 0 -16px; padding: 3px 20px; scrollbar-width: none; }
+.cf-seas::-webkit-scrollbar { display: none; }
+.cf-seas button { position: relative; isolation: isolate; flex: none; min-height: 44px; padding: 0 14px; color: var(--color-slate-900); font: 700 18px/1 var(--cond); }
+.cf-seas button::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 4px; background: var(--color-slate-100); transform: skewX(-14deg); }
+.cf-seas .now::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 18px; height: 3px; margin-left: -10px; background: var(--ui-second); }
+.cf-seas [aria-pressed='true'] { color: #fff; }
+.cf-seas [aria-pressed='true']::before { background: var(--ui-main); box-shadow: inset 0 0 0 1px var(--ui-edge); }
+.cf-seas button:focus-visible { outline: none; }
+.cf-seas button:focus-visible::before { outline: 3px solid #3b82f6; }
+.cf-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; border-bottom: 1px solid var(--rt-line); background: var(--rt-line); }
+.cf-nums div { padding: 11px 6px; background: var(--rt-card); text-align: center; }
+.cf-nums dd { font: 800 30px/1 var(--cond); }
+.cf-nums dt { margin-top: 3px; font-size: 15px; line-height: 1.2; }
+.cf-nums div:first-child { background: var(--ui-main); color: #fff; }
+.cf-nums + .cf-why { padding-top: 12px; }
+
+/* Buttons and boxes of actions */
+.cf-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 48px; padding: 6px 13px; border: 1px solid var(--color-slate-300); border-radius: 9px; background: var(--color-white); color: var(--color-slate-900); font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center; }
+.cf-btn:hover:not(:disabled) { background: var(--color-slate-50); }
+.cf-btn.ui-go, .cf-btn.ui-go:hover:not(:disabled) { border-color: transparent; background: var(--ui-main); color: #fff; }
+.cf-btn.danger { border-color: var(--rt-red); color: var(--rt-red); }
+.cf-btn > svg { flex: none; }
+.cf-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.cf-act { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; padding: 14px; font-size: 16px; line-height: 1.4; }
+.cf-act + .cf-act { border-top: 1px solid var(--rt-line); }
+.cf-act h3 { font: 800 21px/1.1 var(--cond); }
+.cf-act li + li { border: 0; }
+.cf-act h3 + p { margin-top: 3px; }
+.cf-act .bad { color: var(--rt-red); }
+.cf-act .good { color: var(--rt-ok); }
+.cf-act summary { min-height: 32px; font-weight: 600; cursor: pointer; }
+.cf-act summary ~ * { margin-top: 7px; }
+.cf-act code { overflow-wrap: anywhere; font-size: 15px; }
+.cf-league { display: flex; align-items: center; gap: 14px; }
+.cf-league img { flex: none; width: 64px; height: 72px; object-fit: contain; }
+
+/* Your league's teams, in their colours */
+.cf-crests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding: 12px; }
+.cf-crests li + li { border: 0; }
+.cf-crests button { display: grid; place-items: center; width: 100%; height: 58px; border-bottom: 5px solid var(--y); border-radius: 6px; background: var(--x); color: var(--on); font: 800 21px/1 var(--cond); }
+.cf-crests button.logo { border-color: var(--x); background: var(--rt-soft); }
+.cf-crests img { width: 44px; height: 44px; object-fit: contain; }
+.cf-crests button:hover { filter: brightness(1.1); }
+.cf-crests :is([aria-pressed='true'], :focus-visible) { outline: 3px solid #3b82f6; outline-offset: 1px; }
+
+@container (max-width: 330px) { .cf-val { max-width: 92px; padding-inline: 9px; font-size: 16px; } .cf-val.num { max-width: none; font-size: 22px; } .cf-row { gap: 8px; } .cf-row b { font-size: 18px; } .cf-more { width: 36px; } .cf-prog span { display: block; margin: 2px 0 0; } }
+@media (max-width: 350px) { .cf-hero h1 { font-size: 31px; } .cf-hero > svg { height: 140px; } .cf-btn { padding-inline: 8px; font-size: 15px; } }
+@media (min-width: 640px) {
+  .cf { max-width: 900px; }
+  .cf-hero { min-height: 190px; padding: 24px; }
+  .cf-hero > svg { right: 50px; height: 200px; }
+  .cf-hero h1 { font-size: 54px; }
+  .cf-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+  .cf-seas { flex-wrap: wrap; margin: 0; padding-inline: 5px; }
+  .cf-nums { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .cf-crests { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .cf-two.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

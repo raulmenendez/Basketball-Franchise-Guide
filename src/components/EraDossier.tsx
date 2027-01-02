@@ -136,7 +136,7 @@ export function DossierDocument() {
               {t('NBA Avg PPG')} {b.ppg} · {t('League Pace')} {b.pace} · {t('2K Game Speed')} {b.gameSpeed} ·{' '}
               {t('3PA / Game')} {b.threePa} · {t('League 3P%')} {b.threePct} · {t('FTA / Game')} {b.fta}
             </p>
-            <p className="text-xs mt-1">{p.eraRuleNote}</p>
+            <p className="text-xs mt-1">{t(p.eraRuleNote)}</p>
             <table className="dossier-table w-full text-left border-collapse text-xs mt-1.5">
               <tbody>
                 {p.sliders.map((s) => (
@@ -144,9 +144,9 @@ export function DossierDocument() {
                     <td className="py-1 pr-3 font-medium text-slate-900">{s.sliderName}</td>
                     <td className="py-1 pr-3 font-mono font-semibold whitespace-nowrap">
                       {s.value}
-                      {s.deltaNote ? <span className="ml-1.5 text-red-700 font-medium">({s.deltaNote})</span> : null}
+                      {s.deltaNote ? <span className="ml-1.5 text-red-700 font-medium">({t(s.deltaNote)})</span> : null}
                     </td>
-                    <td className="py-1 text-slate-700">{s.effect}</td>
+                    <td className="py-1 text-slate-700">{t(s.effect)}</td>
                   </tr>
                 ))}
               </tbody>
