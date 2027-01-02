@@ -32,6 +32,7 @@ export function ResetEraDialog({
     t('Game Day: games, results and W-L'),
     t('The seasons you closed'),
     t('The team OVRs you noted'),
+    t('The settings you ticked in Era Setup'),
     t('The team you play with'),
   ];
 

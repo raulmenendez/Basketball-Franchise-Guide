@@ -19,7 +19,7 @@ const btn =
   'inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 whitespace-nowrap cursor-pointer';
 
 /** Export and import the save of this era. */
-export function BackupButtons({ onExportJson, onImportJson, onDone }: Omit<BackupActionsProps, 'onResetLedger'>) {
+export function BackupButtons({ onExportJson, onImportJson, onDone, className = btn }: Omit<BackupActionsProps, 'onResetLedger'> & { className?: string }) {
   const { t } = usePrefs();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -40,12 +40,12 @@ export function BackupButtons({ onExportJson, onImportJson, onDone }: Omit<Backu
           onExportJson();
           onDone?.();
         }}
-        className={btn}
+        className={className}
       >
         <Download className="w-3.5 h-3.5" />
         <span>{t('Export')}</span>
       </button>
-      <button type="button" onClick={() => fileInputRef.current?.click()} className={btn}>
+      <button type="button" onClick={() => fileInputRef.current?.click()} className={className}>
         <Upload className="w-3.5 h-3.5" />
         <span>{t('Import')}</span>
       </button>

@@ -80,3 +80,13 @@ const ART: Record<EraId, ReactNode> = {
 export const EraArt = ({ id }: { id: EraId }) => (
   <svg viewBox="0 0 200 200" aria-hidden="true">{ART[id]}</svg>
 );
+
+/** Colours of each era behind its drawing. */
+export const ERA_COLORS: Record<EraId, { from: string; to: string }> = {
+  magic: { from: '#5b3a8c', to: '#2e1d4d' },
+  jordan: { from: '#c8102e', to: '#3a0a12' },
+  kobe: { from: '#4b2a7b', to: '#1b1030' },
+  lebron: { from: '#8a1c3c', to: '#2a0a14' },
+  steph: { from: '#1d4fa0', to: '#0b1e45' },
+  modern: { from: '#1f8a8a', to: '#0b2e33' },
+};
