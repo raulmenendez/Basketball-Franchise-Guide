@@ -1,3 +1,4 @@
+import type { Player } from '../types/nba';
 import type { GameDetail, RealGame } from './gameDay';
 import type { Headline } from './gameHeadline';
 import { RealResult, realTable, RealTeamLine } from './realLeague';
@@ -56,6 +57,20 @@ export function surname(name: string): string {
   const rest = parts.slice(first);
   return !rest.length || (rest.length === 1 && SUFFIX.test(rest[0])) ? name : rest.join(' ');
 }
+
+/** The logs give some players by surname only: the one of the era who fits, by his team when several do. */
+export function playerNamed(players: Player[], name: string, team: string): Player | undefined {
+  const exact = players.find((p) => plain(p.name) === plain(name));
+  if (exact) return exact;
+  const same = players.filter((p) => plain(surname(p.name)) === plain(name));
+  return same.length > 1 ? same.find((p) => p.originTeamId === team) : same[0];
+}
+
+/** Names of a mark in short: with many tied, the first two and how many more. */
+export const markNames = (m: Mark) => {
+  const all = m.names.map(surname);
+  return all.length > 2 ? `${all.slice(0, 2).join(' / ')} +${all.length - 2}` : all.join(' / ');
+};
 
 const mark = (m?: [string, number] | null): Mark | undefined => (m ? { names: m[0].split(' / '), value: m[1] } : undefined);
 const detailOf = (g: RealGame): GameDetail => g[6] ?? {};
